@@ -7112,6 +7112,20 @@ app.whenReady().then(() => {
     }
   });
 
+  ipcMain.handle('open-external-url', async (_event, url) => {
+    try {
+      const { isAllowedHelpUrl } = require('./lib/help-links');
+      const target = String(url || '').trim();
+      if (!isAllowedHelpUrl(target)) {
+        return { success: false, error: 'Only virtualdeck.app/help links are allowed' };
+      }
+      await shell.openExternal(target);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e && e.message ? e.message : 'Failed to open link' };
+    }
+  });
+
   ipcMain.handle('raven-get-setup-status', async () => ravenHost.getSetupStatus());
 
   ipcMain.handle('raven-save-api-keys', async (_event, payload) => {

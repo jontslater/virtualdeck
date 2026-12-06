@@ -24,8 +24,6 @@
     'alert-widget': 'hideAlertWidget',
     'hydration-panel-modal': 'closeHydrationPanel',
     'overlay-widget': 'hideOverlayWidget',
-    'setup-guide-modal': 'closeSetupGuideModal',
-    'setup-guides-list-modal': 'closeSetupGuidesListModal',
     'placeholders-guide-modal': 'closePlaceholdersGuide',
     'commands-guide-modal': 'closeCommandsGuide'
   };

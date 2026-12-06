@@ -828,35 +828,6 @@
     </div>
   </div>
 
-  <!-- Setup guide (single topic) -->
-  <div id="setup-guide-modal" class="hidden setup-guide-modal-shell">
-    <div class="modal-content placeholders-guide-content setup-guide-modal-content">
-      <div class="modal-header">
-        <h2 id="setup-guide-title">Setup Guide</h2>
-        <button id="setup-guide-close" class="modal-close" type="button" aria-label="Close guide">✕</button>
-      </div>
-      <div id="setup-guide-body" class="placeholders-guide-body setup-guide-body"></div>
-      <div class="setup-guide-footer">
-        <button type="button" id="setup-guide-test-btn" class="preference-button" style="display: none;">Test webhook</button>
-        <p id="setup-guide-test-status" class="setup-guide-test-status" role="status"></p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Setup guides list -->
-  <div id="setup-guides-list-modal" class="hidden setup-guide-modal-shell">
-    <div class="modal-content placeholders-guide-content setup-guides-list-content">
-      <div class="modal-header">
-        <h2>Setup Guides</h2>
-        <button id="setup-guides-list-close" class="modal-close" type="button" aria-label="Close guides list">✕</button>
-      </div>
-      <div class="placeholders-guide-body setup-guides-list-scroll" tabindex="0" aria-label="Setup guides list">
-        <p class="setup-guides-list-intro">Short step-by-step help for Twitch, Discord, OBS overlays, macros, and Raven AI. Pick a topic below.</p>
-        <div id="setup-guides-list"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Multi-Media Form Modal -->
   <div id="multi-media-modal" class="hidden">
     <div class="modal-content multi-media-modal-content">
@@ -1386,13 +1357,13 @@
           <div class="preference-item">
             <div class="preference-label-row">
               <label for="discord-webhook-url">Webhook URL (Recommended)</label>
-              <button type="button" class="vd-setup-guide-link" data-open-guide="discord-webhook-url">How do I get this?</button>
+              <button type="button" class="vd-need-help-link" data-help-guide="discord-webhook-url">Need help?</button>
             </div>
             <input type="text" id="discord-webhook-url" class="preference-input" placeholder="https://discord.com/api/webhooks/..." />
             <small>Posts clips and macro messages to one Discord channel. You need Manage Webhooks on that server.</small>
             <div class="preference-inline-actions">
               <button type="button" id="discord-webhook-test-btn" class="preference-button">Test webhook</button>
-              <span id="discord-webhook-test-status" class="setup-guide-test-status" role="status"></span>
+              <span id="discord-webhook-test-status" class="vd-webhook-test-status" role="status"></span>
             </div>
           </div>
           <div class="preference-item">
@@ -3182,7 +3153,8 @@
   <script src="alert-text-render.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
-  <script src="setup-guides-ui.js"></script>
+  <script src="help-links.js"></script>
+  <script src="setup-help-ui.js"></script>
   <script src="raven-setup-ui.js"></script>
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>
