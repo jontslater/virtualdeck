@@ -18233,6 +18233,10 @@ function openPreferencesModal() {
   const preferencesModal = document.getElementById('preferences-modal');
   if (preferencesModal) {
     preferencesModal.classList.remove('hidden');
+    const modalPanel = preferencesModal.querySelector('.preferences-modal-content');
+    const modalBody = preferencesModal.querySelector('.preferences-content');
+    if (modalPanel) modalPanel.scrollTop = 0;
+    if (modalBody) modalBody.scrollTop = 0;
     loadPreferences();
     if (window.vdLicense && typeof window.vdLicense.loadLicensePreferencesPanel === 'function') {
       window.vdLicense.loadLicensePreferencesPanel();

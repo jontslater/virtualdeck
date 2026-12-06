@@ -82,34 +82,79 @@ body {
   background: var(--bg-tertiary, #0f3460);
   color: var(--text-primary, #eaeaea);
   border-radius: 8px;
-  padding: 8px 6px 14px;
+  padding: 6px 4px 4px;
   cursor: pointer;
   font-size: inherit;
   text-align: center;
   min-height: 44px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  overflow: visible;
 }
 
 .popout-btn-label {
   display: block;
   word-break: break-word;
   line-height: 1.2;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 2px;
+}
+
+.popout-btn .sound-hotkey {
+  text-overflow: clip !important;
+  overflow: visible !important;
+  white-space: normal !important;
 }
 
 .popout-btn .sound-hotkey,
 .popout-btn-hotkey {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
+  position: relative;
+  right: auto;
+  bottom: auto;
   left: auto;
-  margin: 0;
-  max-width: calc(100% - 6px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  align-self: flex-end;
+  margin: 4px 0 0;
+  max-width: 100%;
+  width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
   font-size: 7px;
-  line-height: 1.1;
-  padding: 1px 3px;
+  line-height: 1.15;
+  padding: 2px 3px;
   pointer-events: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: flex-end;
+  column-gap: 4px;
+  row-gap: 1px;
+  text-align: right;
+}
+
+.popout-hk-word {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.popout-btn-hotkey--small {
+  font-size: 6px;
+  line-height: 1.1;
+  column-gap: 3px;
+}
+
+.popout-btn-hotkey--compact {
+  font-size: 5.5px;
+  line-height: 1.05;
+  column-gap: 2px;
 }
 
 .popout-btn:active {

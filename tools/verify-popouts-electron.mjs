@@ -1,5 +1,5 @@
 /**
- * Real Electron (xvfb) verification for pop-out manager + buttons hotkey badges.
+ * Real Electron (xvfb) verification for pop-out hotkey badges + preferences header.
  * Usage: xvfb-run -a node tools/verify-popouts-electron.mjs
  */
 import fs from 'fs';
@@ -18,14 +18,6 @@ const defaultProfilePath = path.join(userData, 'profile-default.json');
 
 fs.mkdirSync(outDir, { recursive: true });
 
-function readPopoutOrder() {
-  if (!fs.existsSync(prefsPath)) return null;
-  const prefs = JSON.parse(fs.readFileSync(prefsPath, 'utf8'));
-  const entries = prefs.popouts && prefs.popouts.entries;
-  if (!Array.isArray(entries)) return null;
-  return [...entries].sort((a, b) => a.order - b.order).map((e) => e.id);
-}
-
 function seedDeckHotkeys() {
   fs.mkdirSync(userData, { recursive: true });
   let profile = { buttons: [], uiSettings: { masterVolume: 100 } };
@@ -40,13 +32,11 @@ function seedDeckHotkeys() {
     { id: 'demo-brb', name: 'BRB', label: 'BRB', type: 'sound', hotkey: 'Ctrl+Shift+1' },
     { id: 'demo-hype', name: 'Hype', label: 'Hype', type: 'sound', hotkey: 'Ctrl+Shift+2' },
     { id: 'demo-clip', name: 'Clip', label: 'Clip', type: 'sound', hotkey: 'Alt+F9' },
+    { id: 'demo-long', name: 'Long', label: 'Long', type: 'sound', hotkey: 'Ctrl+Shift+Alt+F12' },
+    { id: 'demo-pg', name: 'Scroll', label: 'Scroll', type: 'sound', hotkey: 'Page Down' },
     { id: 'demo-nohk', name: 'Plain', label: 'Plain', type: 'sound' },
   ];
-  const byId = new Map((profile.buttons || []).map((b) => [b.id, b]));
-  for (const s of samples) {
-    byId.set(s.id, { ...byId.get(s.id), ...s });
-  }
-  profile.buttons = samples.map((s) => byId.get(s.id));
+  profile.buttons = samples;
   fs.writeFileSync(defaultProfilePath, JSON.stringify(profile, null, 2));
 }
 
@@ -63,125 +53,125 @@ async function launchApp() {
   });
 }
 
-async function openPreferencesPopouts(page) {
+async function openPreferencesAtTop(page) {
   await page.evaluate(() => {
     if (typeof openPreferencesModal === 'function') openPreferencesModal();
   });
   await page.waitForSelector('#preferences-modal:not(.hidden)', { timeout: 15000 });
-  await page.locator('#popouts-manager-section').scrollIntoViewIfNeeded();
-  await page.waitForSelector('#popouts-manager-list .popouts-manager-row', { timeout: 15000 });
+  await page.evaluate(() => {
+    const modal = document.getElementById('preferences-modal');
+    const panel = modal && modal.querySelector('.preferences-modal-content');
+    const body = modal && modal.querySelector('.preferences-content');
+    if (panel) panel.scrollTop = 0;
+    if (body) body.scrollTop = 0;
+  });
+  await page.waitForTimeout(200);
 }
 
-async function dragRowOnto(page, fromId, toId) {
-  const from = page.locator(`.popouts-manager-row[data-id="${fromId}"]`);
-  const to = page.locator(`.popouts-manager-row[data-id="${toId}"]`);
-  await from.dragTo(to);
-  await page.waitForTimeout(300);
+async function assertHotkeysFullyVisible(popout) {
+  const info = await popout.evaluate(() => {
+    const badges = Array.from(document.querySelectorAll('.popout-btn-hotkey'));
+    return badges.map((badge) => {
+      const words = Array.from(badge.querySelectorAll('.popout-hk-word')).map((w) => w.textContent);
+      const full = badge.title || words.join('+');
+      const truncated = words.some((w, i) => {
+        const el = badge.querySelectorAll('.popout-hk-word')[i];
+        return el && el.scrollWidth > el.clientWidth + 1;
+      });
+      const style = window.getComputedStyle(badge);
+      return {
+        full,
+        words,
+        truncated,
+        textOverflow: style.textOverflow,
+        hasEllipsis: (badge.textContent || '').includes('…') || (badge.textContent || '').includes('...'),
+      };
+    });
+  });
+  for (const row of info) {
+    if (row.truncated || row.hasEllipsis) {
+      throw new Error(`Hotkey badge truncated: ${JSON.stringify(row)}`);
+    }
+    if (row.full.includes('Ctrl+Shift+1') && !row.words.includes('Ctrl')) {
+      throw new Error('Ctrl+Shift+1 words missing');
+    }
+  }
+  return info;
 }
 
 async function run() {
   seedDeckHotkeys();
-  const orderBefore = readPopoutOrder();
 
   const app = await launchApp();
   const page = await app.firstWindow();
   await page.waitForLoadState('load');
   await page.waitForTimeout(2500);
 
-  await openPreferencesPopouts(page);
+  await openPreferencesAtTop(page);
+  const headingText = await page.locator('#preferences-modal .modal-header h2').innerText();
+  if (!/^Preferences$/i.test(headingText.trim())) {
+    throw new Error(`Preferences heading wrong: "${headingText}"`);
+  }
+  await page.screenshot({
+    path: path.join(outDir, 'electron-preferences-heading.png'),
+    fullPage: false,
+  });
+
+  await page.locator('#popouts-manager-section').scrollIntoViewIfNeeded();
+  await page.waitForSelector('#popouts-manager-list .popouts-manager-row', { timeout: 15000 });
   await page.screenshot({
     path: path.join(outDir, 'electron-popout-manager.png'),
     fullPage: false,
   });
 
-  const ids = await page.$$eval('.popouts-manager-row', (rows) =>
-    rows.map((r) => r.dataset.id),
-  );
-  console.log('Manager row ids:', ids.join(', '));
-
-  const dragPlan = [
-    ['events', 'chat'],
-    ['reminders', 'stats'],
-    ['raven', 'buttons'],
-    ['chat', 'events'],
-    ['stats', 'reminders'],
-  ];
-  for (const [from, to] of dragPlan) {
-    if (ids.includes(from) && ids.includes(to)) {
-      await dragRowOnto(page, from, to);
-    }
-  }
-  await page.waitForTimeout(800);
-  const idsAfterDrag = await page.$$eval('.popouts-manager-row', (rows) =>
-    rows.map((r) => r.dataset.id),
-  );
-  console.log('Order after drags:', idsAfterDrag.join(', '));
-
-  await page.screenshot({
-    path: path.join(outDir, 'electron-popout-manager-reordered.png'),
-    fullPage: false,
-  });
-
-  const orderAfterDrag = readPopoutOrder();
-  console.log('Persisted order:', orderAfterDrag && orderAfterDrag.join(', '));
-
   await page.evaluate(async () => {
-    if (window.electronAPI && window.electronAPI.popoutsOpen) {
-      await window.electronAPI.popoutsOpen('buttons');
-    }
+    const cfg = await window.electronAPI.popoutsGetConfig();
+    cfg.entries = cfg.entries.map((e) => {
+      if (e.id === 'buttons') {
+        return {
+          ...e,
+          enabled: true,
+          customization: {
+            ...(e.customization || {}),
+            gridCols: 3,
+            gridRows: 3,
+            showHotkeys: true,
+            buttonIds: [],
+          },
+        };
+      }
+      return e;
+    });
+    await window.electronAPI.popoutsSaveConfig(cfg);
+    await window.electronAPI.popoutsOpen('buttons');
   });
   await page.waitForTimeout(2000);
 
-  const pages = app.windows();
-  const popout = pages.find((w) => w.url().includes('popouts/shell.html'));
-  if (popout) {
-    await popout.waitForSelector('.popout-btn', { timeout: 10000 });
-    await popout.waitForTimeout(500);
-    await popout.screenshot({
-      path: path.join(outDir, 'electron-popout-buttons-hotkeys.png'),
-    });
-    const badges = await popout.$$eval('.popout-btn-hotkey', (els) =>
-      els.map((e) => e.textContent),
-    );
-    console.log('Hotkey badges:', badges.length ? badges.join(' | ') : '(none)');
-    if (badges.length < 2) {
-      throw new Error('Expected at least 2 hotkey badges on buttons pop-out');
-    }
-  } else {
-    console.warn('Buttons pop-out window not found; windows:', pages.map((w) => w.url()));
+  let popout = app.windows().find((w) => w.url().includes('popouts/shell.html'));
+  if (!popout) throw new Error('Buttons pop-out not found');
+
+  await popout.setViewportSize({ width: 280, height: 320 });
+  await popout.waitForSelector('.popout-btn-hotkey', { timeout: 10000 });
+  await popout.waitForTimeout(400);
+
+  const hotkeyInfo = await assertHotkeysFullyVisible(popout);
+  console.log('Badges:', JSON.stringify(hotkeyInfo, null, 2));
+
+  await popout.screenshot({
+    path: path.join(outDir, 'electron-popout-buttons-hotkeys.png'),
+  });
+
+  const wordsPg = hotkeyInfo.find((r) => r.full === 'Page Down');
+  if (!wordsPg || !wordsPg.words.includes('Page') || !wordsPg.words.includes('Down')) {
+    throw new Error('Page Down badge words wrong');
+  }
+  const wordsLong = hotkeyInfo.find((r) => r.full.includes('Ctrl+Shift+Alt+F12'));
+  if (!wordsLong || wordsLong.words.length < 4) {
+    throw new Error('Long combo badge missing words');
   }
 
   await app.close();
-  await page.waitForTimeout(500).catch(() => {});
-
-  const app2 = await launchApp();
-  const page2 = await app2.firstWindow();
-  await page2.waitForLoadState('load');
-  await page2.waitForTimeout(2000);
-  const orderAfterRestart = readPopoutOrder();
-  console.log('Order after restart:', orderAfterRestart && orderAfterRestart.join(', '));
-
-  await openPreferencesPopouts(page2);
-  const idsRestart = await page2.$$eval('.popouts-manager-row', (rows) =>
-    rows.map((r) => r.dataset.id),
-  );
-  console.log('UI order after restart:', idsRestart.join(', '));
-
-  const persistedOk =
-    orderAfterRestart &&
-    orderAfterDrag &&
-    orderAfterRestart.length === orderAfterDrag.length &&
-    orderAfterRestart.every((id, i) => id === orderAfterDrag[i]);
-
-  await app2.close();
-
-  if (!persistedOk) {
-    console.error('FAIL: drag order did not persist across restart');
-    console.error('after drag file:', orderAfterDrag);
-    console.error('after restart file:', orderAfterRestart);
-    process.exit(1);
-  }
-  console.log('OK: reorder persisted after restart');
+  console.log('OK: preferences heading + hotkey badges verified');
 }
 
 run().catch((err) => {

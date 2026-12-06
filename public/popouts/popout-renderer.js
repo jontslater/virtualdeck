@@ -70,12 +70,8 @@
       label.textContent = b.label || b.id;
       btn.appendChild(label);
       const hkText = b.hotkey && String(b.hotkey).trim();
-      if (showHotkeys && hkText) {
-        const hk = document.createElement('span');
-        hk.className = 'sound-hotkey popout-btn-hotkey';
-        hk.title = hkText;
-        hk.textContent = hkText;
-        btn.appendChild(hk);
+      if (showHotkeys && hkText && window.vdPopoutHotkeyDisplay) {
+        window.vdPopoutHotkeyDisplay.appendPopoutHotkeyBadge(btn, hkText);
       }
       btn.addEventListener('click', () => api.triggerButton({ buttonId: b.id, label: b.label }));
       grid.appendChild(btn);
