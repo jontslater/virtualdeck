@@ -8,7 +8,7 @@
   <script>
     (function () {
       try {
-        const t = localStorage.getItem('vdTheme') || 'dark';
+        const t = localStorage.getItem('virtualdeck-theme-v1') || 'dark';
         document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     })();
@@ -24,6 +24,7 @@
     </div>
     <div id="docked-body" class="popout-body"></div>
   </div>
+  <script src="popout-theme.js"></script>
   <script src="docked-renderer.js"></script>
 </body>
 </html>

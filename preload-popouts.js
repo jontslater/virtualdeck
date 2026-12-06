@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('__VD_POPOUT_ID__', popoutArg);
 
 contextBridge.exposeInMainWorld('popoutAPI', {
   getConfig: () => ipcRenderer.invoke('popouts-get-config'),
+  getMainConfig: () => ipcRenderer.invoke('get-config'),
   saveConfig: (cfg) => ipcRenderer.invoke('popouts-save-config', cfg),
   open: (id) => ipcRenderer.invoke('popouts-open', id),
   close: (id) => ipcRenderer.invoke('popouts-close', id),

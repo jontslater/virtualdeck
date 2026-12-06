@@ -255,4 +255,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   popoutsClose: async (id) => ipcRenderer.invoke('popouts-close', id),
   popoutsArrange: async () => ipcRenderer.invoke('popouts-arrange'),
   popoutsToggleDocked: async (docked) => ipcRenderer.invoke('popouts-toggle-docked', docked),
+  popoutsSyncTheme: async () => ipcRenderer.invoke('popouts-sync-theme'),
 });

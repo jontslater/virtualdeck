@@ -9,7 +9,7 @@
   <script>
     (function () {
       try {
-        const t = localStorage.getItem('vdTheme') || 'dark';
+        const t = localStorage.getItem('virtualdeck-theme-v1') || 'dark';
         document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     })();
@@ -26,6 +26,8 @@
     <div id="body" class="popout-body"></div>
   </div>
   <script src="hotkey-display.js"></script>
+  <script src="deck-button-card.js"></script>
+  <script src="popout-theme.js"></script>
   <script src="popout-renderer.js"></script>
 </body>
 </html>

@@ -58,26 +58,27 @@
     }
     const max = cols * rows;
     list = list.slice(0, max);
-    body.innerHTML = `<div class="popout-grid" style="grid-template-columns:repeat(${cols},1fr)"></div>`;
-    const grid = body.querySelector('.popout-grid');
+    body.className = 'popout-body popout-body--buttons';
+    const cardSize = typeof c.cardSize === 'number' ? c.cardSize : 100;
+    body.style.setProperty('--card-size', `${cardSize}px`);
+    body.innerHTML = '<div class="popout-buttons-stage"><div id="sound-grid" class="popout-sound-grid"></div></div>';
+    const grid = body.querySelector('#sound-grid');
     const showHotkeys = c.showHotkeys !== false;
+    const createCard = window.vdPopoutDeckButtonCard && window.vdPopoutDeckButtonCard.createPopoutSoundCard;
     for (const b of list) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'popout-btn';
-      const label = document.createElement('span');
-      label.className = 'popout-btn-label';
-      label.textContent = b.label || b.id;
-      btn.appendChild(label);
-      const hkText = b.hotkey && String(b.hotkey).trim();
-      if (showHotkeys && hkText && window.vdPopoutHotkeyDisplay) {
-        window.vdPopoutHotkeyDisplay.appendPopoutHotkeyBadge(btn, hkText);
+      if (createCard) {
+        grid.appendChild(
+          createCard(b, {
+            showHotkeys,
+            onTrigger: (btn) => api.triggerButton({ buttonId: btn.id, label: btn.label }),
+          }),
+        );
       }
-      btn.addEventListener('click', () => api.triggerButton({ buttonId: b.id, label: b.label }));
-      grid.appendChild(btn);
     }
     if (!list.length) {
-      body.innerHTML = '<p style="color:var(--text-secondary)">No buttons selected. Configure in Pop-out Manager.</p>';
+      body.className = 'popout-body';
+      body.innerHTML =
+        '<p style="color:var(--text-secondary)">No buttons selected. Configure in Pop-out Manager.</p>';
     }
   }
 
@@ -366,12 +367,6 @@
     const active =
       typeof s.active === 'boolean' ? s.active : Number(s.rms) >= threshold;
     talkTracker.addSample(s.rms, active, s.t);
-  });
-  api.onThemeChange((theme) => {
-    document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem('vdTheme', theme);
-    } catch (e) {}
   });
   api.onPopoutsConfigChanged(() => {
     void refreshConfig();

@@ -25,13 +25,15 @@
     return '';
   }
 
-  function appendPopoutHotkeyBadge(buttonEl, hotkeyText) {
+  function appendPopoutHotkeyBadge(buttonEl, hotkeyText, options) {
+    const opts = options && typeof options === 'object' ? options : {};
     const hkText = String(hotkeyText || '').trim();
     if (!hkText) return null;
     const words = tokenizeHotkeyWords(hkText);
     if (!words.length) return null;
     const hk = document.createElement('span');
     hk.className = 'sound-hotkey popout-btn-hotkey';
+    if (opts.centered) hk.classList.add('popout-btn-hotkey--center');
     hk.title = hkText;
     const density = hotkeyDensityClass(words.length);
     if (density) hk.classList.add(density);

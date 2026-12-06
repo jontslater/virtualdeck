@@ -84,6 +84,7 @@ const { FEEDBACK_PROMPT_DELAY_MS } = require('./lib/feedback/constants');
 const { isFeedbackEndpointConfigured } = require('./lib/feedback/config');
 const { createHydrationService } = require('./lib/hydration-service');
 const { createPopoutManager } = require('./lib/popouts/popout-manager');
+const { enrichButtonForPopout } = require('./lib/popouts/deck-button-enrich');
 const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
 const { createTrayManager } = require('./lib/tray-manager');
 const { createRavenReplyBridge } = require('./lib/popouts/raven-reply-bridge');
@@ -519,6 +520,22 @@ function appendAiEventSubToLog(subscriptionType, ev, messageId) {
 
 // Profile management globals
 let currentActiveProfile = 'default';
+/** Latest theme applied in this session (kept in sync via sync-theme). */
+let runtimeActiveTheme = 'dark';
+
+function getRuntimeActiveTheme() {
+  try {
+    const profile = loadProfile(currentActiveProfile);
+    const fromProfile =
+      (profile.uiSettings && profile.uiSettings.theme) ||
+      profile.theme ||
+      null;
+    if (fromProfile) return fromProfile;
+  } catch {
+    /* non-fatal */
+  }
+  return runtimeActiveTheme || 'dark';
+}
 
 // Cooldown tracking for !checkin command (username -> timestamp)
 const checkinCommandCooldown = new Map();
@@ -777,6 +794,7 @@ function ensureProfiles() {
   // Load active profile
   const meta = loadProfilesMeta();
   currentActiveProfile = meta.activeProfile || 'default';
+  runtimeActiveTheme = getRuntimeActiveTheme();
   
   // Ensure active profile exists
   const profilePath = getProfilePath(currentActiveProfile);
@@ -999,6 +1017,11 @@ function broadcastToAllRenderers(channel, payload) {
     console.warn('[broadcast]', channel, e && e.message);
   }
   if (popoutManager) popoutManager.broadcast(channel, payload);
+}
+
+function publishThemeToAllRenderers(themeName) {
+  if (!themeName) return;
+  broadcastToAllRenderers('theme-change', themeName);
 }
 
 function pushRavenReplyText(text, meta) {
@@ -6865,14 +6888,27 @@ app.whenReady().then(() => {
     onTrayMenuRefresh: () => {
       if (trayManager) trayManager.rebuildMenu();
     },
-    getDeckButtonsForPopout: () => {
+    getActiveTheme: () => runtimeActiveTheme || getRuntimeActiveTheme(),
+    getDeckButtonsForPopout: async () => {
       const profile = loadProfile(currentActiveProfile);
-      const buttons = (profile.buttons || []).map((b) => ({
-        id: b.id,
-        label: b.name || b.label || b.id,
-        type: b.type,
-        hotkey: b.hotkey && String(b.hotkey).trim() ? String(b.hotkey).trim() : '',
-      }));
+      const raw = profile.buttons || [];
+      const getAppIcon = async (filePath) => {
+        try {
+          if (!filePath || String(filePath).startsWith('shell:AppsFolder')) return null;
+          if (typeof extractIcon !== 'function') return null;
+          const iconBuffer = extractIcon(filePath, 64);
+          if (iconBuffer) {
+            const image = nativeImage.createFromBuffer(iconBuffer);
+            return image.toDataURL();
+          }
+        } catch {
+          /* non-fatal */
+        }
+        return null;
+      };
+      const buttons = await Promise.all(
+        raw.map((b) => enrichButtonForPopout(b, { getAppIcon })),
+      );
       const pages = profile.pages && Array.isArray(profile.pages) ? profile.pages.length : 1;
       return { buttons, pages };
     },
@@ -7038,12 +7074,12 @@ app.whenReady().then(() => {
       // Build integrated themes submenu (themes + skins)
       const themesSubmenu = [
         // Built-in themes
-        { id: 'theme_dark', label: '🌙 Dark', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'dark'); } },
-        { id: 'theme_light', label: '☀️ Light', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'light'); } },
-        { id: 'theme_red', label: '❤️ Red', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'red'); } },
-        { id: 'theme_purple', label: '💜 Purple', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'purple'); } },
-        { id: 'theme_blue', label: '💙 Blue', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'blue'); } },
-        { id: 'theme_darkpop', label: '🎵 Dark Pop', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'darkpop'); } }
+        { id: 'theme_dark', label: '🌙 Dark', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'dark') },
+        { id: 'theme_light', label: '☀️ Light', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'light') },
+        { id: 'theme_red', label: '❤️ Red', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'red') },
+        { id: 'theme_purple', label: '💜 Purple', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'purple') },
+        { id: 'theme_blue', label: '💙 Blue', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'blue') },
+        { id: 'theme_darkpop', label: '🎵 Dark Pop', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'darkpop') }
       ];
       
       // Add skins as additional themes
@@ -7054,7 +7090,7 @@ app.whenReady().then(() => {
             id: `theme_${skin.id}`,
             label: `🎨 ${skin.name}`,
             type: 'radio',
-            click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', skin.id); }
+            click: () => ipcMain.emit('sync-theme', null, skin.id)
           });
         }
       }
@@ -7148,6 +7184,8 @@ app.whenReady().then(() => {
 
   // Listen for theme changes from renderer and sync menu radio states
   ipcMain.on('sync-theme', (event, themeName) => {
+    if (themeName) runtimeActiveTheme = themeName;
+    publishThemeToAllRenderers(themeName);
     try {
       const menu = Menu.getApplicationMenu();
       if (!menu) return;
@@ -7190,8 +7228,6 @@ app.whenReady().then(() => {
   // Allow renderer to request applying a theme which will be broadcast back to renderer(s)
   ipcMain.on('request-apply-theme', (event, themeName) => {
     try {
-      broadcastToAllRenderers('theme-change', themeName);
-      // Also sync the native menu radio states
       ipcMain.emit('sync-theme', event, themeName);
     } catch (e) {
       console.warn('request-apply-theme failed', e);
