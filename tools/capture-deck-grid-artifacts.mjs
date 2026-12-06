@@ -80,7 +80,7 @@ const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
 // 3x4 layout
 await page.setContent(
   shell(
-    `<div class="mock-wrap"><h1>Deck — 3×4 grid</h1><div id="sound-grid" class="deck-grid-fixed">${makeCards(11)}</div>${applyGridJs(3, 4)}</div>`,
+    `<div class="mock-wrap"><h1>Deck — 3×4 (3 wide × 4 tall)</h1><div id="sound-grid" class="deck-grid-fixed">${makeCards(11)}</div>${applyGridJs(4, 3)}</div>`,
   ),
   { waitUntil: 'load' },
 );
