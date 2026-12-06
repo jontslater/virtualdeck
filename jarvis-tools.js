@@ -1245,4 +1245,75 @@ registry.register(
   },
 );
 
+function mapSubathonJarvisAction(action) {
+  const a = String(action || '')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-');
+  const allowed = new Set([
+    'start',
+    'pause',
+    'resume',
+    'toggle-pause',
+    'add-time',
+    'remove-time',
+    'reset',
+    'set-multiplier',
+  ]);
+  return allowed.has(a) ? a : null;
+}
+
+// Tool: subathon_control
+registry.register(
+  'subathon_control',
+  {
+    description: 'Control the subathon countdown timer (start, pause, add/remove time, reset, happy hour)',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          description:
+            'One of: start, pause, resume, toggle_pause, add_time, remove_time, reset, set_multiplier',
+        },
+        seconds: {
+          type: 'number',
+          description: 'Seconds to add or remove when action is add_time or remove_time',
+        },
+        multiplier: {
+          type: 'number',
+          description: 'Happy hour multiplier when action is set_multiplier',
+        },
+        duration_minutes: {
+          type: 'number',
+          description: 'How long the multiplier stays active (default 60)',
+        },
+      },
+      required: ['action'],
+    },
+  },
+  async (args, context) => {
+    const { runSubathonControl } = context;
+    if (typeof runSubathonControl !== 'function') {
+      return { success: false, error: 'Subathon timer is not available' };
+    }
+    const action = mapSubathonJarvisAction(args.action);
+    if (!action) {
+      return { success: false, error: 'Invalid subathon action' };
+    }
+    const payload = {
+      action,
+      source: 'macro',
+      seconds: args.seconds,
+      multiplier: args.multiplier,
+      durationMinutes: args.duration_minutes,
+    };
+    const out = await runSubathonControl(payload);
+    if (!out || !out.success) {
+      return { success: false, error: (out && out.error) || 'Subathon action failed' };
+    }
+    return { success: true, timerState: out.config && out.config.timerState, addedSeconds: out.addedSeconds };
+  },
+);
+
 module.exports = { registry, refreshMacroManager };

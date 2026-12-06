@@ -26,7 +26,8 @@ const ALLOWLISTED_TOOLS = [
   { name: 'get_scenes', label: 'Get Scenes (data only)', args: [] },
   { name: 'get_stream_status', label: 'Get Stream Status (data only)', args: [] },
   { name: 'list_live_raid_favorites', label: 'List live raid favorites', args: [] },
-  { name: 'start_raid', label: 'Start Twitch raid', args: ['login', 'confirmed'] }
+  { name: 'start_raid', label: 'Start Twitch raid', args: ['login', 'confirmed'] },
+  { name: 'subathon_control', label: 'Subathon timer control', args: ['action', 'seconds'] },
 ];
 
 /**

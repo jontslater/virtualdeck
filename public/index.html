@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="AddEditButtonForm.css" />
   <link rel="stylesheet" href="hydration-panel.css" />
+  <link rel="stylesheet" href="subathon-panel.css" />
   <!-- Google Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <!-- Google Fonts: Roboto (UI) + Roboto Mono (monospace) + Custom Alert Fonts -->
@@ -63,6 +64,7 @@
         <div class="menu-dropdown-content">
           <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
           <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
+          <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
           <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
           <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
           <div class="menu-divider"></div>
@@ -384,6 +386,13 @@
             <div class="option-description">Increment hydration tracker (hotkey or chat command)</div>
           </div>
         </button>
+        <button class="selection-option" data-type="subathon-control">
+          <div class="option-icon">⏱️</div>
+          <div class="option-content">
+            <div class="option-title">Subathon control</div>
+            <div class="option-description">Start, pause, add/remove time, or reset the subathon timer</div>
+          </div>
+        </button>
         <button class="selection-option" data-type="speak-tts">
           <div class="option-icon">🗣️</div>
           <div class="option-content">
@@ -551,6 +560,18 @@
           <small style="display: block; margin-top: 6px; color: var(--text-secondary, #888);">
             Placeholders: {user}, {username}, {message}, {reward}, {socials}, … — routed to the aiAudio overlay only.
           </small>
+        </div>
+        <div id="subathon-control-section" class="hidden">
+          <label for="subathon-action-select">Subathon action:</label>
+          <select id="subathon-action-select" name="subathonAction">
+            <option value="start">Start timer</option>
+            <option value="toggle-pause">Pause / resume</option>
+            <option value="add-time">Add time</option>
+            <option value="remove-time">Remove time</option>
+            <option value="reset">Reset timer</option>
+          </select>
+          <label for="subathon-adjust-seconds" style="margin-top: 8px; display: block;">Seconds (add/remove):</label>
+          <input type="number" id="subathon-adjust-seconds" class="preference-input" min="1" max="86400" value="60" />
         </div>
         <div id="meld-scene-section" class="hidden">
           <label>Meld Studio scene:
@@ -1935,6 +1956,125 @@
     </div>
   </div>
 
+  <!-- Subathon Timer Panel -->
+  <div id="subathon-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="subathon-panel-title" aria-modal="true">
+    <div id="subathon-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content subathon-widget-content">
+      <div class="widget-header">
+        <h3 id="subathon-panel-title">⏱️ Subathon Timer</h3>
+        <button id="subathon-panel-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content subathon-widget-body">
+        <p class="url-display" style="margin-bottom: 12px">OBS browser source: <span id="subathon-overlay-url">http://localhost:8080/subathon</span>
+          <button type="button" id="subathon-copy-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+        </p>
+        <div class="subathon-layout">
+          <div class="subathon-scroll">
+            <details class="subathon-section" open>
+              <summary><strong>Timer</strong></summary>
+              <p id="subathon-live-state" style="font-size: 12px; color: var(--text-secondary)">IDLE</p>
+              <div id="subathon-live-remaining">4:00:00</div>
+              <button type="button" id="subathon-save-btn" class="action-btn primary">Save settings</button>
+            </details>
+            <details class="subathon-section" open>
+              <summary><strong>Live controls</strong></summary>
+              <div class="subathon-controls">
+                <button type="button" id="subathon-start-btn" class="action-btn">Start</button>
+                <button type="button" id="subathon-pause-btn" class="action-btn secondary">Pause / resume</button>
+                <button type="button" id="subathon-add-1m" class="action-btn secondary">+1 min</button>
+                <button type="button" id="subathon-add-5m" class="action-btn secondary">+5 min</button>
+                <button type="button" id="subathon-remove-1m" class="action-btn secondary">−1 min</button>
+                <button type="button" id="subathon-reset-btn" class="action-btn danger">Reset</button>
+              </div>
+              <div class="subathon-row" style="margin-top: 10px">
+                <button type="button" id="subathon-sim-sub-btn" class="action-btn secondary">Simulate sub</button>
+                <button type="button" id="subathon-sim-bits-btn" class="action-btn secondary">Simulate 500 bits</button>
+              </div>
+            </details>
+            <details class="subathon-section" open>
+              <summary><strong>Start duration &amp; rewards (seconds)</strong></summary>
+              <label for="subathon-start-hours">Default start length (hours)</label>
+              <input type="number" id="subathon-start-hours" min="0" step="0.25" value="4" />
+              <p style="font-size: 11px; color: var(--text-tertiary); margin: 8px 0">New sub (per tier)</p>
+              <div class="subathon-tier-grid">
+                <input type="number" id="subathon-sub-t1" min="0" placeholder="T1" aria-label="Tier 1 sub seconds" />
+                <input type="number" id="subathon-sub-t2" min="0" placeholder="T2" aria-label="Tier 2 sub seconds" />
+                <input type="number" id="subathon-sub-t3" min="0" placeholder="T3" aria-label="Tier 3 sub seconds" />
+              </div>
+              <p style="font-size: 11px; color: var(--text-tertiary); margin: 8px 0">Resub (per tier)</p>
+              <div class="subathon-tier-grid">
+                <input type="number" id="subathon-resub-t1" min="0" placeholder="T1" />
+                <input type="number" id="subathon-resub-t2" min="0" placeholder="T2" />
+                <input type="number" id="subathon-resub-t3" min="0" placeholder="T3" />
+              </div>
+              <label for="subathon-gift-seconds">Gift sub (each)</label>
+              <input type="number" id="subathon-gift-seconds" min="0" value="60" />
+              <div class="subathon-row">
+                <label for="subathon-bits-per">Bits per</label>
+                <input type="number" id="subathon-bits-per" min="1" value="100" style="width: 80px" />
+                <label for="subathon-bits-seconds">= seconds</label>
+                <input type="number" id="subathon-bits-seconds" min="0" value="30" style="width: 80px" />
+              </div>
+              <label for="subathon-follow-seconds">Follow (poll-based)</label>
+              <input type="number" id="subathon-follow-seconds" min="0" value="0" />
+              <label for="subathon-raid-seconds">Raid</label>
+              <input type="number" id="subathon-raid-seconds" min="0" value="0" />
+              <div class="subathon-row" style="margin-top: 8px">
+                <label><input type="checkbox" id="subathon-ev-sub" checked /> Sub</label>
+                <label><input type="checkbox" id="subathon-ev-resub" checked /> Resub</label>
+                <label><input type="checkbox" id="subathon-ev-gift" checked /> Gift</label>
+                <label><input type="checkbox" id="subathon-ev-bits" checked /> Bits</label>
+                <label><input type="checkbox" id="subathon-ev-follow" /> Follow</label>
+                <label><input type="checkbox" id="subathon-ev-raid" /> Raid</label>
+              </div>
+            </details>
+            <details class="subathon-section">
+              <summary><strong>Overlay appearance</strong></summary>
+              <label for="subathon-label-text">Label</label>
+              <input type="text" id="subathon-label-text" value="SUBATHON" />
+              <label><input type="checkbox" id="subathon-show-label" checked /> Show label</label>
+              <label><input type="checkbox" id="subathon-match-theme" /> Match VirtualDeck theme</label>
+              <div class="subathon-row">
+                <label for="subathon-text-color">Text</label>
+                <input type="color" id="subathon-text-color" value="#ffffff" />
+                <label for="subathon-accent-color">Accent</label>
+                <input type="color" id="subathon-accent-color" value="#9146ff" />
+              </div>
+              <div class="subathon-row">
+                <label for="subathon-pos-x">X%</label>
+                <input type="number" id="subathon-pos-x" min="0" max="100" value="50" style="width: 70px" />
+                <label for="subathon-pos-y">Y%</label>
+                <input type="number" id="subathon-pos-y" min="0" max="100" value="12" style="width: 70px" />
+                <label for="subathon-font-scale">Scale</label>
+                <input type="number" id="subathon-font-scale" min="0.5" max="2.5" step="0.1" value="1" style="width: 70px" />
+              </div>
+            </details>
+            <details class="subathon-section">
+              <summary><strong>Max end &amp; happy hour</strong></summary>
+              <label><input type="checkbox" id="subathon-max-end-enabled" /> Cap timer end (local time)</label>
+              <input type="datetime-local" id="subathon-max-end-local" />
+              <div class="subathon-row" style="margin-top: 10px">
+                <label for="subathon-multiplier">Multiplier</label>
+                <input type="number" id="subathon-multiplier" min="2" max="10" value="2" style="width: 70px" />
+                <label for="subathon-multiplier-mins">for (min)</label>
+                <input type="number" id="subathon-multiplier-mins" min="1" value="60" style="width: 70px" />
+                <button type="button" id="subathon-happy-hour-btn" class="action-btn secondary">Start happy hour</button>
+              </div>
+            </details>
+          </div>
+          <aside>
+            <h4 style="margin: 0 0 8px; font-size: 13px">Live preview</h4>
+            <div class="subathon-preview-viewport">
+              <div id="subathon-preview-stage">
+                <iframe id="subathon-preview-frame" title="Subathon overlay preview" width="1920" height="1080"></iframe>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Raid Favorites Modal -->
   <div id="raid-favorites-modal" class="hidden">
     <div class="modal-content preferences-modal-content raid-favorites-modal">
@@ -3156,6 +3296,7 @@
   <script src="macros-ui.js"></script>
   <script src="raid-favorites-ui.js"></script>
   <script src="hydration-panel.js"></script>
+  <script src="subathon-panel.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
 </body>
