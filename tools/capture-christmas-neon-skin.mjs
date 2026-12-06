@@ -235,7 +235,7 @@ const videoHtml = pageHtml({
   bodyInner: `<div class="container">${deckContainerInner({ unlocked: true })}</div>`,
 });
 await videoPage.setContent(videoHtml, { waitUntil: 'load' });
-await videoPage.waitForTimeout(5200);
+await videoPage.waitForTimeout(6500);
 const recorded = videoPage.video();
 await videoContext.close();
 const snowVideoPath = path.join(outDir, 'christmas-neon-snow.webm');

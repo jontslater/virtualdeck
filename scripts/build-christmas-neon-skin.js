@@ -57,25 +57,61 @@ const sliderThumb = svgDataUrl(`
   <circle cx="11" cy="11" r="4" fill="${VOID}" opacity="0.35"/>
 </svg>`);
 
-const snowTileA = svgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
-  <circle cx="24" cy="28" r="1.15" fill="${FROST}" opacity="0.55"/>
-  <circle cx="72" cy="52" r="0.95" fill="${ICE}" opacity="0.5"/>
-  <circle cx="128" cy="36" r="1.25" fill="#FFFFFF" opacity="0.4"/>
-  <circle cx="46" cy="108" r="1.05" fill="${ICE}" opacity="0.45"/>
-  <circle cx="102" cy="132" r="0.9" fill="${FROST}" opacity="0.5"/>
-  <circle cx="156" cy="96" r="1.1" fill="#FFFFFF" opacity="0.38"/>
-</svg>`);
+function snowFlakeMarkup(x, y, r, color, { core = 0.92, halo = 0.38, haloScale = 2.2 } = {}) {
+  const haloR = r * haloScale;
+  return `<circle cx="${x}" cy="${y}" r="${haloR}" fill="${color}" opacity="${halo}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="${core}"/>`;
+}
 
-const snowTileB = svgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
-  <circle cx="38" cy="44" r="1" fill="#FFFFFF" opacity="0.42"/>
-  <circle cx="118" cy="68" r="1.2" fill="${ICE}" opacity="0.48"/>
-  <circle cx="188" cy="22" r="0.85" fill="${FROST}" opacity="0.4"/>
-  <circle cx="64" cy="156" r="1.15" fill="${ICE}" opacity="0.46"/>
-  <circle cx="150" cy="170" r="0.95" fill="#FFFFFF" opacity="0.36"/>
-  <circle cx="12" cy="120" r="1.05" fill="${FROST}" opacity="0.44"/>
-</svg>`);
+function snowTile(width, height, flakes) {
+  const body = flakes
+    .map((f) => snowFlakeMarkup(f.x, f.y, f.r, f.color || '#FFFFFF', f))
+    .join('');
+  return svgDataUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`,
+  );
+}
+
+/** r in SVG px ≈ on-screen flake radius when tile is background-size matched (2–6px, plus a few soft 7–8px). */
+const snowTileNear = snowTile(300, 380, [
+  { x: 42, y: 48, r: 3.2, color: '#FFFFFF' },
+  { x: 128, y: 96, r: 2.4, color: ICE },
+  { x: 224, y: 52, r: 4, color: FROST, halo: 0.42 },
+  { x: 76, y: 188, r: 2.8, color: ICE },
+  { x: 186, y: 210, r: 3.6, color: '#FFFFFF' },
+  { x: 248, y: 300, r: 2.2, color: ICE },
+  { x: 32, y: 320, r: 3, color: FROST },
+  { x: 156, y: 340, r: 4.2, color: '#FFFFFF', halo: 0.45 },
+]);
+
+const snowTileMid = snowTile(360, 440, [
+  { x: 58, y: 70, r: 2.6, color: ICE },
+  { x: 190, y: 40, r: 3.4, color: '#FFFFFF' },
+  { x: 300, y: 120, r: 2, color: FROST },
+  { x: 120, y: 200, r: 3.8, color: ICE, halo: 0.4 },
+  { x: 280, y: 248, r: 2.5, color: '#FFFFFF' },
+  { x: 44, y: 280, r: 3.2, color: FROST },
+  { x: 220, y: 360, r: 2.2, color: ICE },
+  { x: 88, y: 400, r: 3, color: '#FFFFFF' },
+]);
+
+const snowTileFar = snowTile(420, 520, [
+  { x: 70, y: 60, r: 2.2, color: FROST },
+  { x: 210, y: 100, r: 2.8, color: ICE },
+  { x: 340, y: 80, r: 2, color: '#FFFFFF' },
+  { x: 150, y: 260, r: 3.6, color: ICE, halo: 0.36 },
+  { x: 48, y: 340, r: 2.4, color: FROST },
+  { x: 320, y: 380, r: 3, color: '#FFFFFF' },
+  { x: 260, y: 460, r: 4.5, color: FROST, halo: 0.32, haloScale: 2.6 },
+]);
+
+const snowTileDrift = snowTile(320, 400, [
+  { x: 36, y: 44, r: 3.2, color: '#FFFFFF' },
+  { x: 164, y: 128, r: 2.6, color: ICE },
+  { x: 252, y: 72, r: 3.8, color: FROST, halo: 0.44 },
+  { x: 92, y: 240, r: 2.2, color: ICE },
+  { x: 208, y: 296, r: 3.4, color: '#FFFFFF' },
+  { x: 48, y: 352, r: 2.8, color: FROST },
+]);
 
 const neonRedGlow =
   '0 0 10px rgba(255,45,85,0.55), 0 0 2px rgba(255,45,85,0.9), inset 0 0 14px rgba(255,45,85,0.06)';
@@ -84,25 +120,29 @@ const neonRedGlowHover =
 const neonGreenGlow =
   '0 0 14px rgba(57,255,136,0.5), 0 0 3px rgba(57,255,136,0.95), inset 0 0 20px rgba(57,255,136,0.04)';
 
-/** Falling snow behind UI; static flakes when prefers-reduced-motion. */
+/** Falling snow behind UI (full viewport); static flakes when prefers-reduced-motion. */
 const snowCss = [
-  '@keyframes vd-neon-snow-fall-a{from{background-position:0 0}to{background-position:0 360px}}',
-  '@keyframes vd-neon-snow-fall-b{from{background-position:0 0}to{background-position:24px 480px}}',
+  '@keyframes vd-neon-snow-before{0%{background-position:0 -120px,140px -60px}100%{background-position:56px 960px,184px 1020px}}',
+  '@keyframes vd-neon-snow-after{0%{background-position:0 -80px,20px -100px}100%{background-position:-48px 1040px,-72px 920px}}',
   'body::before{',
   'content:"";position:fixed;inset:0;pointer-events:none;z-index:0;',
-  `background-image:url(${snowTileA});background-size:180px 180px;`,
-  'opacity:0.5;will-change:background-position;',
-  'animation:vd-neon-snow-fall-a 22s linear infinite;',
+  `background-image:url(${snowTileNear}),url(${snowTileMid});`,
+  'background-repeat:repeat,repeat;',
+  'background-size:300px 380px,360px 440px;',
+  'opacity:0.88;will-change:background-position;',
+  'animation:vd-neon-snow-before 14s linear infinite;',
   '}',
   'body::after{',
   'content:"";position:fixed;inset:0;pointer-events:none;z-index:0;',
-  `background-image:url(${snowTileB});background-size:220px 220px;`,
-  'opacity:0.32;will-change:background-position;',
-  'animation:vd-neon-snow-fall-b 32s linear infinite;',
+  `background-image:url(${snowTileFar}),url(${snowTileDrift});`,
+  'background-repeat:repeat,repeat;',
+  'background-size:420px 520px,320px 400px;',
+  'opacity:0.72;will-change:background-position;',
+  'animation:vd-neon-snow-after 22s linear infinite;',
   '}',
   'body>.container{position:relative;z-index:2;}',
   '@media (prefers-reduced-motion:reduce){',
-  'body::before,body::after{animation:none;opacity:0.22;}',
+  'body::before,body::after{animation:none;opacity:0.55;}',
   '}',
 ].join('');
 
@@ -110,7 +150,7 @@ const skin = {
   name: 'Christmas (Neon)',
   description:
     'Minimal dark holiday skin with neon glow: red deck button outlines, green Twitch chat frame, white and ice-blue text, and subtle falling snow.',
-  version: '1.0.2',
+  version: '1.0.3',
   author: 'VirtualDeck Team',
   variables: {
     '--bg-primary': VOID,

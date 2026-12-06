@@ -42,7 +42,7 @@ function assertAa(label, fg, bg, min = 4.5) {
 }
 
 assert.strictEqual(skin.name, 'Christmas (Neon)');
-assert.strictEqual(skin.version, '1.0.2');
+assert.strictEqual(skin.version, '1.0.3');
 assert.ok(skin.description, 'description present');
 assert.ok(skin.components && typeof skin.components === 'object');
 assert.ok(skin.css && typeof skin.css === 'string');
@@ -70,7 +70,9 @@ assert.ok(
   JSON.stringify(skin.components['.sound-card']).includes('FF2D55'),
   'neon red deck button outline',
 );
-assert.ok(skin.css.includes('@keyframes vd-neon-snow-fall-a'), 'falling snow animation');
+assert.ok(skin.css.includes('@keyframes vd-neon-snow-before'), 'falling snow animation');
+assert.ok(skin.css.includes('@keyframes vd-neon-snow-after'), 'secondary snow depth layer');
+assert.ok(skin.css.includes('background-size:300px 380px'), 'near snow tile scale');
 assert.ok(skin.css.includes('pointer-events:none'), 'snow layers ignore pointer events');
 assert.ok(skin.css.includes('prefers-reduced-motion'), 'reduced-motion snow fallback');
 assert.ok(!skin.css.includes('main-content::before'), 'no decorative overlay on deck content');
