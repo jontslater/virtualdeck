@@ -23,6 +23,16 @@ assert.strictEqual(keypad.rows, 4);
 assert.strictEqual(keypad.cols, 3);
 assert.strictEqual(fixedSlotsPerPage(keypad), 12);
 
+const fourByThree = normalizeDeckGridLayout({ mode: 'preset', presetId: '4x3' });
+assert.strictEqual(fourByThree.rows, 3);
+assert.strictEqual(fourByThree.cols, 4);
+assert.strictEqual(fixedSlotsPerPage(fourByThree), 12);
+assert.notDeepStrictEqual(
+  { rows: fourByThree.rows, cols: fourByThree.cols },
+  { rows: keypad.rows, cols: keypad.cols },
+  '4x3 must differ from 3x4',
+);
+
 const mk2 = normalizeDeckGridLayout({ mode: 'preset', presetId: '5x3-mk2' });
 assert.strictEqual(mk2.rows, 3);
 assert.strictEqual(mk2.cols, 5);
