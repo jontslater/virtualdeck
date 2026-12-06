@@ -108,6 +108,17 @@ async function main() {
   await page.screenshot({ path: path.join(outDir, 'ai-provider-settings.png') });
 
   subModal = subModal.replace('class="alert-widget hidden"', 'class="alert-widget"');
+
+  const freeUserModal = subModal
+    .replace('subathon-ai-upsell hidden', 'subathon-ai-upsell')
+    .replace('<div id="subathon-ai-pro-tools">', '<div id="subathon-ai-pro-tools" class="hidden">');
+  await page.setContent(shell(freeUserModal, '#ai-feature-confirm-modal{display:none!important}'));
+  await page.locator('#subathon-ai-free-upsell').scrollIntoViewIfNeeded();
+  await page.locator('#subathon-ai-free-upsell').screenshot({
+    path: path.join(outDir, 'subathon-ai-free-user-upsell.png'),
+  });
+  await page.screenshot({ path: path.join(outDir, 'subathon-ai-free-user-panel.png') });
+
   const appliedBits = subModal
     .replace('id="subathon-sub-t1"', 'id="subathon-sub-t1" value="300"')
     .replace('id="subathon-bits-seconds" min="0" value="30"', 'id="subathon-bits-seconds" min="0" value="120"');

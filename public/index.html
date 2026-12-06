@@ -1469,11 +1469,12 @@
             <button type="button" id="ai-llm-need-help-link" class="vd-need-help-link">Need help?</button>
           </h3>
           <p class="raven-api-intro">
-            Shared bring-your-own-key settings for <strong>Raven</strong> and <strong>AI setup tools</strong> (for example reading subathon rules from an image).
-            A ChatGPT, Claude, or Grok <em>subscription</em> is not the same as an API key — use the how-to guide for your provider.
+            <strong>Bring your own API key (BYOK):</strong> you pay your AI provider directly; VirtualDeck never bundles model access.
+            These settings are shared by <strong>Raven</strong> and <strong>Pro AI setup tools</strong> (such as reading subathon rules from an image or voice).
+            A ChatGPT, Claude, or Grok <em>subscription</em> is not the same as an API key.
           </p>
           <p id="ai-llm-raven-pro-note" class="ai-llm-pro-note" style="display:none">
-            <small>Raven voice AI still requires <strong>VirtualDeck Pro</strong>. Free features such as the subathon timer can use your LLM key without Pro.</small>
+            <small><strong>VirtualDeck Pro</strong> is required for Raven voice and for AI subathon setup. The subathon timer and manual reward fields stay free — you still need your own API key for any Pro AI feature.</small>
           </p>
           <p id="ai-llm-status-line" class="raven-api-status-line">Loading AI provider settings…</p>
           <div class="preference-item">
@@ -2022,17 +2023,30 @@
             </details>
             <details class="subathon-section" open>
               <summary><strong>Set up from image or voice (AI)</strong></summary>
-              <p class="subathon-ai-intro">Drop a screenshot of your subathon rules, dictate them, or paste text. VirtualDeck will extract values and show a preview before anything is applied.</p>
-              <div id="subathon-ai-dropzone" class="subathon-ai-dropzone" tabindex="0" role="button" aria-label="Upload subathon rules image">
-                Drop an image here or click to upload
+              <div id="subathon-ai-free-upsell" class="subathon-ai-upsell hidden">
+                <p class="subathon-ai-upsell-copy">
+                  <strong>Update your subathon goals easier:</strong> drop in your rules image or just say them.
+                  <strong>Pro feature</strong> — uses <strong>your own AI API key</strong> (bring your own key; VirtualDeck does not include model access).
+                </p>
+                <p class="subathon-ai-byok-note">You can still set all reward fields manually in the sections below on the free plan.</p>
+                <div class="subathon-row subathon-ai-upsell-actions">
+                  <button type="button" id="subathon-ai-upgrade-btn" class="action-btn primary">Upgrade</button>
+                  <button type="button" id="subathon-ai-api-key-help-link" class="vd-need-help-link">API key help</button>
+                </div>
               </div>
-              <input type="file" id="subathon-ai-file-input" accept="image/*" class="hidden" />
-              <textarea id="subathon-ai-text-input" class="subathon-ai-text-input" rows="3" placeholder="Or paste rules: 1 sub = 5 min, 100 bits = 2 min…"></textarea>
-              <div class="subathon-row" style="margin-top: 8px">
-                <button type="button" id="subathon-ai-text-btn" class="action-btn secondary">Extract from text</button>
-                <button type="button" id="subathon-ai-voice-btn" class="action-btn secondary">Dictate / describe…</button>
+              <div id="subathon-ai-pro-tools">
+                <p class="subathon-ai-intro">Drop a screenshot of your subathon rules, dictate them, or paste text. VirtualDeck sends them to <strong>your</strong> AI provider (bring your own API key in Edit → Preferences → AI provider), shows a preview, and never applies changes without your confirmation.</p>
+                <div id="subathon-ai-dropzone" class="subathon-ai-dropzone" tabindex="0" role="button" aria-label="Upload subathon rules image">
+                  Drop an image here or click to upload
+                </div>
+                <input type="file" id="subathon-ai-file-input" accept="image/*" class="hidden" />
+                <textarea id="subathon-ai-text-input" class="subathon-ai-text-input" rows="3" placeholder="Or paste rules: 1 sub = 5 min, 100 bits = 2 min…"></textarea>
+                <div class="subathon-row" style="margin-top: 8px">
+                  <button type="button" id="subathon-ai-text-btn" class="action-btn secondary">Extract from text</button>
+                  <button type="button" id="subathon-ai-voice-btn" class="action-btn secondary">Dictate / describe…</button>
+                </div>
+                <p id="subathon-ai-status" class="subathon-ai-status" role="status"></p>
               </div>
-              <p id="subathon-ai-status" class="subathon-ai-status" role="status"></p>
             </details>
             <details class="subathon-section" open>
               <summary><strong>Start duration &amp; time rewards (seconds)</strong></summary>

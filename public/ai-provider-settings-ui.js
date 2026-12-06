@@ -169,6 +169,9 @@
     if (proNote) {
       proNote.style.display = licensed ? 'none' : '';
     }
+    if (window.vdSubathonAiSetup && window.vdSubathonAiSetup.refreshSubathonAiGate) {
+      await window.vdSubathonAiSetup.refreshSubathonAiGate();
+    }
     return data.settings;
   }
 

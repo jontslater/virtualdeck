@@ -25,10 +25,29 @@
   color: var(--text-primary);
 }
 .subathon-ai-status,
-.subathon-ai-intro {
+.subathon-ai-intro,
+.subathon-ai-byok-note {
   font-size: 12px;
   color: var(--text-secondary);
   margin: 8px 0;
+  line-height: 1.5;
+}
+.subathon-ai-upsell {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-primary, #9146ff);
+  background: rgba(145, 70, 255, 0.1);
+}
+.subathon-ai-upsell-copy {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.subathon-ai-upsell-actions {
+  margin-top: 10px;
+  align-items: center;
 }
 .ai-feature-confirm-fields {
   display: flex;

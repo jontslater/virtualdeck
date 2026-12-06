@@ -27,6 +27,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindNeedHelpLink('ai-llm-need-help-link', 'https://virtualdeck.app/help/ai-api-key');
     bindNeedHelpLink('subathon-need-help-link', 'https://virtualdeck.app/help/subathon-timer');
+    bindNeedHelpLink('subathon-ai-api-key-help-link', 'https://virtualdeck.app/help/ai-api-key');
   });
 
   window.vdNeedHelp = { openHelpUrl, bindNeedHelpLink };

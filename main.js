@@ -2947,6 +2947,13 @@ ipcMain.handle('save-subathon-config', async (_event, config) => {
 
 ipcMain.handle('subathon-apply-ai-preview', async (_event, fields) => {
   try {
+    if (!licenseManager || !licenseManager.canUseAiAssistant().allowed) {
+      return {
+        success: false,
+        error: 'PRO_REQUIRED',
+        message: 'VirtualDeck Pro is required for AI subathon setup.',
+      };
+    }
     const { previewFieldsToSubathonPatch } = require('./lib/subathon-ai-extract');
     const patch = previewFieldsToSubathonPatch(fields || []);
     const existing = subathonService.loadConfig();
@@ -7361,6 +7368,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle('ai-extract-subathon-rules', async (_event, payload) => {
     try {
+      if (!licenseManager || !licenseManager.canUseAiAssistant().allowed) {
+        return {
+          ok: false,
+          error: 'PRO_REQUIRED',
+          message:
+            'VirtualDeck Pro is required for AI subathon setup. Manual reward fields below are still free.',
+        };
+      }
       if (!aiConfigManager) return { ok: false, error: 'AI settings unavailable' };
       const { extractSubathonRules } = require('./lib/subathon-ai-service');
       const text = payload && payload.text ? String(payload.text) : '';

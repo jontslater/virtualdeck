@@ -29,6 +29,11 @@ assert.match(html, /ai-llm-need-help-link/);
 assert.match(html, /ai-feature-confirm-footer/);
 assert.match(html, /ai-llm-model-custom/);
 assert.match(pre, /openExternalUrl/);
+assert.match(html, /subathon-ai-free-upsell/);
+assert.match(html, /subathon-ai-upgrade-btn/);
+assert.match(html, /subathon-ai-api-key-help-link/);
+assert.match(main, /PRO_REQUIRED/);
+assert.match(main, /canUseAiAssistant\(\)\.allowed/);
 assert.match(html, /subathon-format\.js/);
 assert.match(main, /subathon-overlay\.css/);
 
