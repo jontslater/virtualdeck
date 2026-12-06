@@ -11,8 +11,8 @@ assert.ok(html.includes('id="deck-grid-apply"'), 'deck grid apply button');
 assert.ok(html.includes('Edit layout'), 'edit layout toggle label');
 assert.ok(html.indexOf('deck-grid-layout.js') < html.indexOf('script.js'), 'deck grid scripts before script.js');
 
-assert.ok(script.includes('createFixedGridSlots'), 'fixed grid drop slots');
 assert.ok(script.includes('handleLayoutKeyboard'), 'keyboard reorder fallback');
+assert.ok(script.includes('vdDeckGrid'), 'deck grid layout API');
 assert.ok(script.includes('deckGridLayout'), 'persist deck grid in uiSettings');
 
 console.log('✅ test-deck-drag-grid-dom.js passed');
