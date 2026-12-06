@@ -37,17 +37,41 @@ function skinCssBlock(skinData) {
   return cssContent;
 }
 
+function soundCards(names) {
+  return names
+    .map(
+      (entry, i) => `<div class="sound-card" data-type="audio">
+        <span class="sound-type">🎵</span>
+        <div class="sound-name">${entry.name}</div>
+        <span class="sound-hotkey">${entry.hotkey || `F${i + 1}`}</span>
+      </div>`,
+    )
+    .join('');
+}
+
+const deckButtons = [
+  { name: 'Raid Horn', hotkey: 'F1' },
+  { name: 'Snow Bell', hotkey: 'F2' },
+  { name: 'Cheer', hotkey: 'F3' },
+  { name: 'Jingle', hotkey: 'F4' },
+  { name: 'Ho Ho', hotkey: 'F5' },
+  { name: 'Gift Drop', hotkey: 'F6' },
+  { name: 'Frost Crack', hotkey: 'F7' },
+  { name: 'Sleigh', hotkey: 'F8' },
+];
+
+/** Matches index.html: stats above main-content; grid + chat in a flex row. */
 const deckMarkup = `
-<div class="sound-controls">
-  <button id="toggle-drag-mode" class="drag-toggle-btn" title="Toggle Drag Mode">🔒 Lock</button>
-  <span class="drag-status">Sound buttons are locked</span>
-  <div class="master-volume-control" id="master-volume-control">
-    <button type="button" id="master-volume-mute" class="master-volume-mute-btn" aria-label="Mute">🔊</button>
-    <label for="master-volume-input" class="master-volume-label">Master: <span id="master-volume-value">75%</span></label>
-    <input type="range" id="master-volume-input" class="master-volume-slider" min="0" max="100" value="75" />
+<div id="deck-capture" class="capture-shell">
+  <div class="sound-controls">
+    <button id="toggle-drag-mode" class="drag-toggle-btn unlocked" title="Toggle Drag Mode">🔓 Unlock</button>
+    <span class="drag-status">Sound buttons are unlocked — drag to reorder</span>
+    <div class="master-volume-control" id="master-volume-control">
+      <button type="button" id="master-volume-mute" class="master-volume-mute-btn" aria-label="Mute">🔊</button>
+      <label for="master-volume-input" class="master-volume-label">Master: <span id="master-volume-value">75%</span></label>
+      <input type="range" id="master-volume-input" class="master-volume-slider" min="0" max="100" value="75" />
+    </div>
   </div>
-</div>
-<div class="main-content">
   <div id="twitch-stats-container">
     <div class="stats-grid">
       <div class="stat-item"><div class="stat-content"><div class="stat-label">Viewers</div><div class="stat-value">1,248</div></div></div>
@@ -55,44 +79,32 @@ const deckMarkup = `
       <div class="stat-item"><div class="stat-content"><div class="stat-label">Followers</div><div class="stat-value">+12</div></div></div>
     </div>
   </div>
-  <div id="sound-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px;max-width:620px;">
-    ${['Raid Horn', 'Snow Bell', 'Cheer', 'Jingle'].map(
-      (name, i) => `<div class="sound-card" data-type="audio">
-        <span class="sound-type">🎵</span>
-        <div class="sound-name">${name}</div>
-        <span class="sound-hotkey">F${i + 1}</span>
-      </div>`,
-    ).join('')}
-    ${['Ho Ho', 'Gift', 'Frost', 'Add +'].map(
-      (name, i) => `<div class="sound-card" data-type="audio">
-        <span class="sound-type">🎵</span>
-        <div class="sound-name">${name}</div>
-        <span class="sound-hotkey">${i === 3 ? '' : `Ctrl+${i + 1}`}</span>
-      </div>`,
-    ).join('')}
-  </div>
-  <div id="twitch-chat-container" style="margin-top:16px;max-width:360px;">
-    <div class="chat-header">
-      <div class="chat-title-section">
-        <span class="chat-title">Twitch Chat</span>
-        <div class="status-indicator connected" title="Connected"></div>
+  <div class="main-content">
+    <div id="sound-grid">
+      ${soundCards(deckButtons)}
+    </div>
+    <div id="twitch-chat-container">
+      <div class="chat-header">
+        <div class="chat-title-section">
+          <span class="chat-title">Twitch Chat</span>
+          <div class="status-indicator connected" title="Connected"></div>
+        </div>
+        <div class="chat-controls">
+          <button class="toggle-chat-btn" aria-label="Toggle chat"><span class="material-icons">remove</span></button>
+        </div>
       </div>
-      <div class="chat-controls">
-        <button class="toggle-chat-btn" aria-label="Toggle chat"><span class="material-icons">remove</span></button>
+      <div id="twitch-chat-messages" class="chat-messages">
+        <div><strong>FrostFan42:</strong> neon red buttons look sharp</div>
+        <div><strong>MidnightElf:</strong> raid horn time</div>
+        <div class="activity-message">New follower: PolarPaws</div>
       </div>
     </div>
-    <div id="twitch-chat-messages" class="chat-messages" style="height:180px;padding:8px;overflow:auto;">
-      <div><strong>FrostFan42:</strong> loving the neon deck tonight ❄️</div>
-      <div><strong>MidnightElf:</strong> that raid horn is crisp</div>
-      <div class="activity-message">New follower: PolarPaws — welcome!</div>
-      <div><strong>BlueGlow:</strong> chat panel green outline is *chef kiss*</div>
-    </div>
   </div>
-</div>
-<div id="pagination-controls" class="pagination-controls bottom-pagination" style="margin-top:12px;">
-  <button class="page-btn"><span class="material-icons">arrow_back</span></button>
-  <span class="pagination-indicator">1 / 3</span>
-  <button class="page-btn"><span class="material-icons">arrow_forward</span></button>
+  <div id="pagination-controls" class="pagination-controls bottom-pagination">
+    <button class="page-btn"><span class="material-icons">arrow_back</span></button>
+    <span class="pagination-indicator">1 / 3</span>
+    <button class="page-btn"><span class="material-icons">arrow_forward</span></button>
+  </div>
 </div>
 `;
 
@@ -118,7 +130,16 @@ const chatOnlyMarkup = `
 </div>
 `;
 
-function shell(body) {
+const captureExtras = `
+body { margin: 0; padding: 16px; background: var(--bg-primary); font-family: "Segoe UI", system-ui, sans-serif; }
+.capture-shell { width: 100%; max-width: 1040px; margin: 0 auto; }
+#twitch-stats-container { margin-bottom: 10px; }
+#sound-grid { justify-content: flex-start !important; flex: 1 1 auto !important; min-width: 0 !important; }
+#twitch-chat-container { height: 360px !important; flex-shrink: 0 !important; }
+.chat-messages { flex: 1; overflow: auto; padding: 8px; min-height: 0; }
+`;
+
+function shell(body, extra = '') {
   return `<!DOCTYPE html>
 <html data-theme="dark">
 <head>
@@ -127,8 +148,8 @@ function shell(body) {
 <style>
 ${css}
 ${skinCssBlock(skin)}
-body { margin: 0; padding: 20px; background: var(--bg-primary); font-family: "Segoe UI", system-ui, sans-serif; }
-#stats-grid, .stats-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+${captureExtras}
+${extra}
 </style>
 </head>
 <body>${body}</body>
@@ -138,12 +159,32 @@ body { margin: 0; padding: 20px; background: var(--bg-primary); font-family: "Se
 fs.mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 920, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1080, height: 900 } });
 
 await page.setContent(shell(deckMarkup), { waitUntil: 'load' });
-await page.screenshot({
+await page.locator('#deck-capture').screenshot({
   path: path.join(outDir, 'christmas-neon-deck.png'),
-  fullPage: false,
+});
+
+await page.setContent(
+  shell(
+    `<div id="buttons-closeup" class="capture-shell">
+      <p class="closeup-label">Deck buttons — neon red outline &amp; glow</p>
+      <div class="main-content closeup-row">
+        <div id="sound-grid">${soundCards(deckButtons.slice(0, 4))}</div>
+      </div>
+    </div>`,
+    `
+.closeup-row { justify-content: center !important; padding: 24px 12px 32px !important; }
+.closeup-label { color: var(--text-tertiary); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin: 8px 0 0 4px; }
+#buttons-closeup #sound-grid { flex: none !important; }
+`,
+  ),
+  { waitUntil: 'load' },
+);
+await page.locator('.sound-card').nth(1).hover();
+await page.locator('#buttons-closeup').screenshot({
+  path: path.join(outDir, 'christmas-neon-sound-buttons-closeup.png'),
 });
 
 await page.setViewportSize({ width: 440, height: 380 });
@@ -154,4 +195,7 @@ await page.screenshot({
 });
 
 await browser.close();
-console.log('Wrote christmas-neon-deck.png and christmas-neon-chat-panel.png to', outDir);
+console.log(
+  'Wrote christmas-neon-deck.png, christmas-neon-sound-buttons-closeup.png, christmas-neon-chat-panel.png to',
+  outDir,
+);
