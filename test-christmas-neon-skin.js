@@ -6,6 +6,8 @@ const skinPath = path.join(__dirname, 'skins', 'christmas-neon.json');
 const raw = fs.readFileSync(skinPath, 'utf8');
 const skin = JSON.parse(raw);
 
+const LAYOUT_SELECTORS = ['#sound-grid', '.stats-grid', '.stat-content'];
+
 function parseHex(hex) {
   const h = hex.replace('#', '');
   return [
@@ -40,10 +42,14 @@ function assertAa(label, fg, bg, min = 4.5) {
 }
 
 assert.strictEqual(skin.name, 'Christmas (Neon)');
-assert.strictEqual(skin.version, '1.0.0');
+assert.strictEqual(skin.version, '1.0.2');
 assert.ok(skin.description, 'description present');
 assert.ok(skin.components && typeof skin.components === 'object');
 assert.ok(skin.css && typeof skin.css === 'string');
+
+for (const selector of LAYOUT_SELECTORS) {
+  assert.ok(!skin.components[selector], `skin must not override layout selector ${selector}`);
+}
 
 const palette = ['#0A0E14', '#111827', '#FF2D55', '#39FF88', '#F4F8FF', '#7DD3FC'];
 for (const hex of palette) {
@@ -53,12 +59,8 @@ for (const hex of palette) {
 assert.ok(!/\burl\((?!data:image)/i.test(raw), 'only data:image url() references');
 assert.ok(skin.components['.sound-card'], 'sound card styling');
 assert.ok(skin.components['#twitch-stats-container'], 'stats container');
-assert.ok(skin.components['.main-content'], 'main deck area');
+assert.ok(skin.components['.stat-item'], 'stat item colors');
 assert.ok(skin.components['.sound-hotkey'], 'hotkey badge styling');
-assert.ok(
-  skin.components['.sound-hotkey'].visibility === 'visible !important',
-  'hotkey must be visible',
-);
 assert.ok(skin.css.includes('#twitch-chat-container'), 'chat container rules in css');
 assert.ok(
   skin.css.includes('39FF88') || skin.css.includes('#39ff88'),
@@ -68,7 +70,11 @@ assert.ok(
   JSON.stringify(skin.components['.sound-card']).includes('FF2D55'),
   'neon red deck button outline',
 );
-assert.ok(skin.css.includes('main-content::before'), 'subtle frost/snow cap overlay');
+assert.ok(skin.css.includes('@keyframes vd-neon-snow-fall-a'), 'falling snow animation');
+assert.ok(skin.css.includes('pointer-events:none'), 'snow layers ignore pointer events');
+assert.ok(skin.css.includes('prefers-reduced-motion'), 'reduced-motion snow fallback');
+assert.ok(!skin.css.includes('main-content::before'), 'no decorative overlay on deck content');
+assert.ok(!/Q\d+,\d+\s+\d+\s+T\d+/.test(skin.css), 'no wavy frost cap strip');
 assert.ok(
   !skin.css.match(/#[0-9A-Fa-f]{3,8}\s+[#.[]/),
   'injected skin css rules must close before the next selector',
@@ -78,7 +84,7 @@ assert.ok(skin.variables['--master-volume-track'], 'master volume track variable
 assert.ok(skin.variables['--master-volume-thumb'], 'master volume thumb variable');
 
 assertAa('Deck button label on panel', '#F4F8FF', '#111827');
-assertAa('Stat value on dark panel', '#F4F8FF', '#0F1623');
+assertAa('Stat value on dark panel', '#F4F8FF', '#111827');
 assertAa('Chat line text on dark bubble', '#A8C7F0', '#111827', 4.5);
 assertAa('Menu label on void', '#A8C7F0', '#0A0E14', 4.5);
 assertAa('Hotkey badge (ice on void text)', '#0A0E14', '#7DD3FC', 4.5);

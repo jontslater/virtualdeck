@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds skins/christmas-neon.json — minimal dark neon Christmas theme.
- * Mirrors the Thanksgiving / seasonal layout selectors (PR #131 pattern).
+ * Visual-only seasonal skin (colors, borders, glow, decoration). Does not override app layout.
  * Run: node scripts/build-christmas-neon-skin.js
  */
 const fs = require('fs');
@@ -57,9 +57,24 @@ const sliderThumb = svgDataUrl(`
   <circle cx="11" cy="11" r="4" fill="${VOID}" opacity="0.35"/>
 </svg>`);
 
-const snowCap = svgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="28" viewBox="0 0 1280 28">
-  <path fill="${FROST}" opacity="0.22" d="M0,18 Q40,8 80,16 T160,14 T240,17 T320,12 T400,16 T480,13 T560,15 T640,11 T720,16 T800,12 T880,15 T960,13 T1040,16 T1120,12 T1200,15 T1280,14 L1280,28 L0,28 Z"/>
+const snowTileA = svgDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <circle cx="24" cy="28" r="1.15" fill="${FROST}" opacity="0.55"/>
+  <circle cx="72" cy="52" r="0.95" fill="${ICE}" opacity="0.5"/>
+  <circle cx="128" cy="36" r="1.25" fill="#FFFFFF" opacity="0.4"/>
+  <circle cx="46" cy="108" r="1.05" fill="${ICE}" opacity="0.45"/>
+  <circle cx="102" cy="132" r="0.9" fill="${FROST}" opacity="0.5"/>
+  <circle cx="156" cy="96" r="1.1" fill="#FFFFFF" opacity="0.38"/>
+</svg>`);
+
+const snowTileB = svgDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <circle cx="38" cy="44" r="1" fill="#FFFFFF" opacity="0.42"/>
+  <circle cx="118" cy="68" r="1.2" fill="${ICE}" opacity="0.48"/>
+  <circle cx="188" cy="22" r="0.85" fill="${FROST}" opacity="0.4"/>
+  <circle cx="64" cy="156" r="1.15" fill="${ICE}" opacity="0.46"/>
+  <circle cx="150" cy="170" r="0.95" fill="#FFFFFF" opacity="0.36"/>
+  <circle cx="12" cy="120" r="1.05" fill="${FROST}" opacity="0.44"/>
 </svg>`);
 
 const neonRedGlow =
@@ -69,19 +84,33 @@ const neonRedGlowHover =
 const neonGreenGlow =
   '0 0 14px rgba(57,255,136,0.5), 0 0 3px rgba(57,255,136,0.95), inset 0 0 20px rgba(57,255,136,0.04)';
 
-const overlayCss = [
-  '.main-content::before{',
-  'content:"";position:absolute;top:0;left:0;right:0;height:28px;pointer-events:none;z-index:2;',
-  `background:url(${snowCap}) top center/1280px 28px no-repeat;`,
+/** Falling snow behind UI; static flakes when prefers-reduced-motion. */
+const snowCss = [
+  '@keyframes vd-neon-snow-fall-a{from{background-position:0 0}to{background-position:0 360px}}',
+  '@keyframes vd-neon-snow-fall-b{from{background-position:0 0}to{background-position:24px 480px}}',
+  'body::before{',
+  'content:"";position:fixed;inset:0;pointer-events:none;z-index:0;',
+  `background-image:url(${snowTileA});background-size:180px 180px;`,
+  'opacity:0.5;will-change:background-position;',
+  'animation:vd-neon-snow-fall-a 22s linear infinite;',
   '}',
-  '.sound-card,.drag-toggle-btn,.page-btn,.queue-widget-btn,#twitch-chat-container,input[type="range"],.master-volume-control,.toggle-chat-btn{position:relative;z-index:6;}',
+  'body::after{',
+  'content:"";position:fixed;inset:0;pointer-events:none;z-index:0;',
+  `background-image:url(${snowTileB});background-size:220px 220px;`,
+  'opacity:0.32;will-change:background-position;',
+  'animation:vd-neon-snow-fall-b 32s linear infinite;',
+  '}',
+  'body>.container{position:relative;z-index:2;}',
+  '@media (prefers-reduced-motion:reduce){',
+  'body::before,body::after{animation:none;opacity:0.22;}',
+  '}',
 ].join('');
 
 const skin = {
   name: 'Christmas (Neon)',
   description:
-    'Minimal dark holiday skin with neon glow: red deck button outlines, green Twitch chat frame, white and ice-blue text and frost accents.',
-  version: '1.0.0',
+    'Minimal dark holiday skin with neon glow: red deck button outlines, green Twitch chat frame, white and ice-blue text, and subtle falling snow.',
+  version: '1.0.2',
   author: 'VirtualDeck Team',
   variables: {
     '--bg-primary': VOID,
@@ -115,50 +144,37 @@ const skin = {
     '--master-volume-thumb': ICE,
   },
   css: [
-    overlayCss,
+    snowCss,
     `body{background:${VOID} !important;color:${TEXT} !important}`,
-    `.app-menu-left{background:${DEEP} !important;border-bottom:1px solid rgba(125,211,252,0.25) !important;box-shadow:0 1px 0 rgba(57,255,136,0.08)}`,
-    `.menu-button{color:${MIST} !important}`,
-    `#twitch-chat-container{background:${DEEP} url(${chatBgTile}) repeat !important;border:2px solid ${NEON_GREEN} !important;border-radius:16px !important;box-shadow:${neonGreenGlow} !important;overflow:hidden}`,
-    `#twitch-chat-container .chat-header{background:linear-gradient(180deg, rgba(57,255,136,0.12), rgba(15,22,35,0.95)) !important;min-height:46px;border:none !important;border-bottom:1px solid rgba(57,255,136,0.35) !important}`,
-    `#twitch-chat-container .chat-title{color:${TEXT} !important;font-size:18px !important;font-weight:700 !important;text-shadow:0 0 12px rgba(125,211,252,0.35)}`,
-    `#twitch-chat-container .toggle-chat-btn{background:${SLATE} !important;color:${TEXT} !important;border:1px solid rgba(125,211,252,0.45) !important;border-radius:8px;box-shadow:0 0 8px rgba(125,211,252,0.2)}`,
+    `#app-menu-left{background:${DEEP} !important;border-bottom:1px solid rgba(125,211,252,0.25) !important;box-shadow:0 1px 0 rgba(57,255,136,0.08)}`,
+    `.app-menu-left .menu-button{color:${MIST} !important}`,
+    `#twitch-chat-container{background:${DEEP} url(${chatBgTile}) repeat !important;border:2px solid ${NEON_GREEN} !important;box-shadow:${neonGreenGlow} !important}`,
+    `#twitch-chat-container .chat-header{background:linear-gradient(180deg, rgba(57,255,136,0.12), rgba(15,22,35,0.95)) !important;border-bottom:1px solid rgba(57,255,136,0.35) !important}`,
+    `#twitch-chat-container .chat-title{color:${TEXT} !important;font-weight:700 !important;text-shadow:0 0 12px rgba(125,211,252,0.35)}`,
+    `#twitch-chat-container .toggle-chat-btn{background:${SLATE} !important;color:${TEXT} !important;border:1px solid rgba(125,211,252,0.45) !important;box-shadow:0 0 8px rgba(125,211,252,0.2)}`,
     `#twitch-chat-container .toggle-chat-btn:hover{background:${PANEL} !important;border-color:${ICE} !important}`,
-    `#twitch-chat-container .toggle-chat-btn .material-icons{color:${ICE} !important;font-size:20px}`,
+    `#twitch-chat-container .toggle-chat-btn .material-icons{color:${ICE} !important}`,
     `.status-indicator,.status-indicator.connected{background:${NEON_GREEN} !important;border:1px solid ${VOID} !important;box-shadow:0 0 8px rgba(57,255,136,0.6)}`,
     `.status-indicator.disconnected{background:${NEON_RED} !important;box-shadow:0 0 8px rgba(255,45,85,0.5)}`,
-    `#twitch-chat-messages > div{color:${MIST} !important;background:rgba(17,24,39,0.72) !important;border:1px solid rgba(125,211,252,0.22) !important;border-radius:10px !important;margin:6px 4px !important;padding:6px 8px !important}`,
-    `#twitch-chat-messages > div strong{color:${TEXT} !important;font-weight:700 !important}`,
-    `#twitch-chat-messages .activity-message,#twitch-chat-messages div.activity-message,.chat-messages .activity-message{color:${TEXT} !important;background:rgba(36,48,68,0.85) !important;border:1px solid rgba(57,255,136,0.4) !important;border-radius:10px !important;padding:6px 8px !important;font-weight:600 !important}`,
-    `.chat-messages::-webkit-scrollbar{width:10px}`,
-    `.chat-messages::-webkit-scrollbar-track{background:${VOID};border-radius:6px}`,
-    `.chat-messages::-webkit-scrollbar-thumb{background:url(${scrollbarThumb}) repeat-y center/100% auto;border-radius:6px}`,
+    `#twitch-chat-messages > div{color:${MIST} !important;background:rgba(17,24,39,0.72) !important;border:1px solid rgba(125,211,252,0.22) !important;border-radius:6px !important}`,
+    `#twitch-chat-messages > div strong{color:${TEXT} !important}`,
+    `#twitch-chat-messages .activity-message,#twitch-chat-messages div.activity-message,.chat-messages .activity-message{color:${TEXT} !important;background:rgba(36,48,68,0.85) !important;border:1px solid rgba(57,255,136,0.4) !important}`,
+    `.chat-messages::-webkit-scrollbar-track{background:${VOID}}`,
+    `.chat-messages::-webkit-scrollbar-thumb{background:url(${scrollbarThumb}) repeat-y center/100% auto}`,
     `.master-volume-label{color:${MIST} !important}`,
-    `#twitch-stats-container .stat-label,#twitch-stats-container .stat-value{color:${TEXT} !important}`,
   ].join(' '),
   components: {
     '.app-menu-logo': {
-      'max-height': '46px !important',
-      'max-width': '150px !important',
-      width: 'auto !important',
-      'object-fit': 'contain !important',
       filter: 'brightness(1.05) drop-shadow(0 0 6px rgba(125,211,252,0.35))',
     },
-    '#app-menu-left': {
-      display: 'flex !important',
-      'align-items': 'center !important',
-      gap: '4px !important',
-    },
-    '.menu-button:hover': {
+    '.app-menu-left .menu-button:hover': {
       background: `${SLATE} !important`,
       color: `${TEXT} !important`,
-      'border-radius': '5px',
       'box-shadow': '0 0 10px rgba(125, 211, 252, 0.25)',
     },
-    '.menu-button[aria-expanded="true"]': {
+    '.app-menu-left .menu-button[aria-expanded="true"]': {
       background: `${SLATE} !important`,
       color: `${ICE} !important`,
-      'border-radius': '5px',
     },
     '.hotkey-info': {
       background: `${DEEP} !important`,
@@ -167,27 +183,15 @@ const skin = {
     },
     '.hotkey-help': { color: `${ICE} !important` },
     '.stat-item': {
-      border: 'none !important',
-      background: 'none !important',
-    },
-    '.stat-content': {
       background: `linear-gradient(165deg, ${PANEL}, ${DEEP}) !important`,
-      'border-radius': '12px !important',
-      padding: '10px 12px 8px !important',
       border: `1px solid rgba(125,211,252,0.35) !important`,
       'box-shadow': '0 0 12px rgba(125, 211, 252, 0.12) !important',
-      'min-width': '72px !important',
     },
     '.stat-label': {
       color: `${MIST} !important`,
-      'font-weight': '700 !important',
-      'text-transform': 'uppercase',
-      'letter-spacing': '0.06em',
-      'font-size': '10px !important',
     },
     '.stat-value': {
       color: `${TEXT} !important`,
-      'font-weight': '800 !important',
       'text-shadow': '0 0 10px rgba(125, 211, 252, 0.25)',
     },
     '.stat-toggle-button': {
@@ -198,60 +202,22 @@ const skin = {
     '#recent-activity-container, #recent-activity-container > div': {
       background: `${PANEL} !important`,
       border: `1px solid rgba(125,211,252,0.28) !important`,
-      'border-radius': '10px !important',
     },
     '.recent-label': { color: `${ICE} !important` },
     '.recent-value': { color: `${TEXT} !important` },
     '.sound-controls': {
       background: `${DEEP} !important`,
       border: `1px solid rgba(125,211,252,0.22) !important`,
-      'border-radius': '12px !important',
-      overflow: 'visible !important',
-      'padding-top': '10px !important',
-      'padding-bottom': '10px !important',
-      width: '100% !important',
-      'max-width': '100% !important',
-      'box-sizing': 'border-box !important',
-    },
-    '.master-volume-control': {
-      overflow: 'visible !important',
-      'align-items': 'center !important',
-    },
-    '#master-volume-input.master-volume-slider': {
-      height: '8px !important',
-      overflow: 'visible !important',
     },
     '.main-content': {
-      position: 'relative !important',
       background: `linear-gradient(165deg, ${VOID} 0%, ${PANEL} 55%, ${DEEP} 100%) !important`,
-      'border-radius': '16px !important',
       border: `1px solid rgba(125,211,252,0.18) !important`,
       'box-shadow': 'inset 0 0 40px rgba(0,0,0,0.35) !important',
-      padding: '20px 16px 16px !important',
-      'min-height': '340px !important',
-      overflow: 'visible !important',
-    },
-    '#sound-grid': {
-      'justify-content': 'flex-start !important',
-      'justify-items': 'start !important',
-      'align-content': 'start !important',
-      'z-index': '3 !important',
-      width: '100% !important',
-      'max-width': '100% !important',
     },
     '.queue-control-widget': {
-      position: 'fixed !important',
       background: `${PANEL} !important`,
       border: `1px solid rgba(125,211,252,0.35) !important`,
-      'border-radius': '14px !important',
       'box-shadow': '0 0 16px rgba(125, 211, 252, 0.15) !important',
-      overflow: 'visible !important',
-      padding: '12px 12px 14px !important',
-    },
-    '.queue-widget-header': {
-      overflow: 'visible !important',
-      'min-height': '28px !important',
-      'padding-top': '2px !important',
     },
     '.queue-widget-title': {
       color: `${ICE} !important`,
@@ -275,7 +241,6 @@ const skin = {
       border: `1px solid rgba(125,211,252,0.45) !important`,
       background: `${SLATE} !important`,
       color: `${TEXT} !important`,
-      'font-weight': '700 !important',
     },
     '.drag-toggle-btn.unlocked': {
       background: `${DEEP} !important`,
@@ -285,7 +250,6 @@ const skin = {
     },
     '.drag-status': {
       color: `${MIST} !important`,
-      'font-weight': '600 !important',
     },
     '.add-card': {
       background: `${SLATE} !important`,
@@ -296,25 +260,13 @@ const skin = {
     '.sound-card': {
       background: `linear-gradient(160deg, ${PANEL}, ${DEEP}) !important`,
       border: `2px solid ${NEON_RED} !important`,
-      'border-radius': '12px !important',
       'box-shadow': `${neonRedGlow} !important`,
-      display: 'flex !important',
-      'flex-direction': 'column !important',
-      'align-items': 'center !important',
-      'justify-content': 'center !important',
-      padding: '8px 6px !important',
-      'min-height': 'var(--card-size) !important',
-      'box-sizing': 'border-box !important',
-      transition: 'box-shadow 140ms ease, border-color 140ms ease, transform 140ms ease',
+      transition: 'box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease',
     },
     '.sound-card:hover': {
       background: `${SLATE} !important`,
       'box-shadow': `${neonRedGlowHover} !important`,
-      transform: 'translateY(-1px)',
-    },
-    '.sound-card:active': {
-      transform: 'translateY(0)',
-      'box-shadow': '0 0 8px rgba(255,45,85,0.45), inset 0 0 12px rgba(255,45,85,0.12) !important',
+      'border-color': `${NEON_RED} !important`,
     },
     '.delete-x-button': {
       background: `${NEON_RED} !important`,
@@ -330,38 +282,17 @@ const skin = {
     },
     '.sound-name': {
       color: `${TEXT} !important`,
-      'font-weight': '700 !important',
-      'text-align': 'center !important',
-      background: 'transparent !important',
-      border: 'none !important',
-      'max-width': '100% !important',
-      padding: '0 4px !important',
-      'line-height': '1.25 !important',
     },
     '.sound-hotkey': {
       color: `${VOID} !important`,
       background: `${ICE} !important`,
       border: `1px solid ${NEON_RED} !important`,
-      'font-size': '10px !important',
-      'font-weight': '800 !important',
-      padding: '3px 8px !important',
-      'border-radius': '6px !important',
-      display: 'inline-block !important',
-      visibility: 'visible !important',
-      opacity: '1 !important',
-      'margin-top': '4px !important',
       'box-shadow': '0 0 8px rgba(125, 211, 252, 0.35)',
     },
     '#twitch-stats-container': {
       background: `url(${frostTile}) repeat, linear-gradient(165deg, ${DEEP}, ${PANEL}) !important`,
       border: `1px solid rgba(125,211,252,0.28) !important`,
-      'border-radius': '14px !important',
-      padding: '10px 12px 12px !important',
-      width: '100% !important',
-      'max-width': '100% !important',
-      'box-sizing': 'border-box !important',
     },
-    '.stats-grid': { width: '100% !important' },
     '.chat-messages': {
       background: `${DEEP} !important`,
       color: `${MIST} !important`,
@@ -370,10 +301,6 @@ const skin = {
       color: `${TEXT} !important`,
       background: 'rgba(36,48,68,0.85) !important',
       border: `1px solid rgba(57,255,136,0.4) !important`,
-      'border-radius': '10px !important',
-      padding: '6px 8px !important',
-      'font-weight': '600 !important',
-      display: 'block !important',
     },
     '.status-indicator.disconnected': {
       background: `${NEON_RED} !important`,
@@ -397,48 +324,27 @@ const skin = {
     '.option-title': { color: `${ICE} !important` },
     '#volume-value': { color: `${ICE} !important` },
     '#volume-input[type=\'range\']': {
-      '-webkit-appearance': 'none !important',
-      appearance: 'none !important',
       background: 'var(--master-volume-track) !important',
-      'border-radius': '5px !important',
     },
     '#master-volume-input[type=\'range\']': {
-      '-webkit-appearance': 'none !important',
-      appearance: 'none !important',
       background: 'var(--master-volume-track) !important',
-      'border-radius': '5px !important',
     },
     'input[type=\'range\']::-webkit-slider-thumb': {
-      appearance: 'none !important',
-      width: '22px !important',
-      height: '22px !important',
       background: `url(${sliderThumb}) no-repeat center / contain`,
-      border: 'none !important',
       'box-shadow': '0 0 8px rgba(125, 211, 252, 0.45) !important',
     },
     'input[type=\'range\']::-moz-range-thumb': {
-      appearance: 'none !important',
-      width: '22px !important',
-      height: '22px !important',
       background: `url(${sliderThumb}) no-repeat center / contain`,
-      border: 'none !important',
     },
     '#master-volume-input[type=\'range\']::-webkit-slider-thumb': {
-      width: '14px !important',
-      height: '14px !important',
-      'margin-top': '-3px !important',
       background: `${ICE} !important`,
       'background-image': 'none !important',
-      'border-radius': '50% !important',
       border: `2px solid ${NEON_RED} !important`,
       'box-shadow': '0 0 8px rgba(125, 211, 252, 0.5)',
     },
     '#master-volume-input[type=\'range\']::-moz-range-thumb': {
-      width: '14px !important',
-      height: '14px !important',
       background: `${ICE} !important`,
       'background-image': 'none !important',
-      'border-radius': '50% !important',
       border: `2px solid ${NEON_RED} !important`,
     },
   },
