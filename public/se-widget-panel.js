@@ -260,6 +260,14 @@
     window.removeEventListener('resize', fitPreview);
   }
 
+  async function openHelp() {
+    if (!api('seWidgetOpenHelp')) return;
+    const result = await api('seWidgetOpenHelp')();
+    if (result && result.success === false && result.error) {
+      console.warn('[SE Widget] help link failed:', result.error);
+    }
+  }
+
   function bind() {
     $('menu-tools-se-widget')?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -267,6 +275,10 @@
     });
     $('se-widget-panel-close')?.addEventListener('click', hidePanel);
     $('se-widget-panel-backdrop')?.addEventListener('click', hidePanel);
+    $('se-widget-help-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      openHelp().catch(console.error);
+    });
     $('se-widget-import-btn')?.addEventListener('click', async () => {
       const res = await api('seWidgetImportZip')();
       if (res?.ok) await loadPanel();

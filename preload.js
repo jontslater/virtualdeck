@@ -259,6 +259,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   seWidgetSimulate: async (kind) => ipcRenderer.invoke('se-widget-simulate', kind),
   seWidgetReloadOverlay: async () => ipcRenderer.invoke('se-widget-reload-overlay'),
   getSeWidgetUrl: async () => ipcRenderer.invoke('get-se-widget-url'),
+  seWidgetOpenHelp: async () => ipcRenderer.invoke('se-widget-open-help'),
   onSeWidgetStateChanged: (callback) =>
     ipcRenderer.on('se-widget-state-changed', (_event, data) => callback(data)),
 });

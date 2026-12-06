@@ -71,6 +71,33 @@
   margin-top: 10px;
 }
 
+#se-widget-panel-modal .se-widget-header-row {
+  align-items: flex-start;
+}
+
+#se-widget-panel-modal .se-widget-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#se-widget-panel-modal .se-widget-help-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-primary, #7c9cff);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#se-widget-panel-modal .se-widget-help-link:hover {
+  color: var(--accent-primary-hover, #a8b8ff);
+}
+
 #se-widget-panel-modal .se-import-gate {
   font-size: 12px;
   color: var(--text-tertiary, #999);

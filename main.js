@@ -3025,6 +3025,19 @@ ipcMain.handle('get-se-widget-url', async () => {
   return seWidgetService ? seWidgetService.getSeWidgetUrl(port) : `http://localhost:${port}/se-widget`;
 });
 
+ipcMain.handle('se-widget-open-help', async () => {
+  const { SE_WIDGET_HELP_URL } = require('./lib/se-widget/constants');
+  try {
+    await shell.openExternal(SE_WIDGET_HELP_URL);
+    return { success: true, url: SE_WIDGET_HELP_URL };
+  } catch (err) {
+    return {
+      success: false,
+      error: err && err.message ? err.message : String(err),
+    };
+  }
+});
+
 // ============================================================================
 // MACRO IPC HANDLERS
 // ============================================================================
