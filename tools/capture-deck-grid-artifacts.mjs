@@ -86,10 +86,10 @@ await page.setContent(
 );
 await page.screenshot({ path: path.join(outDir, 'deck-grid-3x4.png') });
 
-// 4x3 layout
+// 4x3 layout (4 columns wide × 3 rows tall — 12 cells)
 await page.setContent(
   shell(
-    `<div class="mock-wrap"><h1>Deck — 4×3 grid</h1><div id="sound-grid" class="deck-grid-fixed">${makeCards(10)}</div>${applyGridJs(4, 3)}</div>`,
+    `<div class="mock-wrap"><h1>Deck — 4×3 (4 wide × 3 tall)</h1><div id="sound-grid" class="deck-grid-fixed">${makeCards(11)}</div>${applyGridJs(3, 4)}</div>`,
   ),
   { waitUntil: 'load' },
 );
