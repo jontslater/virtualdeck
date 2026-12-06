@@ -94,6 +94,7 @@
           <div class="menu-divider"></div>
           <button id="menu-help-commands" class="menu-dropdown-item" role="menuitem">Chat Commands</button>
           <button id="menu-help-placeholders" class="menu-dropdown-item" role="menuitem">Twitch Placeholders Guide</button>
+          <button id="menu-help-guides" class="menu-dropdown-item" role="menuitem">Setup Guides…</button>
           <div class="menu-divider"></div>
           <button id="menu-help-about" class="menu-dropdown-item" role="menuitem">About</button>
         </div>
@@ -1360,9 +1361,16 @@
         <div class="preferences-section">
           <h3>Discord Integration</h3>
           <div class="preference-item">
-            <label for="discord-webhook-url">Webhook URL (Recommended)</label>
+            <div class="preference-label-row">
+              <label for="discord-webhook-url">Webhook URL (Recommended)</label>
+              <button type="button" class="vd-need-help-link" data-help-guide="discord-webhook-url">Need help?</button>
+            </div>
             <input type="text" id="discord-webhook-url" class="preference-input" placeholder="https://discord.com/api/webhooks/..." />
-            <small>Discord webhook URL for posting notifications. Create one in your Discord server settings.</small>
+            <small>Posts clips and macro messages to one Discord channel. You need Manage Webhooks on that server.</small>
+            <div class="preference-inline-actions">
+              <button type="button" id="discord-webhook-test-btn" class="preference-button">Test webhook</button>
+              <span id="discord-webhook-test-status" class="vd-webhook-test-status" role="status"></span>
+            </div>
           </div>
           <div class="preference-item">
             <label for="discord-bot-token">Bot Token (Advanced)</label>
@@ -3152,6 +3160,8 @@
   <script src="alert-text-render.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
+  <script src="help-links.js"></script>
+  <script src="setup-help-ui.js"></script>
   <script src="raven-setup-ui.js"></script>
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>

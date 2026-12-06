@@ -143,6 +143,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAuthTokenPath: async () => ipcRenderer.invoke('get-auth-token-path'),
   // Preferences and updates
   savePreferences: (preferences) => ipcRenderer.send('save-preferences', preferences),
+  testDiscordWebhook: (payload) => ipcRenderer.invoke('test-discord-webhook', payload),
+  openExternalUrl: (url) => ipcRenderer.invoke('open-external-url', url),
   checkForUpdates: () => ipcRenderer.send('check-for-updates'),
   onUpdateStatus: (callback) => ipcRenderer.on('update-status', (_event, status) => callback(status)),
   // Daily Check-In System
