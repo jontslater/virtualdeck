@@ -1401,6 +1401,10 @@ body.vd-dragging .sound-card.draggable:hover {
   border-radius: 0.5vw;
 }
 
+#sound-grid.drag-mode .drop-slot {
+  z-index: 40;
+}
+
 #sound-grid.deck-grid-fixed {
   justify-content: center;
   grid-template-columns: repeat(var(--deck-grid-cols, 4), var(--card-size));

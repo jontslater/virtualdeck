@@ -18,6 +18,11 @@ assert.deepStrictEqual(normalizeDeckGridLayout(null), {
   cols: null,
 });
 
+const keypad = normalizeDeckGridLayout({ mode: 'preset', presetId: '3x4' });
+assert.strictEqual(keypad.rows, 4);
+assert.strictEqual(keypad.cols, 3);
+assert.strictEqual(fixedSlotsPerPage(keypad), 12);
+
 const mk2 = normalizeDeckGridLayout({ mode: 'preset', presetId: '5x3-mk2' });
 assert.strictEqual(mk2.rows, 3);
 assert.strictEqual(mk2.cols, 5);

@@ -6,7 +6,7 @@
   const GRID_MAX_COLS = 10;
 
   const DECK_GRID_PRESETS = {
-    '3x4': { rows: 3, cols: 4, label: '3×4 (12-key keypad)' },
+    '3x4': { rows: 4, cols: 3, label: '3×4 (12-key keypad — 3 wide × 4 tall)' },
     '4x3': { rows: 4, cols: 3, label: '4×3' },
     '2x6': { rows: 2, cols: 6, label: '2×6' },
     '5x3-mk2': { rows: 3, cols: 5, label: '5×3 (Stream Deck MK.2)' },

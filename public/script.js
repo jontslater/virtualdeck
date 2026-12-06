@@ -881,10 +881,20 @@ class ProfileManager {
       clearTimeout(this.autoSaveTimeout);
     }
     this.autoSaveTimeout = setTimeout(() => {
+      this.autoSaveTimeout = null;
       this.saveCurrentSettings().catch(err => {
         console.error('Auto-save failed:', err);
       });
     }, 1000);
+  }
+
+  /** Persist UI settings immediately (e.g. after drag reorder). */
+  flushAutoSave() {
+    if (this.autoSaveTimeout) {
+      clearTimeout(this.autoSaveTimeout);
+      this.autoSaveTimeout = null;
+    }
+    return this.saveCurrentSettings();
   }
 
   getCurrentComponentVisibility() {
@@ -1393,6 +1403,8 @@ function writeSavedDeckPage(page) {
   }
 }
 let itemsPerPage = 12; // fallback
+let paginationCols = 4;
+let paginationRows = 3;
 let totalPages = 1;
 
 // Edge-hold page shift state
@@ -1561,45 +1573,68 @@ function disableDragMode() {
   removeSlots();
 }
 
-function createFixedGridSlots(grid, layout) {
-  const api = window.vdDeckGridLayout;
-  if (!api) return;
-  const n = api.normalizeDeckGridLayout(layout);
-  const cols = n.cols;
-  const rows = n.rows;
-  const slotsPerPage = cols * rows;
-  const sample =
-    grid.querySelector('.sound-card:not(.page-hidden)') || grid.querySelector('.sound-card');
-  if (!sample) return;
+function findDropSlotAt(clientX, clientY) {
+  const elements = document.elementsFromPoint(clientX, clientY);
+  for (const el of elements) {
+    if (el.classList && el.classList.contains('drop-slot')) return el;
+  }
+  return null;
+}
 
-  const cardRect = sample.getBoundingClientRect();
-  const cardW = cardRect.width >= 40 ? cardRect.width : 100;
-  const cardH = cardRect.height >= 40 ? cardRect.height : 100;
+function createPageCellSlots(grid, cols, rows) {
+  const api = window.vdDeckGridLayout;
+  if (!api || !cols || !rows) return;
+  const slotsPerPage = cols * rows;
+  const allCards = Array.from(grid.querySelectorAll('.sound-card'));
+  const gridRect = grid.getBoundingClientRect();
+  const pageStart = currentPage * itemsPerPage;
   const cs = window.getComputedStyle(grid);
   const gap = parseInt(cs.columnGap || cs.gap, 10) || 10;
-  const gridRect = grid.getBoundingClientRect();
-  const totalW = cols * cardW + (cols - 1) * gap;
-  const originLeft = gridRect.left + Math.max(0, (gridRect.width - totalW) / 2);
-  const firstVisible = grid.querySelector('.sound-card:not(.page-hidden)') || sample;
-  const rowTop = firstVisible.getBoundingClientRect().top;
-  const pageStart = currentPage * itemsPerPage;
+
+  const pageOriginCard = allCards[pageStart];
+  const pageOriginRect =
+    pageOriginCard && !pageOriginCard.classList.contains('page-hidden')
+      ? pageOriginCard.getBoundingClientRect()
+      : null;
+  const fallback =
+    grid.querySelector('.sound-card:not(.page-hidden)') || grid.querySelector('.sound-card');
+  const fallbackRect = fallback ? fallback.getBoundingClientRect() : null;
+  const originRect = pageOriginRect || fallbackRect;
+  if (!originRect) return;
+  const cardW = originRect.width >= 40 ? originRect.width : 100;
+  const cardH = originRect.height >= 40 ? originRect.height : 100;
 
   for (let cell = 0; cell < slotsPerPage; cell++) {
-    const r = Math.floor(cell / cols);
-    const c = cell % cols;
-    const left = originLeft + c * (cardW + gap) - gridRect.left;
-    const top = rowTop - gridRect.top + r * (cardH + gap);
+    const globalIdx = api.cellToGlobalInsertIndex(pageStart, cell);
+    const card = allCards[globalIdx];
+    let left;
+    let top;
+    let w;
+    let h;
+    if (card && !card.classList.contains('page-hidden')) {
+      const r = card.getBoundingClientRect();
+      left = r.left - gridRect.left;
+      top = r.top - gridRect.top;
+      w = r.width;
+      h = r.height;
+    } else {
+      const row = Math.floor(cell / cols);
+      const col = cell % cols;
+      left = originRect.left - gridRect.left + col * (cardW + gap);
+      top = originRect.top - gridRect.top + row * (cardH + gap);
+      w = cardW;
+      h = cardH;
+    }
     const slot = document.createElement('div');
     slot.className = 'drop-slot drop-slot-cell';
-    slot.dataset.globalInsertIndex = String(api.cellToGlobalInsertIndex(pageStart, cell));
+    slot.dataset.globalInsertIndex = String(globalIdx);
     slot.style.position = 'absolute';
     slot.style.left = `${left}px`;
     slot.style.top = `${top}px`;
-    slot.style.width = `${cardW}px`;
-    slot.style.height = `${cardH}px`;
+    slot.style.width = `${w}px`;
+    slot.style.height = `${h}px`;
     grid.appendChild(slot);
   }
-  void rows;
 }
 
 // ----- Slot creation/removal -----
@@ -1610,12 +1645,20 @@ function createSlots() {
 
   const layout = window.vdDeckGrid && window.vdDeckGrid.getLayout();
   if (layout && window.vdDeckGridLayout && window.vdDeckGridLayout.isFixedDeckGrid(layout)) {
-    createFixedGridSlots(grid, layout);
+    const n = window.vdDeckGridLayout.normalizeDeckGridLayout(layout);
+    createPageCellSlots(grid, n.cols, n.rows);
     window.addEventListener('resize', repositionSlots);
     return;
   }
 
-  const cards = Array.from(grid.querySelectorAll('.sound-card'));
+  if (paginationCols > 0 && paginationRows > 0) {
+    createPageCellSlots(grid, paginationCols, paginationRows);
+    window.addEventListener('resize', repositionSlots);
+    return;
+  }
+
+  const cards = Array.from(grid.querySelectorAll('.sound-card:not(.page-hidden)'));
+  const allCards = Array.from(grid.querySelectorAll('.sound-card'));
   const gridRect = grid.getBoundingClientRect();
 
   // Create a slot before the first real sound card (skip the Add card)
@@ -1631,7 +1674,7 @@ function createSlots() {
     const y = ((firstRect.top + firstRect.bottom) / 2) - gridRect.top;
     const preSlot = document.createElement('div');
     preSlot.className = 'drop-slot';
-    preSlot.dataset.nextCardIndex = firstRealIndex; // insert before this card
+    preSlot.dataset.nextCardIndex = allCards.indexOf(firstCard);
     preSlot.style.position = 'absolute';
     preSlot.style.width = slotWidth + 'px';
     preSlot.style.height = slotHeight + 'px';
@@ -1657,7 +1700,7 @@ function createSlots() {
 
     const slot = document.createElement('div');
     slot.className = 'drop-slot';
-    slot.dataset.nextCardIndex = i + 1; // insertion before card at i+1
+    slot.dataset.nextCardIndex = allCards.indexOf(rightCard);
     slot.style.position = 'absolute';
     // center the slot vertically at y, and horizontally around x
     const slotWidth = 10;
@@ -1717,6 +1760,7 @@ function startPointerDrag(e, card) {
   try { document.body.classList.add('vd-dragging'); } catch (err) {}
 
   vdDragState.draggingCard = card;
+  card.classList.add('dragging');
   vdDragState.fromIndex = parseInt(card.dataset.index || '-1');
   vdDragState.startX = e.clientX;
   vdDragState.startY = e.clientY;
@@ -1754,10 +1798,7 @@ function onPointerMove(e) {
     vdDragState.ghost.style.top = `${e.clientY - 20}px`;
   }
 
-  // Detect slot under pointer
-  const elem = document.elementFromPoint(e.clientX, e.clientY);
-  let slot = null;
-  if (elem && elem.classList && elem.classList.contains('drop-slot')) slot = elem;
+  const slot = findDropSlotAt(e.clientX, e.clientY);
 
   if (vdDragState.activeSlot && vdDragState.activeSlot !== slot) {
     vdDragState.activeSlot.classList.remove('slot-active');
@@ -1790,9 +1831,14 @@ function endPointerDrag(e) {
   // Release pointer capture
   try { vdDragState.draggingCard.releasePointerCapture && vdDragState.draggingCard.releasePointerCapture(e.pointerId); } catch (err) {}
 
+  let dropSlot = vdDragState.activeSlot;
+  if (!dropSlot && vdDragState.moved) {
+    dropSlot = findDropSlotAt(e.clientX, e.clientY);
+  }
+
   // Decide target and perform DOM insertion, then persist order
-  if (vdDragState.activeSlot && vdDragState.moved) {
-    const slot = vdDragState.activeSlot;
+  if (dropSlot && vdDragState.moved) {
+    const slot = dropSlot;
     const grid = document.getElementById('sound-grid');
     const cards = Array.from(grid.querySelectorAll('.sound-card'));
     const dragged = vdDragState.draggingCard;
@@ -1880,6 +1926,12 @@ function cleanupDrag() {
     // ignore
   }
 
+  try {
+    if (vdDragState.draggingCard) vdDragState.draggingCard.classList.remove('dragging');
+  } catch (err) {
+    // ignore
+  }
+
   // Reset state
   vdDragState = { draggingCard: null, ghost: null, fromIndex: -1, activeSlot: null, startX: 0, startY: 0, moved: false };
 
@@ -1930,9 +1982,10 @@ function reorderButtons(fromIndex, toIndex) {
 }
 
 function saveButtonOrder() {
-  // Button order is now stored per-profile in uiSettings
-  // Just trigger profile autosave which will capture the current button order
-  if (profileManager && profileManager.scheduleAutoSave) {
+  // Button order is stored per-profile in uiSettings — flush so restart does not lose drags
+  if (profileManager && profileManager.flushAutoSave) {
+    profileManager.flushAutoSave().catch((err) => console.error('Save button order failed:', err));
+  } else if (profileManager && profileManager.scheduleAutoSave) {
     profileManager.scheduleAutoSave();
   }
 }
@@ -2592,6 +2645,9 @@ function computePagination() {
       : null;
   if (fixedSlots != null) {
     itemsPerPage = Math.max(1, fixedSlots);
+    const n = window.vdDeckGridLayout.normalizeDeckGridLayout(window.vdDeckGrid.getLayout());
+    paginationCols = n.cols;
+    paginationRows = n.rows;
   } else {
     const gridWidth = gridRect.width >= 40 ? gridRect.width : Math.max(100, window.innerWidth - 80);
     const cols = Math.max(1, Math.floor((gridWidth + gap) / (cardW + gap)));
@@ -2601,6 +2657,8 @@ function computePagination() {
     const gridTop = gridRect.top > 0 ? gridRect.top : 120;
     const availableHeight = Math.max(cardH, (window.innerHeight - gridTop) - reservedBottom);
     const rows = Math.max(1, Math.floor((availableHeight + gap) / (cardH + gap)));
+    paginationCols = cols;
+    paginationRows = rows;
     itemsPerPage = Math.max(1, cols * rows);
   }
   const totalItems = grid.querySelectorAll('.sound-card').length;
@@ -2665,6 +2723,7 @@ function goToPrevPage() {
 
 window.computePagination = computePagination;
 window.renderCurrentPage = renderCurrentPage;
+window.goToPage = goToPage;
 
 // Debounce resize handling
 let resizeTimer = null;
