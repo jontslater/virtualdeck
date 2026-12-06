@@ -276,4 +276,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   aiLlmTestConnection: async (payload) => ipcRenderer.invoke('ai-llm-test-connection', payload || {}),
   aiExtractSubathonRules: async (payload) => ipcRenderer.invoke('ai-extract-subathon-rules', payload || {}),
   subathonApplyAiPreview: async (fields) => ipcRenderer.invoke('subathon-apply-ai-preview', fields || []),
+  popoutsGetConfig: async () => ipcRenderer.invoke('popouts-get-config'),
+  popoutsSaveConfig: async (config) => ipcRenderer.invoke('popouts-save-config', config),
+  popoutsOpen: async (id) => ipcRenderer.invoke('popouts-open', id),
+  popoutsClose: async (id) => ipcRenderer.invoke('popouts-close', id),
+  popoutsArrange: async () => ipcRenderer.invoke('popouts-arrange'),
+  popoutsToggleDocked: async (docked) => ipcRenderer.invoke('popouts-toggle-docked', docked),
+  popoutsSyncTheme: async () => ipcRenderer.invoke('popouts-sync-theme'),
 });
