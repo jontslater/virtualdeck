@@ -13,6 +13,7 @@
   const MAX_RAVEN = 120;
   let firedReminders = new Map();
   let talkTracker = null;
+  let demoStatsPinned = false;
 
   function escapeHtml(s) {
     return String(s)
@@ -168,6 +169,7 @@
 
   async function renderStats() {
     if (!statsStrip) return;
+    if (demoStatsPinned) return;
     if (!isOn('stats')) {
       statsStrip.classList.add('popout-box-stats--hidden');
       statsStrip.innerHTML = '';
@@ -322,6 +324,7 @@
 
   /** Demo/mock content for screenshots and local testing */
   function injectDemoFeed() {
+    demoStatsPinned = true;
     if (feedEl) {
       feedEl.innerHTML = '';
       feedNodes.length = 0;

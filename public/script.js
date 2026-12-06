@@ -6780,6 +6780,7 @@ class ThemeManager {
     // Listen for theme changes from the menu bar
     if (window.electronAPI?.onThemeChange) {
       window.electronAPI.onThemeChange((themeName) => {
+        if (!themeName || themeName === this.currentTheme) return;
         this.setTheme(themeName);
       });
     }
@@ -6821,11 +6822,14 @@ class ThemeManager {
       return false;
     }
 
+    const unchanged = this.currentTheme === themeName;
     this.currentTheme = themeName;
     await this.applyTheme(themeName);
-    this.saveTheme(themeName);
+  if (!unchanged || force) {
+      this.saveTheme(themeName);
+    }
 
-    if (window.electronAPI?.syncTheme) {
+    if ((!unchanged || force) && window.electronAPI?.syncTheme) {
       window.electronAPI.syncTheme(themeName);
     }
 

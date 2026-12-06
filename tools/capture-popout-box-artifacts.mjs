@@ -122,24 +122,39 @@ async function applySkin(page, app, skinId) {
   );
   await page.evaluate(async (id) => {
     await window.themeManager.applyThemeImmediate(id, { force: true });
+    if (window.electronAPI?.popoutsSyncTheme) await window.electronAPI.popoutsSyncTheme();
   }, skinId);
   const box = findBox(app);
   if (!box) throw new Error('Pop-out missing during skin apply');
-  try {
-    localStorage.setItem('virtualdeck-theme-v1', skinId);
-  } catch (e) {}
-  const meta = await box.evaluate(async (id) => {
-    try {
-      localStorage.setItem('virtualdeck-theme-v1', id);
-    } catch (e) {}
-    if (window.vdPopoutTheme?.applyTheme) await window.vdPopoutTheme.applyTheme(id, window.popoutAPI);
+  const isBuiltin = skinId === 'dark' || skinId === 'light';
+  await box.waitForFunction(
+    ({ id, builtin }) => {
+      const theme = document.documentElement.getAttribute('data-theme');
+      if (theme !== id) return false;
+      if (!builtin) {
+        const root = document.querySelector('.popout-root');
+        if (!document.getElementById('vd-skin-styles')) return false;
+        if (root) {
+          const border = getComputedStyle(root).borderColor;
+          if (!/0,\s*255,\s*255/i.test(border)) return false;
+        }
+      }
+      return true;
+    },
+    { id: skinId, builtin: isBuiltin },
+    { timeout: 20000 },
+  );
+  const meta = await box.evaluate(() => {
+    const root = document.querySelector('.popout-root');
     return {
       theme: document.documentElement.getAttribute('data-theme'),
       hasSkinTag: !!document.getElementById('vd-skin-styles'),
       accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim(),
+      rootBorder: root ? getComputedStyle(root).borderColor : '',
+      rootBg: root ? getComputedStyle(root).backgroundColor : '',
     };
-  }, skinId);
-  await box.waitForTimeout(600);
+  });
+  await box.waitForTimeout(200);
   return meta;
 }
 
@@ -224,6 +239,7 @@ async function run() {
   });
 
   await applySkin(page, app, 'dark');
+  box = findBox(app);
   await injectDemo(box);
   const darkPath = path.join(outDir, 'electron-popout-landscape-dark.png');
   await screenshotBox(box, darkPath);
