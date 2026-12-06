@@ -6,6 +6,52 @@ let currentMacroSteps = [];
 let availableTools = [];
 let currentMacroHotkey = '';
 let savedMacroSnapshot = null;
+let cachedMacroEntitlements = null;
+
+function syncMacroEntitlementsFromDeck() {
+  if (window.vdLicense && typeof window.vdLicense.refreshDeckEntitlements === 'function') {
+    return window.vdLicense.refreshDeckEntitlements();
+  }
+  return Promise.resolve(null);
+}
+
+function updateMacroUsageLabel() {
+  const el = document.getElementById('macros-usage-label');
+  if (!el || !window.vdLicense) return;
+  const usage = window.vdLicense.getMacroUsageLabel && window.vdLicense.getMacroUsageLabel();
+  if (!usage) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.textContent = `Macros: ${usage} on Free plan`;
+  el.classList.remove('hidden');
+}
+
+function isMacroLocked(macroId) {
+  if (cachedMacroEntitlements) {
+    if (cachedMacroEntitlements.unlimitedMacros) return false;
+    const locked = cachedMacroEntitlements.lockedMacroIds || [];
+    return locked.includes(macroId);
+  }
+  return window.vdLicense && window.vdLicense.isMacroLocked(macroId);
+}
+
+function ensureCanCreateMacro() {
+  if (!window.vdLicense || typeof window.vdLicense.canAddMacro !== 'function') return true;
+  if (window.vdLicense.canAddMacro()) return true;
+  const max =
+    (window.vdLicense.getCachedDeckEntitlements() &&
+      window.vdLicense.getCachedDeckEntitlements().maxActiveMacros) ||
+    5;
+  const msg = `Free plan includes up to ${max} macros. Upgrade in Preferences → License for unlimited macros and Raven AI.`;
+  if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+    window.vdLicense.showUpsell(msg);
+  } else {
+    showCustomAlert(msg);
+  }
+  return false;
+}
 
 // List of JARVIS tools that can be used in macros
 const ALLOWLISTED_TOOLS = [
@@ -244,7 +290,9 @@ async function openMacrosManager() {
   const modal = document.getElementById('macros-modal');
   if (!modal) return;
 
+  await syncMacroEntitlementsFromDeck();
   await loadMacrosList();
+  updateMacroUsageLabel();
   modal.classList.remove('hidden');
 }
 
@@ -266,6 +314,8 @@ async function loadMacrosList() {
     const result = await window.electronAPI.getMacros();
     const macrosList = document.getElementById('macros-list');
     if (!macrosList) return;
+
+    cachedMacroEntitlements = result.entitlements || cachedMacroEntitlements;
 
     if (!result.success || !result.macros || result.macros.length === 0) {
       macrosList.innerHTML = '<p class="no-macros">No macros yet. Click "New Macro" to create one.</p>';
@@ -292,6 +342,12 @@ function createMacroCard(macro) {
   if (!macro.enabled) {
     card.classList.add('disabled');
   }
+  const locked = isMacroLocked(macro.id);
+  if (locked) {
+    card.classList.add('macro-card-locked');
+    card.title =
+      'Locked on the free plan (beyond 5 active macros). Upgrade in Preferences → License — your macro is saved.';
+  }
 
   const header = document.createElement('div');
   header.className = 'macro-card-header';
@@ -302,7 +358,11 @@ function createMacroCard(macro) {
 
   const status = document.createElement('span');
   status.className = 'macro-status';
-  status.textContent = macro.enabled ? 'Enabled' : 'Disabled';
+  if (locked) {
+    status.textContent = 'Locked — Pro required';
+  } else {
+    status.textContent = macro.enabled ? 'Enabled' : 'Disabled';
+  }
   header.appendChild(status);
 
   card.appendChild(header);
@@ -345,7 +405,12 @@ function createMacroCard(macro) {
   const editBtn = document.createElement('button');
   editBtn.className = 'preference-button small';
   editBtn.textContent = 'Edit';
-  editBtn.addEventListener('click', () => editMacro(macro.id));
+  if (locked) {
+    editBtn.disabled = true;
+    editBtn.title = 'Upgrade to VirtualDeck Pro to edit this macro';
+  } else {
+    editBtn.addEventListener('click', () => editMacro(macro.id));
+  }
   actions.appendChild(editBtn);
 
   const results = document.createElement('div');
@@ -355,9 +420,21 @@ function createMacroCard(macro) {
   const runBtn = document.createElement('button');
   runBtn.className = 'preference-button small primary';
   runBtn.textContent = 'Test';
-  runBtn.title = macro.enabled ? 'Run this macro now' : 'Enable the macro to test it';
-  runBtn.disabled = !macro.enabled;
-  runBtn.addEventListener('click', () => runMacroTest(macro.id, results, macro.steps?.length || 0));
+  runBtn.title = locked
+    ? 'Locked on the free plan — upgrade to run'
+    : macro.enabled
+      ? 'Run this macro now'
+      : 'Enable the macro to test it';
+  runBtn.disabled = !macro.enabled || locked;
+  if (!locked) {
+    runBtn.addEventListener('click', () => runMacroTest(macro.id, results, macro.steps?.length || 0));
+  } else {
+    runBtn.addEventListener('click', () => {
+      if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+        window.vdLicense.showUpsell();
+      }
+    });
+  }
   actions.appendChild(runBtn);
 
   card.appendChild(actions);
@@ -370,6 +447,7 @@ function createMacroCard(macro) {
  * Create new macro
  */
 function createNewMacro() {
+  if (!ensureCanCreateMacro()) return;
   currentMacroId = 'macro-' + Date.now();
   currentMacroSteps = [];
   
@@ -393,6 +471,12 @@ function createNewMacro() {
  * Edit existing macro
  */
 async function editMacro(macroId) {
+  if (isMacroLocked(macroId)) {
+    if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+      window.vdLicense.showUpsell();
+    }
+    return;
+  }
   try {
     const result = await window.electronAPI.getMacro(macroId);
     if (!result.success) {
@@ -685,14 +769,25 @@ async function saveMacro() {
 
     const result = await window.electronAPI.saveMacro(currentMacroId, macro);
     if (!result.success) {
-      showCustomAlert('Failed to save macro: ' + (result.error || result.errors?.join(', ')));
+      const msg = result.message || result.error || result.errors?.join(', ');
+      if (result.reason === 'macro_cap' || result.reason === 'locked_macro') {
+        if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+          window.vdLicense.showUpsell(msg);
+        } else {
+          showCustomAlert(msg);
+        }
+      } else {
+        showCustomAlert('Failed to save macro: ' + msg);
+      }
       return;
     }
 
     if (result.macro?.triggers?.hotkey) setMacroHotkey(result.macro.triggers.hotkey);
     savedMacroSnapshot = JSON.stringify(buildMacroFromForm());
     showCustomAlert(result.warning || 'Macro saved. Use Test to run it now.');
+    await syncMacroEntitlementsFromDeck();
     await loadMacrosList();
+    updateMacroUsageLabel();
   } catch (error) {
     console.error('Error saving macro:', error);
     showCustomAlert('Failed to save macro: ' + error.message);
@@ -716,7 +811,9 @@ async function deleteMacro() {
 
     showCustomAlert('Macro deleted');
     closeMacroEditor();
+    await syncMacroEntitlementsFromDeck();
     await loadMacrosList();
+    updateMacroUsageLabel();
   } catch (error) {
     console.error('Error deleting macro:', error);
     showCustomAlert('Failed to delete macro: ' + error.message);
@@ -747,6 +844,9 @@ async function runMacro(macroId) {
 window.createNewMacro = createNewMacro;
 window.closeMacroEditor = closeMacroEditor;
 window.closeMacrosManager = closeMacrosManager;
+window.macroUI = {
+  loadMacros: loadMacrosList,
+};
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
