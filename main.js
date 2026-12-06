@@ -2817,8 +2817,10 @@ ipcMain.handle('get-macros', async () => {
     if (!macroManager) {
       return { success: false, error: 'Macro manager not available' };
     }
+    macroManager.reload();
     const macros = macroManager.list();
-    return { success: true, macros };
+    const entitlements = licenseManager ? licenseManager.getMacroEntitlementsForList(macros) : null;
+    return { success: true, macros, entitlements };
   } catch (error) {
     console.error('Error getting macros:', error);
     return { success: false, error: error.message };
@@ -2847,6 +2849,19 @@ ipcMain.handle('save-macro', async (event, { id, macro }) => {
   try {
     if (!macroManager) {
       return { success: false, error: 'Macro manager not available' };
+    }
+
+    if (licenseManager) {
+      macroManager.reload();
+      const saveCheck = licenseManager.canSaveMacro(macroManager.list(), id);
+      if (!saveCheck.allowed) {
+        return {
+          success: false,
+          error: saveCheck.message,
+          reason: saveCheck.reason,
+          message: saveCheck.message,
+        };
+      }
     }
 
     // Validate macro
@@ -2912,6 +2927,26 @@ async function executeMacroById(id, source) {
   macroManager.reload();
   const macro = macroManager.get(id);
   if (!macro) return { success: false, error: `Macro '${id}' not found`, steps: [] };
+  if (licenseManager) {
+    const triggerCheck = licenseManager.canTriggerMacro(macroManager.list(), id);
+    if (!triggerCheck.allowed) {
+      console.log(`[Macro] Blocked run for '${macro.name}' (${source}):`, triggerCheck.reason);
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('license-upsell', {
+          reason: triggerCheck.reason,
+          message: triggerCheck.message,
+        });
+      }
+      return {
+        success: false,
+        error: triggerCheck.message,
+        reason: triggerCheck.reason,
+        steps: [],
+        macro: macro.name,
+        source,
+      };
+    }
+  }
   const validation = macroManager.validate(macro);
   if (!validation.valid) {
     return { success: false, error: validation.errors.join('; '), steps: [], macro: macro.name };
@@ -2960,10 +2995,19 @@ const macroHotkeyRegistrar = new MacroHotkeyRegistrar({
 });
 let lastMacroHotkeySync = { registered: [], failed: [] };
 
+function macrosEligibleForHotkeySync() {
+  const list = macroManager ? macroManager.list() : [];
+  if (!licenseManager) return list;
+  const ent = licenseManager.getMacroEntitlementsForList(list);
+  if (ent.unlimitedMacros) return list;
+  const active = new Set(ent.activeMacroIds || []);
+  return list.filter((m) => m && active.has(m.id));
+}
+
 function syncMacroHotkeys() {
   if (!macroManager) return lastMacroHotkeySync;
   try {
-    lastMacroHotkeySync = macroHotkeyRegistrar.sync(macroManager.list());
+    lastMacroHotkeySync = macroHotkeyRegistrar.sync(macrosEligibleForHotkeySync());
   } catch (err) {
     console.error('[MacroHotkeys] sync failed:', err);
   }
@@ -7344,15 +7388,26 @@ app.whenReady().then(() => {
     const deck = licenseManager.getButtonEntitlementsForProfile(profile);
     const locked = deck.lockedButtonIds || (deck.lockedIds ? Array.from(deck.lockedIds) : []);
     const active = deck.activeButtonIds || (deck.activeIds ? Array.from(deck.activeIds) : []);
+    let macroEnt = null;
+    if (macroManager) {
+      macroManager.reload();
+      macroEnt = licenseManager.getMacroEntitlementsForList(macroManager.list());
+    }
     return {
       licensed: !!deck.licensed,
       unlimitedButtons: !!deck.unlimitedButtons,
+      unlimitedMacros: macroEnt ? !!macroEnt.unlimitedMacros : !!deck.unlimitedButtons,
       aiAssistant: !!deck.aiAssistant,
       canAddButton: deck.canAddButton !== false,
+      canAddMacro: macroEnt ? macroEnt.canAddMacro !== false : true,
       maxActiveButtons: deck.maxActiveButtons == null ? null : deck.maxActiveButtons,
+      maxActiveMacros: macroEnt && macroEnt.maxActiveMacros != null ? macroEnt.maxActiveMacros : null,
       buttonCount: deck.buttonCount || 0,
+      macroCount: macroEnt ? macroEnt.macroCount || 0 : 0,
       lockedButtonIds: locked,
       activeButtonIds: active,
+      lockedMacroIds: macroEnt ? macroEnt.lockedMacroIds || [] : [],
+      activeMacroIds: macroEnt ? macroEnt.activeMacroIds || [] : [],
       status: deck.status || null,
       message: deck.message || '',
     };

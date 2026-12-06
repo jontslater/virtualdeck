@@ -17880,6 +17880,13 @@ function setupButtonTypeSelection() {
   if (macroOption) {
     macroOption.addEventListener('click', () => {
       selectionModal.classList.add('hidden');
+      if (window.vdLicense && typeof window.vdLicense.canAddMacro === 'function' && !window.vdLicense.canAddMacro()) {
+        const max = window.vdLicense.getCachedDeckEntitlements()?.maxActiveMacros || 5;
+        window.vdLicense.showUpsell(
+          `Free plan includes up to ${max} macros. Upgrade in Preferences → License for unlimited macros and Raven AI.`,
+        );
+        return;
+      }
       if (typeof window.createNewMacro === 'function') {
         window.createNewMacro();
       } else if (typeof showCustomAlert === 'function') {

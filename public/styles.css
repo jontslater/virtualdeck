@@ -5517,6 +5517,30 @@ body.resizing-chat * {
 
 .macros-toolbar {
   margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.macros-usage-label {
+  font-size: 13px;
+  color: var(--text-secondary, #aaa);
+}
+
+.macro-card.macro-card-locked {
+  opacity: 0.72;
+  border-style: dashed;
+  border-color: var(--text-tertiary, #666);
+}
+
+.macro-card.macro-card-locked:hover {
+  border-color: var(--text-tertiary, #666);
+  box-shadow: none;
+}
+
+.macro-card-locked .macro-status {
+  background: var(--warning-color, #f59e0b);
 }
 
 .macros-list {

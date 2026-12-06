@@ -38,6 +38,26 @@
     return cachedDeck.canAddButton !== false;
   }
 
+  function isMacroLocked(macroId) {
+    if (!macroId || !cachedDeck) return false;
+    if (cachedStatus && (cachedStatus.licensed || cachedStatus.unlimitedMacros)) return false;
+    if (cachedDeck.licensed || cachedDeck.unlimitedMacros) return false;
+    const locked = cachedDeck.lockedMacroIds || [];
+    return locked.includes(macroId);
+  }
+
+  function canAddMacro() {
+    if (!cachedDeck) return true;
+    return cachedDeck.canAddMacro !== false;
+  }
+
+  function getMacroUsageLabel() {
+    if (!cachedDeck || cachedDeck.unlimitedMacros || cachedDeck.maxActiveMacros == null) return '';
+    const count = cachedDeck.macroCount || 0;
+    const max = cachedDeck.maxActiveMacros;
+    return `${count}/${max}`;
+  }
+
   function showUpsell(message) {
     const text =
       message ||
@@ -217,6 +237,9 @@
         await refreshDeckEntitlements();
         paintLicensePreferences(cachedStatus);
         if (typeof loadButtons === 'function') await loadButtons();
+        if (window.macroUI && typeof window.macroUI.loadMacros === 'function') {
+          window.macroUI.loadMacros().catch(() => {});
+        }
         if (keepStats && stats) stats.classList.remove('hidden');
       });
     }
@@ -241,6 +264,9 @@
     getCachedDeckEntitlements,
     isButtonLocked,
     canAddButton,
+    isMacroLocked,
+    canAddMacro,
+    getMacroUsageLabel,
     applyLockedStylesToCard,
     loadLicensePreferencesPanel,
     showUpsell,
