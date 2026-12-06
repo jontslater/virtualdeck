@@ -1,0 +1,123 @@
+.subathon-widget-content {
+  width: min(1080px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+}
+
+.subathon-widget-body {
+  overflow-y: auto;
+  padding: 0 20px 20px;
+}
+
+#subathon-panel-modal .subathon-layout {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 360px);
+  gap: 20px;
+}
+
+#subathon-panel-modal .subathon-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 220px);
+  padding-right: 8px;
+}
+
+#subathon-panel-modal .subathon-section {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+
+#subathon-panel-modal label {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+}
+
+#subathon-panel-modal input[type='number'],
+#subathon-panel-modal select {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.subathon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.subathon-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.subathon-tier-grid--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.subathon-tier-grid label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.subathon-tier-hint {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin: 10px 0 6px;
+}
+.subathon-inline-muted {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.subathon-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.subathon-preview-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background-color: #1b1b1b;
+  background-image:
+    linear-gradient(45deg, #262626 25%, transparent 25%),
+    linear-gradient(-45deg, #262626 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #262626 75%),
+    linear-gradient(-45deg, transparent 75%, #262626 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+.subathon-preview-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+
+#subathon-preview-frame {
+  width: 1920px;
+  height: 1080px;
+  border: 0;
+}
+
+#subathon-live-remaining {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0;
+}

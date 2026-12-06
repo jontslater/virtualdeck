@@ -4443,6 +4443,15 @@ async function handleTrigger(button) {
       if (window.electronAPI && window.electronAPI.updateHydrationProgress) {
         window.electronAPI.updateHydrationProgress().catch((err) => console.error('Log drink failed:', err));
       }
+    } else if (button.type === 'subathon-control') {
+      if (window.electronAPI && window.electronAPI.subathonControl) {
+        const action = button.subathonAction || 'toggle-pause';
+        const payload = { action, source: 'button' };
+        if (action === 'add-time' || action === 'remove-time') {
+          payload.seconds = Number(button.subathonSeconds) || 60;
+        }
+        window.electronAPI.subathonControl(payload).catch((err) => console.error('Subathon control failed:', err));
+      }
     } else if (button.type === 'speak-tts') {
       if (window.electronAPI && window.electronAPI.speakTtsDeck) {
         window.electronAPI
@@ -5020,6 +5029,24 @@ document.getElementById('settings-form').onsubmit = async (e) => {
     return;
   }
 
+  if (type === 'subathon-control') {
+    const actionEl = document.getElementById('subathon-action-select');
+    const secEl = document.getElementById('subathon-adjust-seconds');
+    window.electronAPI.addMedia({
+      label,
+      type: 'subathon-control',
+      subathonAction: actionEl ? actionEl.value : 'toggle-pause',
+      subathonSeconds: secEl ? Number(secEl.value) : 60,
+      hotkey: completeHotkey,
+      editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
+      chatCommand: chatCommand,
+    });
+    window.electronAPI.refreshHotkeys();
+    document.getElementById('settings-modal').classList.add('hidden');
+    if (window.electronAPI.enableHotkeys) window.electronAPI.enableHotkeys();
+    return;
+  }
+
   if (type === 'speak-tts') {
     const speakEl = document.getElementById('speak-tts-text');
     window.electronAPI.addMedia({
@@ -5382,6 +5409,7 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     hideRunAdSection();
     hideSpeakTtsSection();
+  hideSubathonControlSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     fileInput.required = false;
     appFileInput.required = false;
@@ -5391,6 +5419,7 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     hideRunAdSection();
     hideSpeakTtsSection();
+  hideSubathonControlSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     fileInput.required = false;
     appFileInput.required = false;
@@ -5400,6 +5429,7 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     hideSpeakTtsSection();
+  hideSubathonControlSection();
     showRunAdSection(btn);
     fileInput.required = false;
     appFileInput.required = false;
@@ -5410,6 +5440,17 @@ window.editButton = async (index) => {
     hideRunAdSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     showSpeakTtsSection(btn);
+    fileInput.required = false;
+    appFileInput.required = false;
+  } else if (btn.type === 'subathon-control') {
+    if (typeInputEl) typeInputEl.value = 'subathon-control';
+    audioFileSection.style.display = 'none';
+    appFileSection.style.display = 'none';
+    hideRunAdSection();
+    hideSpeakTtsSection();
+    hideSubathonControlSection();
+    if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
+    showSubathonControlSection(btn);
     fileInput.required = false;
     appFileInput.required = false;
   } else if (btn.type === 'meld-scene') {
@@ -17943,6 +17984,7 @@ function setupButtonTypeSelection() {
   const runAdOption = document.querySelector('[data-type="run-ad"]');
   const speakTtsOption = document.querySelector('[data-type="speak-tts"]');
   const logHydrationOption = document.querySelector('[data-type="log-hydration"]');
+  const subathonControlOption = document.querySelector('[data-type="subathon-control"]');
   const macroOption = document.querySelector('[data-type="macro"]');
   const cancelBtn = document.querySelector('.cancel-selection');
 
@@ -18003,6 +18045,13 @@ function setupButtonTypeSelection() {
     logHydrationOption.addEventListener('click', () => {
       selectionModal.classList.add('hidden');
       openLogHydrationForm();
+    });
+  }
+
+  if (subathonControlOption) {
+    subathonControlOption.addEventListener('click', () => {
+      selectionModal.classList.add('hidden');
+      openSubathonControlForm();
     });
   }
 
@@ -18093,6 +18142,26 @@ function hideSpeakTtsSection() {
   }
 }
 
+function hideSubathonControlSection() {
+  const section = document.getElementById('subathon-control-section');
+  if (section) {
+    section.classList.add('hidden');
+    section.style.display = 'none';
+  }
+}
+
+function showSubathonControlSection(existingButton) {
+  const section = document.getElementById('subathon-control-section');
+  if (section) {
+    section.classList.remove('hidden');
+    section.style.display = '';
+  }
+  const actionEl = document.getElementById('subathon-action-select');
+  const secEl = document.getElementById('subathon-adjust-seconds');
+  if (actionEl && existingButton?.subathonAction) actionEl.value = existingButton.subathonAction;
+  if (secEl && existingButton?.subathonSeconds != null) secEl.value = String(existingButton.subathonSeconds);
+}
+
 function showRunAdSection(existingButton) {
   const section = document.getElementById('run-ad-section');
   if (section) {
@@ -18133,9 +18202,32 @@ function openLogHydrationForm() {
   hideMeldSceneSection();
   hideRunAdSection();
   hideSpeakTtsSection();
+  hideSubathonControlSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   document.getElementById('settings-modal-title').textContent = 'Add Log Drink Button';
+  document.getElementById('settings-modal').classList.remove('hidden');
+  if (window.electronAPI && window.electronAPI.disableHotkeys) window.electronAPI.disableHotkeys();
+}
+
+function openSubathonControlForm() {
+  const settingsForm = document.getElementById('settings-form');
+  settingsForm.reset();
+  const typeInput = document.getElementById('type-input');
+  if (typeInput) typeInput.value = 'subathon-control';
+  delete settingsForm.dataset.editingIndex;
+  delete settingsForm.dataset.editingId;
+  const audioFileSection = document.getElementById('audio-file-section');
+  const appFileSection = document.getElementById('app-file-section');
+  hideMeldSceneSection();
+  hideRunAdSection();
+  hideSpeakTtsSection();
+  hideSubathonControlSection();
+  showSubathonControlSection();
+  if (audioFileSection) audioFileSection.style.display = 'none';
+  if (appFileSection) appFileSection.style.display = 'none';
+  document.getElementById('settings-modal-title').textContent = 'Add Subathon Control Button';
   document.getElementById('settings-modal').classList.remove('hidden');
   if (window.electronAPI && window.electronAPI.disableHotkeys) window.electronAPI.disableHotkeys();
 }
@@ -18152,6 +18244,7 @@ function openPostSocialsForm() {
   hideMeldSceneSection();
   hideRunAdSection();
   hideSpeakTtsSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   document.getElementById('settings-modal-title').textContent = 'Add Post Socials Button';
@@ -18170,6 +18263,7 @@ function openRunAdForm() {
   hideMeldSceneSection();
   showRunAdSection(null);
   hideSpeakTtsSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   document.getElementById('settings-modal-title').textContent = 'Add Run Ad Button';
@@ -18216,6 +18310,7 @@ function openTwitchClipForm() {
   hideMeldSceneSection();
   hideRunAdSection();
   hideSpeakTtsSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   const fileInput = document.getElementById('file-input');

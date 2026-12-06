@@ -251,4 +251,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getHydrationUrl: async () => ipcRenderer.invoke('get-hydration-url'),
   pickAudioFileForSounds: async () => ipcRenderer.invoke('pick-audio-file-for-sounds'),
   onHydrationStateChanged: (callback) => ipcRenderer.on('hydration-state-changed', (_event, data) => callback(data)),
+  getSubathonConfig: async () => ipcRenderer.invoke('get-subathon-config'),
+  saveSubathonConfig: async (config) => ipcRenderer.invoke('save-subathon-config', config),
+  subathonControl: async (payload) => ipcRenderer.invoke('subathon-control', payload || {}),
+  getSubathonUrl: async () => ipcRenderer.invoke('get-subathon-url'),
+  testSubathon: async () => ipcRenderer.invoke('test-subathon'),
+  onSubathonStateChanged: (callback) => ipcRenderer.on('subathon-state-changed', (_event, data) => callback(data)),
 });
