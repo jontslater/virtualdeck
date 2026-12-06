@@ -1401,6 +1401,38 @@ body.vd-dragging .sound-card.draggable:hover {
   border-radius: 0.5vw;
 }
 
+#sound-grid.drag-mode .drop-slot {
+  z-index: 40;
+}
+
+#sound-grid.deck-grid-fixed {
+  justify-content: center;
+  grid-template-columns: repeat(var(--deck-grid-cols, 4), var(--card-size));
+}
+
+.drag-toggle-btn[aria-pressed="true"] {
+  background: rgba(255, 107, 107, 0.18);
+  border-color: rgba(255, 107, 107, 0.55);
+}
+
+.deck-grid-custom-fields {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.deck-grid-overflow-message {
+  font-size: 12px;
+  color: #ffb74d;
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+
+.deck-grid-overflow-message.hidden {
+  display: none;
+}
+
 .sound-card:active {
   transform: translateY(0);
   background: var(--active-bg);
@@ -4874,6 +4906,21 @@ input[type="color"]::-webkit-color-swatch {
   background: rgba(255,107,107,0.32);
   transform: scale(1.05);
   opacity: 1;
+}
+
+.drop-slot.drop-slot-cell {
+  width: auto;
+  height: auto;
+  border: 2px dashed rgba(255, 107, 107, 0.35);
+  background: rgba(255, 107, 107, 0.06);
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.drop-slot.drop-slot-cell.slot-active {
+  border-color: rgba(255, 107, 107, 0.9);
+  background: rgba(255, 107, 107, 0.22);
+  transform: scale(1.02);
 }
 
 /* Ghost clone while dragging */
