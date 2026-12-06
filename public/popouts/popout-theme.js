@@ -8,9 +8,19 @@
     if (existing) existing.remove();
   }
 
-  function injectSkinStyles(skinData) {
+  function themeAttrSelector(themeName) {
+    const safe =
+      typeof themeName === 'string' && themeName.length
+        ? themeName.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+        : 'dark';
+    return `html[data-theme="${safe}"]`;
+  }
+
+  function injectSkinStyles(skinData, themeName) {
     removeCurrentSkin();
     if (!skinData) return;
+    const activeTheme =
+      themeName || document.documentElement.getAttribute('data-theme') || 'dark';
     const skinStyle = document.createElement('style');
     skinStyle.id = 'vd-skin-styles';
     skinStyle.type = 'text/css';
@@ -18,7 +28,8 @@
     let cssContent = '';
 
     if (skinData.variables && typeof skinData.variables === 'object') {
-      cssContent += ':root {\n';
+      const scope = themeAttrSelector(activeTheme);
+      cssContent += `:root, ${scope} {\n`;
       for (const [key, value] of Object.entries(skinData.variables)) {
         const varName = key.startsWith('--') ? key : `--${key}`;
         cssContent += `  ${varName}: ${value};\n`;
@@ -133,54 +144,61 @@ body {
     if (document.body) document.body.setAttribute('data-theme', name);
     if (BUILT_IN_THEMES.includes(name)) {
       document.documentElement.style.colorScheme = name === 'light' ? 'light' : 'dark';
+    } else {
+      document.documentElement.style.colorScheme = 'dark';
     }
     if (!BUILT_IN_THEMES.includes(name) && api && typeof api.loadSkin === 'function') {
       try {
         const skinData = await api.loadSkin(name);
-        if (skinData && document.documentElement.getAttribute('data-theme') === name) {
-          injectSkinStyles(skinData);
+        if (gen !== applyGeneration) return;
+        if (document.documentElement.getAttribute('data-theme') !== name) return;
+        if (skinData) {
+          injectSkinStyles(skinData, name);
         }
       } catch (e) {
         console.warn('[popout-theme] loadSkin failed', e);
       }
     }
-    if (gen !== applyGeneration && document.documentElement.getAttribute('data-theme') !== name) {
-      return;
-    }
+    if (gen !== applyGeneration) return;
     try {
       localStorage.setItem(STORAGE_KEY, name);
     } catch (e) {}
     void document.documentElement.offsetHeight;
   }
 
-  function initPopoutTheme(api) {
-    const run = async (themeName) => {
-      let name = themeName || 'dark';
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (
-          stored &&
-          !BUILT_IN_THEMES.includes(stored) &&
-          BUILT_IN_THEMES.includes(name)
-        ) {
-          name = stored;
-        }
-      } catch (e) {
-        /* ignore */
-      }
-      return applyTheme(name, api);
-    };
+  let applyChain = Promise.resolve();
+  let pendingTheme = null;
 
+  function enqueueApplyTheme(themeName, api) {
+    pendingTheme = themeName || 'dark';
+    applyChain = applyChain
+      .then(async () => {
+        while (pendingTheme) {
+          const name = pendingTheme;
+          pendingTheme = null;
+          await applyTheme(name, api);
+        }
+      })
+      .catch((e) => console.warn('[popout-theme] apply failed', e));
+    return applyChain;
+  }
+
+  function initPopoutTheme(api) {
     if (api && typeof api.onThemeChange === 'function') {
       api.onThemeChange((themeName) => {
-        void run(themeName);
+        void enqueueApplyTheme(themeName, api);
       });
     }
 
-    return { applyTheme: run, storageKey: STORAGE_KEY };
+    return { applyTheme: (themeName) => enqueueApplyTheme(themeName, api), storageKey: STORAGE_KEY };
   }
 
-  window.vdPopoutTheme = { initPopoutTheme, applyTheme, injectSkinStyles, removeCurrentSkin };
+  window.vdPopoutTheme = {
+    initPopoutTheme,
+    applyTheme: enqueueApplyTheme,
+    injectSkinStyles,
+    removeCurrentSkin,
+  };
 
   function tryBootPopoutTheme() {
     if (window.__vdPopoutThemeStarted || !window.popoutAPI) return;
