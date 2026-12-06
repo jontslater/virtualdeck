@@ -137,10 +137,9 @@ body {
     if (!BUILT_IN_THEMES.includes(name) && api && typeof api.loadSkin === 'function') {
       try {
         const skinData = await api.loadSkin(name);
-        const superseded =
-          gen !== applyGeneration &&
-          document.documentElement.getAttribute('data-theme') !== name;
-        if (!superseded && skinData) injectSkinStyles(skinData);
+        if (skinData && document.documentElement.getAttribute('data-theme') === name) {
+          injectSkinStyles(skinData);
+        }
       } catch (e) {
         console.warn('[popout-theme] loadSkin failed', e);
       }
