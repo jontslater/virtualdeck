@@ -6825,7 +6825,7 @@ class ThemeManager {
     const unchanged = this.currentTheme === themeName;
     this.currentTheme = themeName;
     await this.applyTheme(themeName);
-  if (!unchanged || force) {
+    if (!unchanged || force) {
       this.saveTheme(themeName);
     }
 
