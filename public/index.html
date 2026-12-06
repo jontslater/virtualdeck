@@ -251,6 +251,12 @@
         🔒 Lock
       </button>
       <span class="drag-status">Sound buttons are locked</span>
+      <div id="christmas-neon-snow-control" class="christmas-neon-snow-control hidden" hidden aria-hidden="true">
+        <label class="christmas-neon-snow-label" for="christmas-neon-snow-toggle">
+          <input type="checkbox" id="christmas-neon-snow-toggle" checked />
+          <span class="christmas-neon-snow-text">Falling snow</span>
+        </label>
+      </div>
       <div class="master-volume-control" id="master-volume-control">
         <button type="button" id="master-volume-mute" class="master-volume-mute-btn" aria-label="Mute all soundboard playback" aria-pressed="false" title="Mute master volume (M). Double-click sets slider to 0%.">🔊</button>
         <label for="master-volume-input" class="master-volume-label">Master: <span id="master-volume-value">100%</span></label>
@@ -3150,6 +3156,7 @@
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>
   <script src="master-volume.js"></script>
+  <script src="../lib/christmas-neon-snow.js"></script>
   <script src="script.js"></script>
   <script src="macro-hotkeys.js"></script>
   <script src="macro-scene-picker.js"></script>

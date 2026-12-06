@@ -674,6 +674,10 @@ class ProfileManager {
         } else {
           console.warn('⚠️ ThemeSystem not available yet');
         }
+
+        if (window.themeSystem?.applyProfileChristmasNeonSnow) {
+          window.themeSystem.applyProfileChristmasNeonSnow(profile.uiSettings.christmasNeonSnow);
+        }
         
         // View-menu prefs in localStorage win over the profile copy.
         // Applying the profile on top used to hide Twitch Statistics after
@@ -778,6 +782,7 @@ class ProfileManager {
         soundButtonOrder: this.getCurrentButtonOrder(),
         masterVolume: window.masterVolume ? window.masterVolume.getPercent() : 100,
         masterVolumeMuted: window.masterVolume ? window.masterVolume.isMuted() : false,
+        christmasNeonSnow: window.themeSystem ? window.themeSystem.christmasNeonSnowEnabled : true,
       };
       
       console.log('💾 Saving profile settings...');
@@ -6364,13 +6369,135 @@ class ThemeManager {
     this.availableSkins = [];
     this.storageKey = 'virtualdeck-theme-v1'; // Versioned key to avoid conflicts
     this.skinStorageKey = 'virtualdeck-current-skin-v1';
+    this.christmasNeonSnowEnabled = true;
     this.init().catch(console.error);
+  }
+
+  getChristmasNeonSnowApi() {
+    return globalThis.vdChristmasNeonSnow || null;
+  }
+
+  async loadChristmasNeonSnowPreference() {
+    const api = this.getChristmasNeonSnowApi();
+    const normalize = api
+      ? api.normalizeChristmasNeonSnowEnabled.bind(api)
+      : (value) => value !== false && value !== 'false' && value !== 0;
+
+    let fromProfile = null;
+    if (window.electronAPI?.getConfig) {
+      try {
+        const config = await window.electronAPI.getConfig();
+        if (config?.uiSettings && config.uiSettings.christmasNeonSnow !== undefined) {
+          fromProfile = config.uiSettings.christmasNeonSnow;
+        }
+      } catch (_e) {
+        /* fallback below */
+      }
+    }
+
+    if (fromProfile !== null && fromProfile !== undefined) {
+      this.christmasNeonSnowEnabled = normalize(fromProfile);
+      return;
+    }
+
+    const fromStorage = api ? api.readLocalStorageSnowEnabled() : null;
+    if (fromStorage !== null) {
+      this.christmasNeonSnowEnabled = fromStorage;
+      return;
+    }
+
+    this.christmasNeonSnowEnabled = true;
+  }
+
+  applyProfileChristmasNeonSnow(value) {
+    const api = this.getChristmasNeonSnowApi();
+    const normalize = api
+      ? api.normalizeChristmasNeonSnowEnabled.bind(api)
+      : (v) => v !== false;
+    this.christmasNeonSnowEnabled = normalize(value);
+    this.syncChristmasNeonSnowUi();
+  }
+
+  setupChristmasNeonSnowToggle() {
+    const checkbox = document.getElementById('christmas-neon-snow-toggle');
+    if (!checkbox || checkbox.dataset.vdSnowBound === '1') {
+      return;
+    }
+    checkbox.dataset.vdSnowBound = '1';
+    checkbox.addEventListener('change', () => {
+      this.setChristmasNeonSnowEnabled(checkbox.checked, { persist: true });
+    });
+    this.syncChristmasNeonSnowUi();
+  }
+
+  setChristmasNeonSnowEnabled(enabled, { persist = false } = {}) {
+    this.christmasNeonSnowEnabled = !!enabled;
+    this.syncChristmasNeonSnowUi();
+    if (persist) {
+      this.saveChristmasNeonSnow(this.christmasNeonSnowEnabled);
+    }
+  }
+
+  saveChristmasNeonSnow(enabled) {
+    const api = this.getChristmasNeonSnowApi();
+    const storageKey = api ? api.STORAGE_KEY : 'virtualdeck-christmas-neon-snow-v1';
+    try {
+      localStorage.setItem(storageKey, enabled ? 'true' : 'false');
+    } catch (_e) {
+      /* non-fatal */
+    }
+
+    if (window.electronAPI?.updateConfig) {
+      window.electronAPI.updateConfig({ christmasNeonSnow: enabled }).catch((err) => {
+        console.error('Failed to save Christmas Neon snow preference:', err);
+      });
+    }
+
+    if (window.profileManager?.saveCurrentSettings) {
+      window.profileManager.saveCurrentSettings().catch((err) => {
+        console.error('Failed to save profile after snow toggle:', err);
+      });
+    }
+  }
+
+  syncChristmasNeonSnowUi(themeName = this.currentTheme) {
+    const api = this.getChristmasNeonSnowApi();
+    const showToggle = api
+      ? api.shouldShowSnowToggle(themeName)
+      : themeName === 'christmas-neon';
+    const snowOff = api
+      ? api.shouldApplySnowOffClass(themeName, this.christmasNeonSnowEnabled)
+      : themeName === 'christmas-neon' && !this.christmasNeonSnowEnabled;
+    const offClass = api ? api.SNOW_OFF_HTML_CLASS : 'vd-christmas-neon-snow-off';
+
+    const control = document.getElementById('christmas-neon-snow-control');
+    const checkbox = document.getElementById('christmas-neon-snow-toggle');
+
+    if (control) {
+      if (showToggle) {
+        control.classList.remove('hidden');
+        control.hidden = false;
+        control.setAttribute('aria-hidden', 'false');
+      } else {
+        control.classList.add('hidden');
+        control.hidden = true;
+        control.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    if (checkbox) {
+      checkbox.checked = this.christmasNeonSnowEnabled;
+    }
+
+    document.documentElement.classList.toggle(offClass, snowOff);
   }
 
   async init() {
     await this.loadAvailableSkins();
     await this.loadSavedTheme();
+    await this.loadChristmasNeonSnowPreference();
     this.setupEventListeners();
+    this.setupChristmasNeonSnowToggle();
     
     // DON'T apply theme here - let ProfileManager handle it
     // This prevents the theme from being set before the profile loads
@@ -6521,6 +6648,8 @@ class ThemeManager {
     // Force a style recalculation without visual flash
     // This triggers a reflow without causing visible flickering
     void document.documentElement.offsetHeight;
+
+    this.syncChristmasNeonSnowUi(themeName);
   }
 
 
