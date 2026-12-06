@@ -1839,7 +1839,9 @@ body.vd-dragging .sound-card.draggable:hover {
   max-width: 90vw;
   max-height: 80vh;
   overflow-y: auto;
+  overflow-x: hidden;
   padding-top: 12px;
+  box-sizing: border-box;
 }
 
 .preferences-modal-content .modal-header {

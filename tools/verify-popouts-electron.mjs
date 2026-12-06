@@ -42,7 +42,7 @@ function seedDeckHotkeys() {
 
 async function launchApp() {
   return electron.launch({
-    args: ['.', '--no-sandbox'],
+    args: ['.', '--no-sandbox', `--user-data-dir=${userData}`],
     executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron'),
     cwd: root,
     env: {
@@ -53,7 +53,17 @@ async function launchApp() {
   });
 }
 
+async function dismissTwitchBanner(page) {
+  await page.evaluate(() => {
+    try {
+      localStorage.setItem('vd_hide_twitch_banner', '1');
+    } catch (e) {}
+    document.getElementById('vd-twitch-conn-banner')?.remove();
+  });
+}
+
 async function openPreferencesAtTop(page) {
+  await dismissTwitchBanner(page);
   await page.evaluate(() => {
     if (typeof openPreferencesModal === 'function') openPreferencesModal();
   });
@@ -106,22 +116,24 @@ async function run() {
   const page = await app.firstWindow();
   await page.waitForLoadState('load');
   await page.waitForTimeout(2500);
+  await dismissTwitchBanner(page);
 
   await openPreferencesAtTop(page);
   const headingText = await page.locator('#preferences-modal .modal-header h2').innerText();
   if (!/^Preferences$/i.test(headingText.trim())) {
     throw new Error(`Preferences heading wrong: "${headingText}"`);
   }
-  await page.screenshot({
+  const prefsPanel = page.locator('#preferences-modal .preferences-modal-content');
+  await prefsPanel.screenshot({
     path: path.join(outDir, 'electron-preferences-heading.png'),
-    fullPage: false,
+    animations: 'disabled',
   });
 
   await page.locator('#popouts-manager-section').scrollIntoViewIfNeeded();
   await page.waitForSelector('#popouts-manager-list .popouts-manager-row', { timeout: 15000 });
-  await page.screenshot({
+  await prefsPanel.screenshot({
     path: path.join(outDir, 'electron-popout-manager.png'),
-    fullPage: false,
+    animations: 'disabled',
   });
 
   await page.evaluate(async () => {
@@ -142,15 +154,19 @@ async function run() {
       }
       return e;
     });
+    cfg.dockCombined = true;
     await window.electronAPI.popoutsSaveConfig(cfg);
     await window.electronAPI.popoutsOpen('buttons');
   });
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(2500);
 
-  let popout = app.windows().find((w) => w.url().includes('popouts/shell.html'));
-  if (!popout) throw new Error('Buttons pop-out not found');
+  let popout = app.windows().find(
+    (w) =>
+      w.url().includes('popouts/docked-shell.html') || w.url().includes('popouts/shell.html'),
+  );
+  if (!popout) throw new Error('Pop-out box not found');
 
-  await popout.setViewportSize({ width: 280, height: 320 });
+  await popout.setViewportSize({ width: 420, height: 480 });
   await popout.waitForSelector('.popout-btn-hotkey', { timeout: 10000 });
   await popout.waitForTimeout(400);
 

@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="../styles.css" />
   <link rel="stylesheet" href="popout.css" />
-  <title>VirtualDeck Pop-outs</title>
+  <title>VirtualDeck Pop-out box</title>
   <script>
     (function () {
       try {
@@ -15,16 +16,20 @@
   </script>
 </head>
 <body>
-  <div id="root" class="popout-root">
-    <div class="popout-titlebar">
-      <span>Docked pop-outs</span>
+  <div id="root" class="popout-root popout-root--box">
+    <header class="popout-titlebar popout-box-titlebar">
+      <span>Pop-out box</span>
+      <span id="popout-box-subtitle" class="popout-box-subtitle"></span>
       <span class="spacer"></span>
-      <button type="button" id="btn-min">—</button>
-      <button type="button" id="btn-close">✕</button>
-    </div>
-    <div id="docked-body" class="popout-body"></div>
+      <button type="button" id="btn-min" title="Minimize">—</button>
+      <button type="button" id="btn-close" title="Close">✕</button>
+    </header>
+    <div id="popout-box-area" class="popout-box-tiles"></div>
   </div>
+  <script src="hotkey-display.js"></script>
+  <script src="deck-button-card.js"></script>
   <script src="popout-theme.js"></script>
-  <script src="docked-renderer.js"></script>
+  <script src="popout-sections.js"></script>
+  <script src="popout-box-renderer.js"></script>
 </body>
 </html>
