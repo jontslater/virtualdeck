@@ -460,5 +460,21 @@
     });
   });
 
-  window.vdSubathonPanel = { openPanel, closePanel, loadPanel, buildPreviewPayload, pushPreviewToFrame };
+  async function applyRewardPatch(patch, mergedConfig) {
+    if (!patch || typeof patch !== 'object') return;
+    const base = mergedConfig || { ...(state.config || {}), ...patch };
+    state.config = base;
+    populateForm(base);
+    pushPreviewToFrame();
+  }
+
+  window.vdSubathonPanel = {
+    openPanel,
+    closePanel,
+    loadPanel,
+    buildPreviewPayload,
+    pushPreviewToFrame,
+    applyRewardPatch,
+    populateForm,
+  };
 })();

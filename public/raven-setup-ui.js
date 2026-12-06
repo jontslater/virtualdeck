@@ -13,12 +13,7 @@
   }
 
   function applySavedKeyPlaceholders(setup) {
-    const llmInput = document.getElementById('raven-llm-api-key');
     const ttsInput = document.getElementById('raven-tts-api-key');
-    if (llmInput) {
-      llmInput.value = '';
-      llmInput.placeholder = setup && setup.hasLlmKey ? 'Saved (enter new key to replace)' : 'sk-…';
-    }
     if (ttsInput) {
       ttsInput.value = '';
       ttsInput.placeholder = setup && setup.hasTtsKey ? 'Saved (enter new key to replace)' : 'xi-…';
@@ -39,14 +34,14 @@
     const setup = await window.electronAPI.ravenGetSetupStatus();
     applySavedKeyPlaceholders(setup);
     if (statusLine && setup) {
-      const llm = setup.llmProvider || 'openai';
+      const llm = (setup.llm && setup.llm.providerLabel) || setup.llmProvider || 'openai';
       const tts = setup.ttsProvider || 'elevenlabs';
-      const llmState = setup.hasLlmKey ? 'LLM key saved' : 'LLM key missing';
-      const ttsState = setup.hasTtsKey ? 'TTS key saved' : 'TTS key missing';
+      const llmState = setup.hasLlmKey ? `LLM configured (${llm})` : 'LLM key missing — set AI provider above';
+      const ttsState = setup.hasTtsKey ? 'ElevenLabs key saved' : 'ElevenLabs key missing';
       if (setup.configured) {
-        statusLine.textContent = `Configured (${llm} + ${tts}). ${llmState}; ${ttsState}. Use Edit → Preferences to change them.`;
+        statusLine.textContent = `Raven ready. ${llmState}; ${ttsState}.`;
       } else {
-        statusLine.textContent = `Not configured — ${llmState}, ${ttsState}. Add keys below (${llm} + ${tts}).`;
+        statusLine.textContent = `Not ready — ${llmState}; ${ttsState}.`;
       }
     }
     if (window.vdServiceGates && window.vdServiceGates.refreshRavenGate) {
@@ -92,20 +87,17 @@
 
   function bindRavenPreferences() {
     const saveBtn = document.getElementById('raven-api-save-btn');
-    const testBtn = document.getElementById('raven-api-test-llm-btn');
     const openBtn = document.getElementById('raven-open-env-btn');
     const msg = document.getElementById('raven-api-save-message');
-    const llmInput = document.getElementById('raven-llm-api-key');
 
     if (saveBtn) {
       saveBtn.addEventListener('click', async () => {
         if (!window.electronAPI || !window.electronAPI.ravenSaveApiKeys) return;
         const payload = {};
-        if (llmInput && llmInput.value.trim()) payload.llmApiKey = llmInput.value.trim();
         const ttsInput = document.getElementById('raven-tts-api-key');
         if (ttsInput && ttsInput.value.trim()) payload.ttsApiKey = ttsInput.value.trim();
-        if (!payload.llmApiKey && !payload.ttsApiKey) {
-          if (msg) msg.textContent = 'Enter at least one key to save (leave blank to keep existing).';
+        if (!payload.ttsApiKey) {
+          if (msg) msg.textContent = 'Enter an ElevenLabs key to save (leave blank to keep existing).';
           return;
         }
         if (msg) msg.textContent = 'Checking keys…';
@@ -119,27 +111,12 @@
             const warn = Array.isArray(result.warnings) && result.warnings.length ? ` Note: ${result.warnings.join(' ')}` : '';
             msg.textContent = base + warn + ' Try saying "Raven, can you hear me?"';
           }
-          if (llmInput) llmInput.value = '';
           if (ttsInput) ttsInput.value = '';
           await refreshRavenSetupPanel();
           await applyAiDashboardVisibility();
         } else if (msg) {
-          const which = result && result.field === 'tts' ? 'ElevenLabs key not saved: ' : result && result.field === 'llm' ? 'OpenAI key not saved: ' : '';
+          const which = result && result.field === 'tts' ? 'ElevenLabs key not saved: ' : '';
           msg.textContent = which + ((result && result.error) || 'Could not save API keys.');
-        }
-      });
-    }
-
-    if (testBtn) {
-      testBtn.addEventListener('click', async () => {
-        if (!window.electronAPI || !window.electronAPI.ravenTestLlmKey) return;
-        if (msg) msg.textContent = 'Testing OpenAI key…';
-        const apiKey = llmInput && llmInput.value.trim() ? llmInput.value.trim() : undefined;
-        const result = await window.electronAPI.ravenTestLlmKey(apiKey ? { apiKey } : {});
-        if (msg) {
-          msg.textContent = result && result.ok
-            ? 'OpenAI key is valid.'
-            : `OpenAI key test failed: ${(result && result.error) || 'unknown error'}`;
         }
       });
     }
@@ -181,7 +158,7 @@
     }
     const go = window.confirm(
       'VirtualDeck Pro is active.\n\n' +
-        'Raven AI needs your own API keys (OpenAI for chat, ElevenLabs for voice by default).\n\n' +
+        'Raven AI needs your LLM key (AI provider section) and ElevenLabs for voice.\n\n' +
         'Open Preferences now to enter them?',
     );
     if (go && window.electronAPI && window.electronAPI.openPreferences) {
@@ -206,6 +183,8 @@
       });
     }
   }
+
+  window.refreshRavenSetupPanel = refreshRavenSetupPanel;
 
   window.vdRavenSetup = {
     initRavenSetupUi,
