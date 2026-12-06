@@ -23,6 +23,7 @@
     'twitch-alert-widget': 'closeTwitchAlertWidget',
     'alert-widget': 'hideAlertWidget',
     'hydration-panel-modal': 'closeHydrationPanel',
+    'se-widget-panel-modal': 'closeSeWidgetPanel',
     'overlay-widget': 'hideOverlayWidget'
   };
   var CONTAINER_SELECTOR = '[id$="-modal"], .modal, .overlay-widget, .alert-widget, #twitch-alert-widget';

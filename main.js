@@ -83,6 +83,7 @@ const { sanitizeFeedbackPayload, postFeedbackPayload } = require('./lib/feedback
 const { FEEDBACK_PROMPT_DELAY_MS } = require('./lib/feedback/constants');
 const { isFeedbackEndpointConfigured } = require('./lib/feedback/config');
 const { createHydrationService } = require('./lib/hydration-service');
+const { createSeWidgetService } = require('./lib/se-widget-service');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -347,7 +348,39 @@ const tcConfigPath = path.join(userDataPath, 'tc_config.json');
 const dailyCheckinsPath = path.join(userDataPath, 'checkins.json');
 const hydrationConfigPath = path.join(userDataPath, 'hydration-config.json');
 const hydrationService = createHydrationService(hydrationConfigPath);
+const bundledSeSampleDir = path.join(__dirname, 'examples', 'se-widgets', 'sample-goal-bar');
+let seWidgetService;
+try {
+  seWidgetService = createSeWidgetService({
+    userDataPath,
+    bundledSampleDir: bundledSeSampleDir,
+    getEntitlements: () => (licenseManager ? licenseManager.getEntitlements() : { licensed: false }),
+  });
+  console.log('✅ StreamElements widget service initialized');
+} catch (err) {
+  console.error('❌ SE widget service failed:', err);
+  seWidgetService = null;
+}
 let hydrationStreamLiveState = null;
+
+function notifySeWidgetRenderer() {
+  if (!seWidgetService || !win || win.isDestroyed()) return;
+  try {
+    win.webContents.send('se-widget-state-changed', seWidgetService.getPanelState());
+  } catch (_) {
+    /* ignore */
+  }
+}
+
+function forwardTwitchToSeWidget(type, ev) {
+  if (!seWidgetService) return;
+  try {
+    seWidgetService.handleTwitchEvent(overlayClients, overlayRegistry, type, ev);
+    notifySeWidgetRenderer();
+  } catch (e) {
+    console.warn('[SE Widget] twitch forward failed', e.message || e);
+  }
+}
 const aiEventsLogPath = path.join(userDataPath, 'ai-events.log');
 const aiCommandsPath = path.join(userDataPath, 'ai-commands.json');
 const aiTtsSoundsDir = path.join(userDataPath, 'sounds', 'ai-tts');
@@ -1109,6 +1142,70 @@ function startOverlayServer() {
         });
         res.end(html);
       });
+    } else if (url.pathname === '/se-widget' || url.pathname === '/se-widget/') {
+      if (!seWidgetService) {
+        res.writeHead(503);
+        res.end('SE widget service unavailable');
+        return;
+      }
+      try {
+        seWidgetService.ensureSampleInstalled();
+        const previewBg = url.searchParams.get('preview') === '1' ? '#0d0d14' : undefined;
+        const html = seWidgetService.buildHostHtml(undefined, previewBg ? { previewBackground: previewBg } : {});
+        if (!html) {
+          res.writeHead(404);
+          res.end('No active widget');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(html);
+      } catch (e) {
+        res.writeHead(500);
+        res.end('Error loading SE widget');
+      }
+    } else if (url.pathname.startsWith('/api/se-widget/store/')) {
+      const storeKey = decodeURIComponent(url.pathname.slice('/api/se-widget/store/'.length));
+      if (!seWidgetService || !storeKey) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      if (req.method === 'GET') {
+        const kv = seWidgetService.getKvStore();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ value: kv[storeKey] ?? null }));
+        return;
+      }
+      if (req.method === 'POST') {
+        let body = '';
+        req.on('data', (chunk) => {
+          body += chunk.toString();
+        });
+        req.on('end', () => {
+          try {
+            const parsed = body ? JSON.parse(body) : {};
+            seWidgetService.handleKvStoreSet(
+              overlayClients,
+              overlayRegistry,
+              storeKey,
+              parsed.value,
+            );
+            notifySeWidgetRenderer();
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+            res.end(JSON.stringify({ ok: true }));
+          } catch (err) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: err.message || 'bad request' }));
+          }
+        });
+        return;
+      }
+      res.writeHead(405);
+      res.end('Method not allowed');
     } else if (req.url === '/hydration') {
       // Serve the hydration tracker overlay
       const hydrationPath = path.join(__dirname, 'overlays', 'hydrationOverlay', 'index.html');
@@ -1371,6 +1468,22 @@ function startOverlayServer() {
     } catch (hydrationErr) {
       console.warn('Failed to send hydration state on connect:', hydrationErr.message || hydrationErr);
     }
+
+    if (overlayName === 'se-widget' && seWidgetService) {
+      try {
+        seWidgetService.ensureSampleInstalled();
+        ws.send(JSON.stringify({
+          type: 'seWidgetInit',
+          load: seWidgetService.buildLoadPayload({
+            username: twitchUserName || 'virtualdeck',
+            displayName: twitchUserName || 'VirtualDeck',
+          }),
+          kvStore: seWidgetService.getKvStore(),
+        }));
+      } catch (seErr) {
+        console.warn('Failed to send SE widget init:', seErr.message || seErr);
+      }
+    }
     
     ws.on('message', (message) => {
       try {
@@ -1393,7 +1506,7 @@ function startOverlayServer() {
         }
 
         // Whitelist of allowed message types for unauthenticated clients
-        const ALLOWED_TYPES = new Set(['ping', 'pong', 'status']);
+        const ALLOWED_TYPES = new Set(['ping', 'pong', 'status', 'seWidgetHello']);
         
         // If client is not authenticated and message type is not whitelisted, reject
         if (!ws.isAuthenticated && !ALLOWED_TYPES.has(data.type)) {
@@ -2805,6 +2918,111 @@ ipcMain.handle('test-hydration', async () => {
 ipcMain.handle('get-hydration-url', async () => {
   const port = overlayServerPort || 8080;
   return hydrationService.getHydrationUrl(port);
+});
+
+// ============================================================
+// STREAMELEMENTS CUSTOM GOAL WIDGET IPC
+// ============================================================
+
+ipcMain.handle('se-widget-get-panel-state', async () => {
+  if (!seWidgetService) return { ok: false, error: 'SE widget service unavailable' };
+  seWidgetService.ensureSampleInstalled();
+  return { ok: true, state: seWidgetService.getPanelState() };
+});
+
+ipcMain.handle('se-widget-import-zip', async () => {
+  if (!seWidgetService) return { ok: false, errors: ['Service unavailable'] };
+  const gate = seWidgetService.canImportCustomZip();
+  if (!gate.allowed) return { ok: false, errors: [gate.reason || 'Import not allowed'] };
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Import StreamElements Goal Widget (.zip)',
+    filters: [{ name: 'Zip archive', extensions: ['zip'] }],
+    properties: ['openFile'],
+  });
+  if (result.canceled || !result.filePaths?.[0]) return { ok: false, cancelled: true };
+  const imported = await seWidgetService.importZipFile(result.filePaths[0]);
+  if (imported.ok) {
+    seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+      username: twitchUserName || 'virtualdeck',
+    });
+    notifySeWidgetRenderer();
+  }
+  return imported;
+});
+
+ipcMain.handle('se-widget-set-active', async (_event, widgetId) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  try {
+    seWidgetService.setActiveWidget(widgetId);
+    seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+      username: twitchUserName || 'virtualdeck',
+    });
+    notifySeWidgetRenderer();
+    return { ok: true, state: seWidgetService.getPanelState() };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('se-widget-save-fields', async (_event, payload) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  const widgetId = payload?.widgetId || seWidgetService.getActiveWidgetId();
+  seWidgetService.saveFieldData(widgetId, payload?.fieldData || {});
+  seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+    username: twitchUserName || 'virtualdeck',
+  });
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-save-goals', async (_event, payload) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  seWidgetService.updateGoals(payload?.goals || {});
+  if (payload?.primaryGoalType) {
+    const cfg = seWidgetService.loadConfig();
+    cfg.runtime.primaryGoalType = payload.primaryGoalType;
+    seWidgetService.saveConfig(cfg);
+  }
+  seWidgetService.sendSessionUpdate(overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true, runtime: seWidgetService.loadConfig().runtime };
+});
+
+ipcMain.handle('se-widget-set-progress', async (_event, payload) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  const goalType = payload?.goalType || 'follower';
+  seWidgetService.setManualProgress(goalType, payload?.progress);
+  seWidgetService.sendSessionUpdate(overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-reset-session', async () => {
+  if (!seWidgetService) return { ok: false };
+  seWidgetService.resetSession();
+  seWidgetService.sendSessionUpdate(overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-simulate', async (_event, kind) => {
+  if (!seWidgetService) return { ok: false };
+  seWidgetService.simulateEvent(kind || 'follower', overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-reload-overlay', async () => {
+  if (!seWidgetService) return { ok: false };
+  seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+    username: twitchUserName || 'virtualdeck',
+  });
+  return { ok: true };
+});
+
+ipcMain.handle('get-se-widget-url', async () => {
+  const port = overlayServerPort || 8080;
+  return seWidgetService ? seWidgetService.getSeWidgetUrl(port) : `http://localhost:${port}/se-widget`;
 });
 
 // ============================================================================
@@ -5969,6 +6187,11 @@ async function pollFollowers() {
           if (win && win.webContents) {
             win.webContents.send('twitch-eventsub', { type: 'poll.follow', event: f });
           }
+          forwardTwitchToSeWidget('channel.follow', {
+            user_login: f.user_login,
+            user_name: f.user_name,
+            user_id: f.user_id,
+          });
           try {
             appendAiEventsLogLine({
               id: `follow_${f.user_id}_${f.followed_at}`,
@@ -6574,6 +6797,7 @@ function startTwitchEventSub({ username, oauth, clientId}) {
         if (type === 'channel.channel_points_custom_reward_redemption.add') {
           hydrationService.tryHandleRedemption(overlayClients, eventData, { win });
         }
+        forwardTwitchToSeWidget(type, eventData);
       }
     });
     eventSubWs.on('error', (err) => {
@@ -6624,6 +6848,7 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
       }
     } else {
       win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      forwardTwitchToSeWidget(evt.type || 'test', evt.event || {});
     }
   }
 });
@@ -6651,6 +6876,7 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
       }
     } else {
       win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      forwardTwitchToSeWidget(evt.type || 'test', evt.event || {});
     }
   }
   return { success: true };
@@ -6803,6 +7029,13 @@ app.whenReady().then(() => {
   }
   registerHotkeys();
   startOverlayServer();
+  if (seWidgetService) {
+    try {
+      seWidgetService.ensureSampleInstalled();
+    } catch (e) {
+      console.warn('[SE Widget] sample install failed:', e.message || e);
+    }
+  }
   startJarvisServer();
   ravenHost.setOpenPreferences(() => {
     if (win && !win.isDestroyed()) {

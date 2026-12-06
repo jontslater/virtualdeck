@@ -1,0 +1,84 @@
+#se-widget-panel-modal .se-widget-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.1fr);
+  gap: 16px;
+  max-height: calc(100vh - 160px);
+}
+
+#se-widget-panel-modal .se-widget-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 200px);
+  padding-right: 8px;
+}
+
+#se-widget-panel-modal .se-widget-section {
+  margin-bottom: 12px;
+  border: 1px solid var(--border-subtle, #333);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+#se-widget-panel-modal .se-widget-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#se-widget-panel-modal .se-field-row label {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: var(--text-secondary, #bbb);
+}
+
+#se-widget-panel-modal .se-field-row input[type='text'],
+#se-widget-panel-modal .se-field-row input[type='number'],
+#se-widget-panel-modal .se-field-row select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#se-widget-panel-modal .se-widget-preview-viewport {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #111;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+#se-widget-panel-modal .se-widget-preview-stage {
+  width: 1920px;
+  height: 1080px;
+  transform-origin: top left;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+#se-widget-panel-modal .se-widget-preview-frame {
+  width: 1920px;
+  height: 1080px;
+  border: 0;
+  background: transparent;
+}
+
+#se-widget-panel-modal .se-widget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#se-widget-panel-modal .se-import-gate {
+  font-size: 12px;
+  color: var(--text-tertiary, #999);
+  margin: 8px 0;
+}
+
+@media (max-width: 900px) {
+  #se-widget-panel-modal .se-widget-layout {
+    grid-template-columns: 1fr;
+  }
+}
