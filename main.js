@@ -3401,6 +3401,14 @@ ipcMain.handle('update-config', async (event, configUpdate) => {
       profile.uiSettings.theme = configUpdate.theme;
       delete configUpdate.theme; // Remove from top level
     }
+
+    if (configUpdate.christmasNeonSnow !== undefined) {
+      if (!profile.uiSettings) {
+        profile.uiSettings = {};
+      }
+      profile.uiSettings.christmasNeonSnow = !!configUpdate.christmasNeonSnow;
+      delete configUpdate.christmasNeonSnow;
+    }
     
     // Merge other updates with existing profile
     const updatedProfile = { ...profile, ...configUpdate };

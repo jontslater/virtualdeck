@@ -498,6 +498,47 @@ html[data-theme], body[data-theme] {
   border-color: var(--accent-tertiary);
 }
 
+.christmas-neon-snow-control {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+.christmas-neon-snow-control.hidden {
+  display: none !important;
+}
+
+.christmas-neon-snow-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.christmas-neon-snow-label input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent-color);
+}
+
+/* Christmas Neon skin only — hide falling snow immediately when toggled off */
+html.vd-christmas-neon-snow-off body::before,
+html.vd-christmas-neon-snow-off body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  content: none !important;
+}
+
 .master-volume-control {
   display: flex;
   align-items: center;
