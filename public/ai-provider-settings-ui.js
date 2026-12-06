@@ -2,6 +2,7 @@
  * Shared BYOK LLM provider settings (Preferences) + API key how-to guides.
  */
 (function () {
+  const CUSTOM_MODEL_VALUE = '__custom__';
   let cachedProviders = [];
 
   async function getLicenseAi() {
@@ -22,17 +23,62 @@
     section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  function setCustomModelVisible(show) {
+    const custom = $('ai-llm-model-custom');
+    if (!custom) return;
+    custom.classList.toggle('hidden', !show);
+    custom.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+
   function populateModelSelect(providerId, models, selected) {
     const sel = $('ai-llm-model-select');
+    const custom = $('ai-llm-model-custom');
     if (!sel) return;
+    const list = Array.isArray(models) && models.length ? models : [];
+    const p = cachedProviders.find((x) => x.id === providerId);
+    if (!list.length && p && p.defaultModel) list.push(p.defaultModel);
+
     sel.innerHTML = '';
-    for (const m of models || []) {
+    let matched = false;
+    for (const m of list) {
       const opt = document.createElement('option');
       opt.value = m;
       opt.textContent = m;
-      if (m === selected) opt.selected = true;
+      if (m === selected) {
+        opt.selected = true;
+        matched = true;
+      }
       sel.appendChild(opt);
     }
+    const customOpt = document.createElement('option');
+    customOpt.value = CUSTOM_MODEL_VALUE;
+    customOpt.textContent = 'Custom model…';
+    sel.appendChild(customOpt);
+
+    if (selected && !matched && list.indexOf(selected) < 0) {
+      sel.value = CUSTOM_MODEL_VALUE;
+      if (custom) custom.value = selected;
+      setCustomModelVisible(true);
+    } else {
+      if (!matched && list.length) {
+        sel.value = list[0];
+      }
+      if (custom) custom.value = '';
+      setCustomModelVisible(sel.value === CUSTOM_MODEL_VALUE);
+    }
+  }
+
+  function readEffectiveModel() {
+    const sel = $('ai-llm-model-select');
+    if (!sel) return '';
+    if (sel.value === CUSTOM_MODEL_VALUE) {
+      return ($('ai-llm-model-custom')?.value || '').trim();
+    }
+    return sel.value;
+  }
+
+  function onModelSelectChanged() {
+    setCustomModelVisible($('ai-llm-model-select')?.value === CUSTOM_MODEL_VALUE);
   }
 
   function populateProviderSelect(providers, selected) {
@@ -52,6 +98,7 @@
     const id = $('ai-llm-provider-select')?.value;
     const p = cachedProviders.find((x) => x.id === id);
     if (p) populateModelSelect(p.id, p.models, p.defaultModel);
+    onModelSelectChanged();
     const keyInput = $('ai-llm-api-key');
     if (keyInput && p) keyInput.placeholder = p.keyPlaceholder || 'API key…';
   }
@@ -128,9 +175,14 @@
   async function saveAiLlmSettings() {
     const msg = $('ai-llm-save-message');
     if (!window.electronAPI || !window.electronAPI.aiLlmSaveSettings) return;
+    const model = readEffectiveModel();
+    if ($('ai-llm-model-select')?.value === CUSTOM_MODEL_VALUE && !model) {
+      if (msg) msg.textContent = 'Enter a custom model ID or pick a preset model.';
+      return;
+    }
     const payload = {
       provider: $('ai-llm-provider-select')?.value,
-      model: $('ai-llm-model-select')?.value,
+      model: model || undefined,
     };
     const key = $('ai-llm-api-key')?.value?.trim();
     if (key) payload.apiKey = key;
@@ -171,6 +223,7 @@
 
   function bind() {
     $('ai-llm-provider-select')?.addEventListener('change', onProviderChanged);
+    $('ai-llm-model-select')?.addEventListener('change', onModelSelectChanged);
     $('ai-llm-save-btn')?.addEventListener('click', saveAiLlmSettings);
     $('ai-llm-test-btn')?.addEventListener('click', testAiLlmConnection);
     $('ai-llm-howto-btn')?.addEventListener('click', () => openGuide($('ai-llm-provider-select')?.value));

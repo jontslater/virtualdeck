@@ -1465,7 +1465,9 @@
         </div>
 
         <div class="preferences-section" id="shared-ai-llm-preferences-section">
-          <h3>AI provider (LLM)</h3>
+          <h3 class="preferences-heading-with-help">AI provider (LLM)
+            <button type="button" id="ai-llm-need-help-link" class="vd-need-help-link">Need help?</button>
+          </h3>
           <p class="raven-api-intro">
             Shared bring-your-own-key settings for <strong>Raven</strong> and <strong>AI setup tools</strong> (for example reading subathon rules from an image).
             A ChatGPT, Claude, or Grok <em>subscription</em> is not the same as an API key — use the how-to guide for your provider.
@@ -1481,6 +1483,7 @@
           <div class="preference-item">
             <label for="ai-llm-model-select">Model</label>
             <select id="ai-llm-model-select" class="preference-input"></select>
+            <input type="text" id="ai-llm-model-custom" class="preference-input ai-llm-model-custom hidden" autocomplete="off" spellcheck="false" placeholder="Custom model ID…" aria-label="Custom model ID" />
           </div>
           <div class="preference-item">
             <label for="ai-llm-api-key">API key</label>
@@ -1985,7 +1988,9 @@
     <div id="subathon-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
     <div class="alert-widget-content subathon-widget-content">
       <div class="widget-header">
-        <h3 id="subathon-panel-title">⏱️ Subathon Timer</h3>
+        <h3 id="subathon-panel-title" class="preferences-heading-with-help">⏱️ Subathon Timer
+          <button type="button" id="subathon-need-help-link" class="vd-need-help-link">Need help?</button>
+        </h3>
         <button id="subathon-panel-close" class="close-btn" type="button" title="Close">✕</button>
       </div>
       <div class="widget-content subathon-widget-body">
@@ -2179,19 +2184,19 @@
 
   <div id="ai-feature-confirm-modal" class="alert-widget hidden" role="dialog" aria-labelledby="ai-feature-confirm-title" aria-modal="true">
     <div id="ai-feature-confirm-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
-    <div class="alert-widget-content" style="max-width: 640px; max-height: 90vh; overflow: auto">
-      <div class="widget-header">
+    <div class="alert-widget-content ai-feature-confirm-dialog">
+      <div class="widget-header ai-feature-confirm-header">
         <h3 id="ai-feature-confirm-title">Confirm settings</h3>
         <button id="ai-feature-confirm-close" class="close-btn" type="button" title="Close">✕</button>
       </div>
-      <div class="widget-content">
+      <div class="ai-feature-confirm-body">
         <p id="ai-feature-confirm-notes" class="subathon-ai-status"></p>
         <div id="ai-feature-confirm-fields" class="ai-feature-confirm-fields"></div>
-        <div class="preference-item license-actions" style="margin-top: 16px">
-          <button type="button" id="ai-feature-confirm-apply" class="preference-button primary">Apply to form</button>
-          <button type="button" id="ai-feature-confirm-cancel" class="preference-button">Cancel</button>
-        </div>
       </div>
+      <footer class="ai-feature-confirm-footer">
+        <button type="button" id="ai-feature-confirm-cancel" class="preference-button">Cancel</button>
+        <button type="button" id="ai-feature-confirm-apply" class="preference-button primary">Apply to form</button>
+      </footer>
     </div>
   </div>
 
@@ -3420,6 +3425,7 @@
   <script src="alert-text-render.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
+  <script src="vd-need-help.js"></script>
   <script src="ai-provider-settings-ui.js"></script>
   <script src="ai-feature-confirm-ui.js"></script>
   <script src="raven-setup-ui.js"></script>

@@ -228,6 +228,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   licenseDeactivate: async () => ipcRenderer.invoke('license-deactivate'),
   licenseRevalidate: async () => ipcRenderer.invoke('license-revalidate'),
   licenseOpenPurchaseUrl: async () => ipcRenderer.invoke('license-open-purchase-url'),
+  openExternalUrl: async (url) => ipcRenderer.invoke('open-external-url', url),
   onLicenseStatusChanged: (callback) => ipcRenderer.on('license-status-changed', (_event, status) => callback(status)),
   onLicenseUpsell: (callback) => ipcRenderer.on('license-upsell', (_event, payload) => callback(payload)),
   ravenGetSetupStatus: async () => ipcRenderer.invoke('raven-get-setup-status'),

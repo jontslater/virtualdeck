@@ -24,6 +24,11 @@ assert.match(pre, /aiExtractSubathonRules/);
 assert.match(pre, /subathonApplyAiPreview/);
 assert.match(main, /ai-extract-subathon-rules/);
 assert.match(panelJs, /applyRewardPatch/);
+assert.match(html, /subathon-need-help-link/);
+assert.match(html, /ai-llm-need-help-link/);
+assert.match(html, /ai-feature-confirm-footer/);
+assert.match(html, /ai-llm-model-custom/);
+assert.match(pre, /openExternalUrl/);
 assert.match(html, /subathon-format\.js/);
 assert.match(main, /subathon-overlay\.css/);
 

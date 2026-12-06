@@ -7,6 +7,8 @@ const html = fs.readFileSync(path.join(__dirname, 'public/index.html'), 'utf8');
 assert.ok(html.includes('id="raven-api-preferences-section"'), 'Raven API preferences section');
 assert.ok(html.includes('id="ai-llm-api-key"'), 'shared LLM key field');
 assert.ok(html.includes('ai-provider-settings-ui.js'), 'AI provider settings script');
+assert.ok(html.includes('vd-need-help.js'), 'need help helper script');
+assert.ok(html.includes('ai-llm-need-help-link'), 'AI need help link');
 assert.ok(html.includes('toggle-ai-dashboard'), 'AI dashboard view toggle');
 assert.ok(!html.includes('Numpad Currently Not supported'), 'numpad banner removed');
 assert.ok(html.includes('alert-settings-primary'), 'alert editor left column wrapper');
