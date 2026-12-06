@@ -1992,61 +1992,125 @@
               </div>
             </details>
             <details class="subathon-section" open>
-              <summary><strong>Start duration &amp; rewards (seconds)</strong></summary>
+              <summary><strong>Start duration &amp; time rewards (seconds)</strong></summary>
               <label for="subathon-start-hours">Default start length (hours)</label>
               <input type="number" id="subathon-start-hours" min="0" step="0.25" value="4" />
-              <p style="font-size: 11px; color: var(--text-tertiary); margin: 8px 0">New sub (per tier)</p>
-              <div class="subathon-tier-grid">
-                <input type="number" id="subathon-sub-t1" min="0" placeholder="T1" aria-label="Tier 1 sub seconds" />
-                <input type="number" id="subathon-sub-t2" min="0" placeholder="T2" aria-label="Tier 2 sub seconds" />
-                <input type="number" id="subathon-sub-t3" min="0" placeholder="T3" aria-label="Tier 3 sub seconds" />
+              <p class="subathon-tier-hint">New sub — T1 / T2 / T3 / Prime</p>
+              <div class="subathon-tier-grid subathon-tier-grid--4">
+                <label>T1<input type="number" id="subathon-sub-t1" min="0" value="120" aria-label="Tier 1 new sub seconds" /></label>
+                <label>T2<input type="number" id="subathon-sub-t2" min="0" value="240" /></label>
+                <label>T3<input type="number" id="subathon-sub-t3" min="0" value="600" /></label>
+                <label>Prime<input type="number" id="subathon-sub-prime" min="0" value="60" /></label>
               </div>
-              <p style="font-size: 11px; color: var(--text-tertiary); margin: 8px 0">Resub (per tier)</p>
-              <div class="subathon-tier-grid">
-                <input type="number" id="subathon-resub-t1" min="0" placeholder="T1" />
-                <input type="number" id="subathon-resub-t2" min="0" placeholder="T2" />
-                <input type="number" id="subathon-resub-t3" min="0" placeholder="T3" />
+              <p class="subathon-tier-hint">Resub — T1 / T2 / T3 / Prime</p>
+              <div class="subathon-tier-grid subathon-tier-grid--4">
+                <label>T1<input type="number" id="subathon-resub-t1" min="0" value="120" /></label>
+                <label>T2<input type="number" id="subathon-resub-t2" min="0" value="240" /></label>
+                <label>T3<input type="number" id="subathon-resub-t3" min="0" value="600" /></label>
+                <label>Prime<input type="number" id="subathon-resub-prime" min="0" value="60" /></label>
               </div>
-              <label for="subathon-gift-seconds">Gift sub (each)</label>
-              <input type="number" id="subathon-gift-seconds" min="0" value="60" />
+              <p class="subathon-tier-hint">Gift sub (per gifted sub) — T1 / T2 / T3 / Prime</p>
+              <div class="subathon-tier-grid subathon-tier-grid--4">
+                <label>T1<input type="number" id="subathon-gift-t1" min="0" value="60" /></label>
+                <label>T2<input type="number" id="subathon-gift-t2" min="0" value="120" /></label>
+                <label>T3<input type="number" id="subathon-gift-t3" min="0" value="300" /></label>
+                <label>Prime<input type="number" id="subathon-gift-prime" min="0" value="45" /></label>
+              </div>
               <div class="subathon-row">
-                <label for="subathon-bits-per">Bits per</label>
-                <input type="number" id="subathon-bits-per" min="1" value="100" style="width: 80px" />
-                <label for="subathon-bits-seconds">= seconds</label>
-                <input type="number" id="subathon-bits-seconds" min="0" value="30" style="width: 80px" />
+                <label><input type="checkbox" id="subathon-ev-bits" checked /> Bits</label>
+                <label for="subathon-bits-seconds">sec per</label>
+                <input type="number" id="subathon-bits-seconds" min="0" value="30" style="width: 64px" />
+                <label for="subathon-bits-per">bits</label>
+                <input type="number" id="subathon-bits-per" min="1" value="100" style="width: 64px" />
               </div>
-              <label for="subathon-follow-seconds">Follow (poll-based)</label>
-              <input type="number" id="subathon-follow-seconds" min="0" value="0" />
-              <label for="subathon-raid-seconds">Raid</label>
-              <input type="number" id="subathon-raid-seconds" min="0" value="0" />
-              <div class="subathon-row" style="margin-top: 8px">
-                <label><input type="checkbox" id="subathon-ev-sub" checked /> Sub</label>
+              <label for="subathon-bits-min">Minimum bits to count (0 = none)</label>
+              <input type="number" id="subathon-bits-min" min="0" value="0" />
+              <div class="subathon-row">
+                <label><input type="checkbox" id="subathon-ev-follow" /> Follow</label>
+                <input type="number" id="subathon-follow-seconds" min="0" value="30" style="width: 72px" title="Follow seconds" />
+                <span class="subathon-inline-muted">sec</span>
+              </div>
+              <div class="subathon-row">
+                <label><input type="checkbox" id="subathon-ev-raid" /> Raid</label>
+                <input type="number" id="subathon-raid-seconds" min="0" value="120" style="width: 72px" />
+                <span class="subathon-inline-muted">sec</span>
+              </div>
+              <div class="subathon-row" style="margin-top: 10px; flex-wrap: wrap; gap: 12px">
+                <label><input type="checkbox" id="subathon-ev-sub" checked /> New sub</label>
                 <label><input type="checkbox" id="subathon-ev-resub" checked /> Resub</label>
                 <label><input type="checkbox" id="subathon-ev-gift" checked /> Gift</label>
-                <label><input type="checkbox" id="subathon-ev-bits" checked /> Bits</label>
-                <label><input type="checkbox" id="subathon-ev-follow" /> Follow</label>
-                <label><input type="checkbox" id="subathon-ev-raid" /> Raid</label>
               </div>
             </details>
-            <details class="subathon-section">
-              <summary><strong>Overlay appearance</strong></summary>
-              <label for="subathon-label-text">Label</label>
+            <details class="subathon-section" open>
+              <summary><strong>Overlay look &amp; feel</strong></summary>
+              <label for="subathon-skin-preset">Skin preset</label>
+              <select id="subathon-skin-preset">
+                <option value="default">VirtualDeck default</option>
+                <option value="christmas-neon">Christmas neon</option>
+                <option value="custom">Custom (manual colors)</option>
+              </select>
+              <label for="subathon-layout-style">Layout</label>
+              <select id="subathon-layout-style">
+                <option value="boxed">Boxed</option>
+                <option value="minimal">Minimal</option>
+                <option value="neon">Neon glow</option>
+                <option value="progress-ring">Progress ring</option>
+              </select>
+              <label for="subathon-time-format">Time format</label>
+              <select id="subathon-time-format">
+                <option value="auto">Auto (hide hours when 0)</option>
+                <option value="hms">Always HH:MM:SS</option>
+              </select>
+              <label for="subathon-label-text">Title / label (optional)</label>
               <input type="text" id="subathon-label-text" value="SUBATHON" />
               <label><input type="checkbox" id="subathon-show-label" checked /> Show label</label>
-              <label><input type="checkbox" id="subathon-match-theme" /> Match VirtualDeck theme</label>
+              <label for="subathon-font-family">Font family</label>
+              <input type="text" id="subathon-font-family" value="Segoe UI, system-ui, sans-serif" />
+              <div class="subathon-row">
+                <label for="subathon-font-size">Font size (px)</label>
+                <input type="number" id="subathon-font-size" min="24" max="160" value="72" style="width: 80px" />
+                <label for="subathon-font-scale">Scale</label>
+                <input type="number" id="subathon-font-scale" min="0.5" max="2.5" step="0.1" value="1" style="width: 70px" />
+              </div>
               <div class="subathon-row">
                 <label for="subathon-text-color">Text</label>
                 <input type="color" id="subathon-text-color" value="#ffffff" />
                 <label for="subathon-accent-color">Accent</label>
                 <input type="color" id="subathon-accent-color" value="#9146ff" />
+                <label for="subathon-border-color">Border</label>
+                <input type="color" id="subathon-border-color" value="#9146ff" />
               </div>
+              <label><input type="checkbox" id="subathon-bg-transparent" /> Transparent background</label>
+              <div class="subathon-row">
+                <label for="subathon-bg-color">Background</label>
+                <input type="color" id="subathon-bg-color" value="#0c1018" />
+                <label for="subathon-bg-opacity">Opacity %</label>
+                <input type="number" id="subathon-bg-opacity" min="0" max="100" value="82" style="width: 64px" />
+              </div>
+              <div class="subathon-row">
+                <label for="subathon-bump-color">+Time popup color</label>
+                <input type="color" id="subathon-bump-color" value="#9146ff" />
+                <label for="subathon-bump-anim-style">Animation</label>
+                <select id="subathon-bump-anim-style">
+                  <option value="float">Float up</option>
+                  <option value="pop">Pop</option>
+                  <option value="slide">Slide</option>
+                </select>
+              </div>
+              <label><input type="checkbox" id="subathon-bump-enabled" checked /> Show +time popup</label>
+              <label><input type="checkbox" id="subathon-sound-enabled" /> Play sound when time is added</label>
+              <div class="subathon-row hydration-sound-path-row">
+                <input type="text" id="subathon-sound-path" placeholder="sounds/add-time.mp3" style="flex:1" />
+                <button type="button" id="subathon-browse-sound" class="action-btn secondary">Browse…</button>
+              </div>
+              <label for="subathon-sound-volume">Sound volume</label>
+              <input type="range" id="subathon-sound-volume" min="0" max="100" value="70" />
+              <label><input type="checkbox" id="subathon-match-theme" /> Match VirtualDeck theme</label>
               <div class="subathon-row">
                 <label for="subathon-pos-x">X%</label>
                 <input type="number" id="subathon-pos-x" min="0" max="100" value="50" style="width: 70px" />
                 <label for="subathon-pos-y">Y%</label>
                 <input type="number" id="subathon-pos-y" min="0" max="100" value="12" style="width: 70px" />
-                <label for="subathon-font-scale">Scale</label>
-                <input type="number" id="subathon-font-scale" min="0.5" max="2.5" step="0.1" value="1" style="width: 70px" />
               </div>
             </details>
             <details class="subathon-section">
@@ -2065,7 +2129,7 @@
           <aside>
             <h4 style="margin: 0 0 8px; font-size: 13px">Live preview</h4>
             <div class="subathon-preview-viewport">
-              <div id="subathon-preview-stage">
+              <div id="subathon-preview-stage" class="subathon-preview-stage">
                 <iframe id="subathon-preview-frame" title="Subathon overlay preview" width="1920" height="1080"></iframe>
               </div>
             </div>
@@ -3296,6 +3360,7 @@
   <script src="macros-ui.js"></script>
   <script src="raid-favorites-ui.js"></script>
   <script src="hydration-panel.js"></script>
+  <script src="subathon-format.js"></script>
   <script src="subathon-panel.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>

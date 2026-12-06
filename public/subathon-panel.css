@@ -55,6 +55,25 @@
   gap: 8px;
   margin-bottom: 10px;
 }
+.subathon-tier-grid--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.subathon-tier-grid label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.subathon-tier-hint {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin: 10px 0 6px;
+}
+.subathon-inline-muted {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
 
 .subathon-controls {
   display: flex;
@@ -64,18 +83,36 @@
 }
 
 .subathon-preview-viewport {
-  background: #0a0a12;
-  border-radius: 8px;
-  border: 1px solid var(--border-color, #333);
-  aspect-ratio: 16/9;
-  overflow: hidden;
   position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background-color: #1b1b1b;
+  background-image:
+    linear-gradient(45deg, #262626 25%, transparent 25%),
+    linear-gradient(-45deg, #262626 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #262626 75%),
+    linear-gradient(-45deg, transparent 75%, #262626 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
 }
 
-#subathon-preview-stage {
+.subathon-preview-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 1920px;
   height: 1080px;
-  transform-origin: top left;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+
+#subathon-preview-frame {
+  width: 1920px;
+  height: 1080px;
+  border: 0;
 }
 
 #subathon-live-remaining {

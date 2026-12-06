@@ -13,6 +13,13 @@ assert.match(html, /id="subathon-panel-modal"/);
 assert.match(html, /menu-tools-subathon/);
 assert.match(html, /data-type="subathon-control"/);
 assert.match(html, /id="subathon-control-section"/);
+assert.match(html, /subathon-sub-prime/);
+assert.match(html, /subathon-gift-t1/);
+assert.match(html, /subathon-layout-style/);
+assert.match(html, /subathon-skin-preset/);
+assert.match(html, /subathon-bits-min/);
+assert.match(html, /subathon-format\.js/);
+assert.match(main, /subathon-overlay\.css/);
 
 assert.match(pre, /get-subathon-config/);
 assert.match(pre, /subathon-control/);
@@ -25,6 +32,8 @@ assert.match(main, /runSubathonControl/);
 
 assert.match(panelJs, /subathonControl/);
 assert.match(panelJs, /getSubathonUrl/);
+assert.match(panelJs, /pushPreviewToFrame/);
+assert.match(panelJs, /scheduleLiveOverlaySave/);
 
 const allow = fs.readFileSync(path.join(root, 'lib/jarvis-macro-allowlist.js'), 'utf8');
 assert.match(allow, /subathon_control/);

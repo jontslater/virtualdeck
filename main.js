@@ -1185,6 +1185,20 @@ function startOverlayServer() {
         });
         res.end(data);
       });
+    } else if (url.pathname === '/subathon-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
     } else if (req.url.startsWith('/overlay/') || req.url.startsWith('/overlay?')) {
       // Handle custom overlays - /overlay/name or /overlay?name=name
       let overlayName = 'default';

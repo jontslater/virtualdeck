@@ -4,97 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Subathon Timer</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 1920px;
-      height: 1080px;
-      overflow: hidden;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: transparent;
-    }
-    html.subathon-embed-preview,
-    html.subathon-embed-preview body {
-      width: 100%;
-      height: 100%;
-    }
-    #subathon-root {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      pointer-events: none;
-    }
-    #subathon-plate {
-      padding: 16px 28px 20px;
-      border-radius: 14px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-      min-width: 280px;
-    }
-  #subathon-label {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-      opacity: 0.92;
-    }
-    #subathon-time {
-      font-size: 72px;
-      font-weight: 800;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 8px rgba(0,0,0,0.85), 0 4px 16px rgba(0,0,0,0.6);
-    }
-    #subathon-state {
-      margin-top: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      opacity: 0.75;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-    }
-    #subathon-bump {
-      position: absolute;
-      left: 50%;
-      top: -12px;
-      transform: translateX(-50%);
-      font-size: 42px;
-      font-weight: 900;
-      opacity: 0;
-      pointer-events: none;
-      text-shadow: 0 0 12px rgba(0,0,0,0.9);
-      transition: opacity 0.15s ease;
-    }
-    #subathon-bump.show {
-      animation: subathon-bump 1.6s ease-out forwards;
-    }
-    @keyframes subathon-bump {
-      0% { opacity: 0; transform: translateX(-50%) translateY(12px) scale(0.85); }
-      12% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.08); }
-      70% { opacity: 1; transform: translateX(-50%) translateY(-28px) scale(1); }
-      100% { opacity: 0; transform: translateX(-50%) translateY(-48px) scale(0.95); }
-    }
-    .paused-pulse {
-      animation: paused-pulse 2.4s ease-in-out infinite;
-    }
-    @keyframes paused-pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #subathon-bump.show { animation: none; opacity: 1; }
-      .paused-pulse { animation: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="/subathon-overlay.css" />
 </head>
 <body>
   <div id="subathon-root">
-    <div id="subathon-bump" aria-hidden="true"></div>
-    <div id="subathon-plate">
-      <div id="subathon-label">SUBATHON</div>
-      <div id="subathon-time">4:00:00</div>
-      <div id="subathon-state"></div>
+    <svg id="subathon-progress-ring" class="subathon-ring hidden" viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="subathon-ring-track" cx="100" cy="100" r="88" />
+      <circle class="subathon-ring-progress" cx="100" cy="100" r="88" />
+    </svg>
+    <div id="subathon-plate" class="subathon-plate layout-boxed">
+      <div id="subathon-bump" class="subathon-bump" aria-hidden="true"></div>
+      <div id="subathon-label" class="subathon-label">SUBATHON</div>
+      <div id="subathon-time" class="subathon-time">04:00:00</div>
+      <div id="subathon-state" class="subathon-state"></div>
     </div>
   </div>
   <script src="/subathon-overlay.js"></script>
