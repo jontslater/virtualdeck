@@ -125,6 +125,10 @@ async function main() {
       '#subathon-panel-modal{display:none!important}',
     ),
   );
+  const confirmBody = page.locator('.ai-feature-confirm-body');
+  await confirmBody.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
   await page.screenshot({ path: path.join(outDir, 'subathon-ai-confirm-preview.png') });
 
   await page.setContent(shell(appliedBits, '#ai-feature-confirm-modal{display:none!important}'));
