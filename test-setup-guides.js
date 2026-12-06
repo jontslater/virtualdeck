@@ -24,6 +24,10 @@ assert.ok(html.includes('setup-guides-ui.js'), 'setup guides script included');
 const uiJs = fs.readFileSync(path.join(__dirname, 'public', 'setup-guides-ui.js'), 'utf8');
 assert.ok(uiJs.includes('VDSetupGuides'), 'exports VDSetupGuides API');
 
+const styles = fs.readFileSync(path.join(__dirname, 'public', 'styles.css'), 'utf8');
+assert.ok(styles.includes('.setup-guides-list-scroll'), 'list modal scroll region');
+assert.ok(styles.includes('setup-guides-list-content.placeholders-guide-content'), 'list modal flex layout');
+
 assert.strictEqual(isDiscordWebhookUrl('https://discord.com/api/webhooks/1/abc'), true);
 assert.strictEqual(isDiscordWebhookUrl('not-a-url'), false);
 

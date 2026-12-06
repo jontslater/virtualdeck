@@ -32,8 +32,10 @@ function shell(body) {
 body { margin: 0; background: #12121c; font-family: Segoe UI, sans-serif; }
 ${css}
 .setup-guide-modal-shell { display: flex !important; }
-#preferences-modal { display: flex !important; align-items: center; justify-content: center; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 5000; }
-#preferences-modal.hidden { display: flex !important; }
+.capture-discord-scene { position: relative; min-height: 720px; width: 100%; }
+#capture-preferences-backdrop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: 48px; background: rgba(0,0,0,.55); z-index: 5000; }
+#setup-guide-modal.capture-guide-layer { z-index: 5100; justify-content: flex-end; padding-right: 48px; }
+#preferences-modal { position: static; background: transparent; }
 </style></head>
 <body>${body}</body></html>`;
 }
@@ -93,19 +95,21 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
 const guideOpenPage = shell(`
-<div id="setup-guide-modal" class="setup-guide-modal-shell">
-  <div class="modal-content placeholders-guide-content setup-guide-modal-content">
-    <div class="modal-header">
-      <h2 id="setup-guide-title">${discordGuide.title}</h2>
-      <button class="modal-close">✕</button>
-    </div>
-    <div class="placeholders-guide-body setup-guide-body">${renderGuideBody(discordGuide)}</div>
-    <div class="setup-guide-footer">
-      <button type="button" class="preference-button">Test webhook</button>
+<div class="capture-discord-scene">
+  <div id="capture-preferences-backdrop">${preferencesSnippet}</div>
+  <div id="setup-guide-modal" class="setup-guide-modal-shell capture-guide-layer">
+    <div class="modal-content placeholders-guide-content setup-guide-modal-content" style="width:640px;max-width:52vw;">
+      <div class="modal-header">
+        <h2 id="setup-guide-title">${discordGuide.title}</h2>
+        <button class="modal-close">✕</button>
+      </div>
+      <div class="placeholders-guide-body setup-guide-body">${renderGuideBody(discordGuide)}</div>
+      <div class="setup-guide-footer">
+        <button type="button" class="preference-button">Test webhook</button>
+      </div>
     </div>
   </div>
 </div>
-${preferencesSnippet}
 `);
 
 await page.setContent(guideOpenPage, { waitUntil: 'load' });
@@ -120,14 +124,19 @@ const listPage = shell(`
 <div id="setup-guides-list-modal" class="setup-guide-modal-shell">
   <div class="modal-content placeholders-guide-content setup-guides-list-content">
     <div class="modal-header"><h2>Setup Guides</h2><button class="modal-close">✕</button></div>
-    <div class="placeholders-guide-body">
+    <div class="placeholders-guide-body setup-guides-list-scroll">
       <p class="setup-guides-list-intro">Short step-by-step help for Twitch, Discord, OBS overlays, macros, and Raven AI.</p>
-      ${listHtml}
+      <div id="setup-guides-list">${listHtml}</div>
     </div>
   </div>
 </div>`);
 
 await page.setContent(listPage, { waitUntil: 'load' });
+await page.setViewportSize({ width: 1100, height: 640 });
+const listScroll = page.locator('.setup-guides-list-scroll');
+await listScroll.evaluate((el) => {
+  el.scrollTop = el.scrollHeight - el.clientHeight;
+});
 await page.locator('#setup-guides-list-modal .setup-guides-list-content').screenshot({
   path: path.join(outDir, 'setup-guides-list.png'),
 });

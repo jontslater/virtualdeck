@@ -2023,6 +2023,49 @@ body.vd-dragging .sound-card.draggable:hover {
   overflow-y: auto;
 }
 
+/* Setup guides list: fixed header, scrollable guide list */
+.setup-guides-list-content.placeholders-guide-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(90vh, 720px);
+}
+
+.setup-guides-list-content > .modal-header {
+  flex-shrink: 0;
+}
+
+.setup-guides-list-content .setup-guides-list-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.setup-guide-modal-content.placeholders-guide-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(90vh, 720px);
+}
+
+.setup-guide-modal-content > .modal-header {
+  flex-shrink: 0;
+}
+
+.setup-guide-modal-content .setup-guide-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.setup-guide-modal-content .setup-guide-footer {
+  flex-shrink: 0;
+}
+
 .placeholders-guide-body {
   padding: 20px;
   max-height: 75vh;
