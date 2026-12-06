@@ -257,4 +257,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSubathonUrl: async () => ipcRenderer.invoke('get-subathon-url'),
   testSubathon: async () => ipcRenderer.invoke('test-subathon'),
   onSubathonStateChanged: (callback) => ipcRenderer.on('subathon-state-changed', (_event, data) => callback(data)),
+  seWidgetGetPanelState: async () => ipcRenderer.invoke('se-widget-get-panel-state'),
+  seWidgetImportZip: async () => ipcRenderer.invoke('se-widget-import-zip'),
+  seWidgetSetActive: async (widgetId) => ipcRenderer.invoke('se-widget-set-active', widgetId),
+  seWidgetSaveFields: async (payload) => ipcRenderer.invoke('se-widget-save-fields', payload),
+  seWidgetSaveGoals: async (payload) => ipcRenderer.invoke('se-widget-save-goals', payload),
+  seWidgetSetProgress: async (payload) => ipcRenderer.invoke('se-widget-set-progress', payload),
+  seWidgetResetSession: async () => ipcRenderer.invoke('se-widget-reset-session'),
+  seWidgetSimulate: async (kind) => ipcRenderer.invoke('se-widget-simulate', kind),
+  seWidgetReloadOverlay: async () => ipcRenderer.invoke('se-widget-reload-overlay'),
+  getSeWidgetUrl: async () => ipcRenderer.invoke('get-se-widget-url'),
+  seWidgetOpenHelp: async () => ipcRenderer.invoke('se-widget-open-help'),
+  onSeWidgetStateChanged: (callback) =>
+    ipcRenderer.on('se-widget-state-changed', (_event, data) => callback(data)),
 });

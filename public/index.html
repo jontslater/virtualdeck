@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="AddEditButtonForm.css" />
   <link rel="stylesheet" href="hydration-panel.css" />
   <link rel="stylesheet" href="subathon-panel.css" />
+  <link rel="stylesheet" href="se-widget-panel.css" />
   <!-- Google Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <!-- Google Fonts: Roboto (UI) + Roboto Mono (monospace) + Custom Alert Fonts -->
@@ -65,6 +66,7 @@
           <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
           <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
           <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
+          <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem">Custom Goal Widget…</button>
           <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
           <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
           <div class="menu-divider"></div>
@@ -1970,7 +1972,7 @@
     </div>
   </div>
 
-  <!-- Subathon Timer Panel -->
+<!-- Subathon Timer Panel -->
   <div id="subathon-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="subathon-panel-title" aria-modal="true">
     <div id="subathon-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
     <div class="alert-widget-content subathon-widget-content">
@@ -2146,6 +2148,98 @@
               <div id="subathon-preview-stage" class="subathon-preview-stage">
                 <iframe id="subathon-preview-frame" title="Subathon overlay preview" width="1920" height="1080"></iframe>
               </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- StreamElements-style custom goal widget panel -->
+  <div id="se-widget-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="se-widget-panel-title" aria-modal="true">
+    <div id="se-widget-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content hydration-widget-content">
+      <div class="widget-header se-widget-header-row">
+        <div class="se-widget-header-titles">
+          <h3 id="se-widget-panel-title">🎯 Custom Goal Widget</h3>
+          <button type="button" id="se-widget-help-link" class="se-widget-help-link">Need help?</button>
+        </div>
+        <button id="se-widget-panel-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content">
+        <div class="se-widget-layout">
+          <div class="se-widget-scroll">
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Widget pack</h4></summary>
+              <p id="se-widget-import-gate" class="se-import-gate">Loading…</p>
+              <div class="hydration-row">
+                <select id="se-widget-select" style="flex:1"></select>
+                <button type="button" id="se-widget-import-btn" class="action-btn secondary">Import .zip…</button>
+              </div>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Widget settings (fields.json)</h4></summary>
+              <div id="se-widget-fields-root" class="se-widget-fields"></div>
+              <button type="button" id="se-widget-save-fields-btn" class="action-btn primary" style="margin-top:8px">Apply widget settings</button>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Goal targets &amp; progress</h4></summary>
+              <p style="font-size:11px;color:var(--text-tertiary);margin:0 0 8px">Leave progress blank to auto-track from Twitch events this session. Enter a number to override manually.</p>
+              <div class="hydration-row">
+                <label for="se-goal-follower-target">Follower target</label>
+                <input type="number" id="se-goal-follower-target" min="1" value="100" style="width:80px" />
+                <label for="se-goal-follower-progress">Progress</label>
+                <input type="number" id="se-goal-follower-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <div class="hydration-row">
+                <label for="se-goal-subscriber-target">Sub target</label>
+                <input type="number" id="se-goal-subscriber-target" min="1" value="50" style="width:80px" />
+                <label for="se-goal-subscriber-progress">Progress</label>
+                <input type="number" id="se-goal-subscriber-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <div class="hydration-row">
+                <label for="se-goal-cheer-target">Bits target</label>
+                <input type="number" id="se-goal-cheer-target" min="1" value="1000" style="width:80px" />
+                <label for="se-goal-cheer-progress">Progress</label>
+                <input type="number" id="se-goal-cheer-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <div class="hydration-row">
+                <label for="se-goal-tip-target">Tip target ($)</label>
+                <input type="number" id="se-goal-tip-target" min="1" value="100" style="width:80px" />
+                <label for="se-goal-tip-progress">Progress</label>
+                <input type="number" id="se-goal-tip-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <button type="button" id="se-widget-save-goals-btn" class="action-btn primary" style="margin-top:8px">Save goals</button>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Test events</h4></summary>
+              <div class="se-widget-actions">
+                <button type="button" class="action-btn secondary" data-se-sim="follower">Simulate follow</button>
+                <button type="button" class="action-btn secondary" data-se-sim="subscriber">Simulate sub</button>
+                <button type="button" class="action-btn secondary" data-se-sim="cheer">Simulate cheer</button>
+                <button type="button" class="action-btn secondary" data-se-sim="tip">Simulate tip</button>
+                <button type="button" id="se-widget-reset-session-btn" class="action-btn danger">Reset session counts</button>
+              </div>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">OBS browser source</h4></summary>
+              <code id="se-widget-overlay-url">http://localhost:8080/se-widget</code>
+            </details>
+          </div>
+          <aside>
+            <h4 style="margin:0 0 8px;font-size:13px">Live preview</h4>
+            <div class="se-widget-preview-viewport">
+              <div id="se-widget-preview-stage" class="se-widget-preview-stage">
+                <iframe id="se-widget-preview-frame" class="se-widget-preview-frame" title="SE widget preview" width="1920" height="1080"></iframe>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+                </div>
             </div>
           </aside>
         </div>
@@ -3380,6 +3474,7 @@
   <script src="hydration-panel.js"></script>
   <script src="subathon-format.js"></script>
   <script src="subathon-panel.js"></script>
+  <script src="se-widget-panel.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
 </body>
