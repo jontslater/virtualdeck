@@ -7101,6 +7101,17 @@ app.whenReady().then(() => {
     return securityManager.tokenPath;
   });
 
+  ipcMain.handle('test-discord-webhook', async (_event, payload) => {
+    try {
+      const { sendDiscordWebhookTest } = require('./lib/discord-webhook-test');
+      const webhookUrl = payload && payload.webhookUrl;
+      const username = payload && payload.username;
+      return await sendDiscordWebhookTest(webhookUrl, undefined, { username });
+    } catch (e) {
+      return { success: false, error: e && e.message ? e.message : 'Discord webhook test failed' };
+    }
+  });
+
   ipcMain.handle('raven-get-setup-status', async () => ravenHost.getSetupStatus());
 
   ipcMain.handle('raven-save-api-keys', async (_event, payload) => {

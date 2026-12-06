@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "id": "discord-webhook-url",
+      "category": "Discord",
+      "title": "Get a Discord webhook URL",
+      "summary": "Post clips and macro messages to a Discord channel using an incoming webhook.",
+      "steps": [
+        { "text": "Open the Discord desktop or web app and go to the server where you want VirtualDeck messages to appear." },
+        { "text": "Open Server Settings (gear next to the server name). You need the Manage Webhooks permission for this server (or a moderator role that includes it)." },
+        { "text": "Go to Integrations → Webhooks." },
+        { "text": "Click New Webhook." },
+        { "text": "Choose the text channel where posts should go. You can rename the webhook (for example “VirtualDeck”) if you like." },
+        { "text": "Click Copy Webhook URL." },
+        { "text": "In VirtualDeck, open Edit → Preferences → Discord Integration." },
+        { "text": "Paste the URL into Webhook URL (Recommended) and click Save Preferences." },
+        { "text": "Click Test webhook to send a short test message to that channel." }
+      ],
+      "notes": [
+        "Treat the webhook URL like a password. Anyone with the URL can post to that channel.",
+        "Webhook mode is enough for clip posts and macro messages. Bot token + channel ID is optional advanced setup."
+      ],
+      "testAction": "discord-webhook",
+      "images": [
+        {
+          "src": "data/guide-images/discord-preferences-field.png",
+          "alt": "VirtualDeck Preferences showing the Discord webhook URL field",
+          "caption": "Paste your webhook URL here, then save and test."
+        }
+      ]
+    },
+    {
+      "id": "discord-bot-advanced",
+      "category": "Discord",
+      "title": "Discord bot token (optional)",
+      "summary": "Use a bot only if you need to post to multiple channels without separate webhooks.",
+      "steps": [
+        { "text": "Create an application at the Discord Developer Portal and add a Bot user." },
+        { "text": "Copy the bot token and paste it into VirtualDeck Preferences → Bot Token (Advanced). Never share this token or commit it to GitHub." },
+        { "text": "Invite the bot to your server with permission to send messages in the channels you use." },
+        { "text": "Turn on Developer Mode in Discord (User Settings → Advanced), then right‑click a text channel and Copy Channel ID." },
+        { "text": "Paste that ID into Default Channel ID in VirtualDeck and save preferences." }
+      ],
+      "notes": [
+        "For most streamers, a single webhook URL is simpler and safer than running a bot."
+      ],
+      "anchorFieldIds": ["discord-bot-token", "discord-channel-id"]
+    },
+    {
+      "id": "twitch-connect",
+      "category": "Twitch",
+      "title": "Connect VirtualDeck to Twitch",
+      "summary": "Link your channel so chat, alerts, clips, raids, ads, and channel points work.",
+      "steps": [
+        { "text": "Open Edit → Preferences → Twitch Integration and click Open Twitch Setup." },
+        { "text": "Click Connect with Twitch and finish the login in your browser (device code flow)." },
+        { "text": "Enter your Twitch username in lowercase if prompted, then save." },
+        { "text": "If you previously pasted tokens manually, reconnect with Connect with Twitch so VirtualDeck has the scopes it needs." }
+      ],
+      "notes": [
+        "VirtualDeck requests permissions for chat, followers, subs, bits, clips, raids, commercials, and channel point redemptions. Reconnect after updates if a feature says a scope is missing.",
+        "If Connect with Twitch is unavailable in your build, use manual ACCESS_TOKEN and CLIENT_ID only as a fallback."
+      ],
+      "anchorButtonIds": ["preferences-twitch-setup"]
+    },
+    {
+      "id": "obs-main-overlay",
+      "category": "OBS & overlays",
+      "title": "Add the main VirtualDeck overlay in OBS",
+      "summary": "Show deck media, multi-media buttons, and alert graphics on stream.",
+      "steps": [
+        { "text": "Start VirtualDeck and open Tools → Overlay Controls." },
+        { "text": "Under Custom Overlay Management, copy the Overlay URL (starts with http://localhost:8080/overlay)." },
+        { "text": "In OBS, add a new Browser Source to your scene." },
+        { "text": "Paste the URL. Set Width 1920 and Height 1080." },
+        { "text": "Enable Refresh browser when scene becomes active. Use a transparent background if your overlay template supports it." },
+        { "text": "Use the test buttons in Overlay Controls to confirm text and media appear in OBS." },
+        { "text": "If you create extra overlays in VirtualDeck, pick the matching URL from the overlay dropdown before copying." }
+      ],
+      "notes": [
+        "VirtualDeck must stay running while you stream so localhost:8080 can serve the overlay.",
+        "Deck sounds and alert audio play through this browser source—not through your desktop speakers on stream."
+      ],
+      "anchorButtonIds": ["menu-tools-overlay"],
+      "anchorFieldIds": ["overlay-url-display"]
+    },
+    {
+      "id": "twitch-alerts-setup",
+      "category": "Twitch",
+      "title": "Set up Twitch alerts",
+      "summary": "Configure follower, sub, raid, and other alerts on your overlay.",
+      "steps": [
+        { "text": "Connect Twitch (see Connect VirtualDeck to Twitch)." },
+        { "text": "Add the main overlay browser source in OBS (see Add the main VirtualDeck overlay in OBS)." },
+        { "text": "Open Tools → Alert Widget." },
+        { "text": "Choose an alert type, write your message (use ? for placeholder help), and attach sound or media if you want." },
+        { "text": "Pick Target Overlay so alerts go to the browser source you added in OBS." },
+        { "text": "Save the alert and click Test Alert to preview it in the widget and on the overlay." },
+        { "text": "Go live or use Twitch’s test tools so real events can trigger alerts." }
+      ],
+      "notes": [
+        "Alert sounds play in OBS through the overlay browser source, not the VirtualDeck app window."
+      ],
+      "anchorButtonIds": ["menu-tools-alerts", "alert-placeholders-help"]
+    },
+    {
+      "id": "obs-soundboard-audio",
+      "category": "OBS & overlays",
+      "title": "Hear deck sounds on stream",
+      "summary": "Route soundboard and media buttons through OBS instead of only your desktop.",
+      "steps": [
+        { "text": "Add the main VirtualDeck overlay as an OBS Browser Source (1920×1080) and keep VirtualDeck running." },
+        { "text": "When editing audio or multi-media buttons, leave audio routed to the overlay (default for stream setups)." },
+        { "text": "In OBS, make sure the browser source is not muted and its volume is up." },
+        { "text": "Trigger a test sound from your deck and confirm OBS’s audio meter moves." }
+      ],
+      "notes": [
+        "Do not also capture VirtualDeck desktop audio in OBS unless you want double audio."
+      ]
+    },
+    {
+      "id": "raven-ai-audio-obs",
+      "category": "Raven AI",
+      "title": "Add Raven AI voice to OBS",
+      "summary": "Let viewers hear Raven TTS on stream via a small aiAudio browser source.",
+      "steps": [
+        { "text": "Configure Raven AI (license, API keys, and Tools → Raven AI → Start Raven AI)." },
+        { "text": "In Overlay Controls, find the aiAudio overlay URL or open Raven settings and copy http://localhost:8080/overlay?name=aiAudio." },
+        { "text": "In OBS, add a Browser Source with that URL (64×64 pixels is enough)." },
+        { "text": "Enable Control audio via OBS on that source." },
+        { "text": "Uncheck Shutdown source when not visible and keep the source in every scene where Raven should speak." },
+        { "text": "Use a Raven speak test or macro step Speak (TTS) and watch the OBS meter." }
+      ],
+      "notes": [
+        "Avoid capturing VirtualDeck desktop audio at the same time or Raven may be heard twice on stream."
+      ],
+      "anchorFieldIds": ["ai-audio-overlay-url"]
+    },
+    {
+      "id": "hydration-tracker-obs",
+      "category": "Hydration",
+      "title": "Hydration tracker overlay",
+      "summary": "Show a water tracker on stream and tie it to channel point redemptions.",
+      "steps": [
+        { "text": "Open Tools → Hydration Tracker." },
+        { "text": "Copy the Browser source URL shown in the panel (http://localhost:8080/hydration)." },
+        { "text": "In OBS, add a Browser Source at 1920×1080 with a transparent background. Paste the URL." },
+        { "text": "Position the tracker in the panel and match that position in OBS." },
+        { "text": "Connect Twitch, then click Load from Twitch to pick a channel point reward, or use the keyword fallback described in the panel." },
+        { "text": "Redeem the reward on your channel while live to test the counter." }
+      ],
+      "notes": [
+        "Loading Twitch rewards needs the channel:read:redemptions scope from Connect with Twitch."
+      ],
+      "anchorButtonIds": ["menu-tools-hydration"],
+      "anchorFieldIds": ["hydration-overlay-url"]
+    },
+    {
+      "id": "macros-getting-started",
+      "category": "Macros",
+      "title": "Create your first macro",
+      "summary": "Chain actions like scene changes, Discord posts, and clips behind one button or voice phrase.",
+      "steps": [
+        { "text": "Open Edit → Preferences → Macros → Manage Macros." },
+        { "text": "Click New Macro, give it a name, and optionally a voice phrase for Raven." },
+        { "text": "Add steps from the tool list—for example Change Scene, then Discord: Announce Go Live." },
+        { "text": "For Change Scene, run OBS, Meld Studio, or Streamlabs with VirtualDeck connected so the scene list can load." },
+        { "text": "Save the macro and assign a deck button or hotkey if you want a one-click trigger." },
+        { "text": "Run Test Macro from the editor to see which step fails before going live." }
+      ],
+      "notes": [
+        "Discord steps need a webhook URL. Clip steps need Twitch connected and a live broadcast."
+      ],
+      "anchorButtonIds": ["preferences-macros-manage"]
+    },
+    {
+      "id": "twitch-clips-discord",
+      "category": "Twitch",
+      "title": "Twitch clips and Discord",
+      "summary": "Create clips from the deck, chat !clip, or macros—and optionally post them to Discord.",
+      "steps": [
+        { "text": "Connect Twitch with the clips permission (included in Connect with Twitch)." },
+        { "text": "Add a Twitch Clip deck button or teach viewers to type !clip in chat." },
+        { "text": "Optional: add a Create Twitch Clip step in a macro, then a Discord: Post Clip step in the same macro." },
+        { "text": "In Preferences → Discord, paste a webhook URL and keep Post clips to Discord enabled." },
+        { "text": "Create a clip while live and confirm the link appears in Discord." }
+      ],
+      "notes": [
+        "Clips only work while you are live on Twitch."
+      ],
+      "anchorFieldIds": ["discord-post-clips"]
+    },
+    {
+      "id": "social-links",
+      "category": "Twitch",
+      "title": "Social links for chat and alerts",
+      "summary": "Power the {socials} placeholder, Post Socials buttons, and the !socials command.",
+      "steps": [
+        { "text": "Open Edit → Preferences → Social Links." },
+        { "text": "Click Add link and enter a label (for example Twitter) and the full https:// URL." },
+        { "text": "Reorder links with the up and down arrows if needed." },
+        { "text": "Save Preferences." },
+        { "text": "Test with a Post Socials deck button or type !socials in your Twitch chat while connected." }
+      ],
+      "anchorButtonIds": ["socials-add-row"]
+    },
+    {
+      "id": "channel-points-triggers",
+      "category": "Twitch",
+      "title": "Channel point triggers on buttons and alerts",
+      "summary": "Let viewers redeem Twitch rewards to fire deck buttons or alerts.",
+      "steps": [
+        { "text": "Connect Twitch and create custom channel point rewards in your Twitch Creator Dashboard." },
+        { "text": "When editing a deck button, enable Twitch Triggers and click Load from Twitch." },
+        { "text": "Select the reward title that should trigger that button." },
+        { "text": "For alerts, open Tools → Alert Widget, choose Channel Point Redemption, and bind the reward name." },
+        { "text": "Save and test with a real redemption while live (or with Twitch’s redemption test tools)." }
+      ],
+      "notes": [
+        "Loading rewards needs channel:read:redemptions. Managing custom rewards may need channel:manage:redemptions."
+      ]
+    },
+    {
+      "id": "raven-ai-keys",
+      "category": "Raven AI",
+      "title": "Raven AI API keys (Pro)",
+      "summary": "Provide OpenAI and ElevenLabs keys so Raven can think and speak.",
+      "steps": [
+        { "text": "Activate VirtualDeck Pro if Raven AI is part of your plan." },
+        { "text": "Open Edit → Preferences and scroll to the Raven API section when it appears." },
+        { "text": "Add your OpenAI API key for the language model." },
+        { "text": "Add your ElevenLabs API key for voice output." },
+        { "text": "Save, then use Tools → Raven AI → Start Raven AI." },
+        { "text": "Use Tools → Raven AI → Open Raven settings for wake word, voice, and personality options." }
+      ],
+      "notes": [
+        "Keys are stored locally on your PC, not in the VirtualDeck GitHub repo."
+      ],
+      "anchorButtonIds": ["menu-tools-raven-settings", "menu-tools-raven-start"]
+    }
+  ]
+}

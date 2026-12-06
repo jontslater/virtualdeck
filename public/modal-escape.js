@@ -23,7 +23,11 @@
     'twitch-alert-widget': 'closeTwitchAlertWidget',
     'alert-widget': 'hideAlertWidget',
     'hydration-panel-modal': 'closeHydrationPanel',
-    'overlay-widget': 'hideOverlayWidget'
+    'overlay-widget': 'hideOverlayWidget',
+    'setup-guide-modal': 'closeSetupGuideModal',
+    'setup-guides-list-modal': 'closeSetupGuidesListModal',
+    'placeholders-guide-modal': 'closePlaceholdersGuide',
+    'commands-guide-modal': 'closeCommandsGuide'
   };
   var CONTAINER_SELECTOR = '[id$="-modal"], .modal, .overlay-widget, .alert-widget, #twitch-alert-widget';
 
