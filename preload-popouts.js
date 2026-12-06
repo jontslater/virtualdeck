@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('popoutAPI', {
   onPopoutsConfigChanged: (cb) => ipcRenderer.on('popouts-config-changed', (_e, c) => cb(c)),
   onMicSample: (cb) => ipcRenderer.on('popouts-mic-sample', (_e, s) => cb(s)),
   onRavenReply: (cb) => ipcRenderer.on('popouts-raven-reply', (_e, p) => cb(p)),
+  onRefreshUi: (cb) => ipcRenderer.on('refresh-ui', () => cb()),
   sendMicSample: (sample) => ipcRenderer.send('popouts-mic-sample', sample),
   sendRavenReply: (payload) => ipcRenderer.send('popouts-raven-reply', payload),
   minimize: () => ipcRenderer.send('popout-window-minimize'),

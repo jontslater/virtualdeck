@@ -18240,6 +18240,9 @@ function openPreferencesModal() {
     if (window.vdRavenSetup && typeof window.vdRavenSetup.refreshRavenSetupPanel === 'function') {
       window.vdRavenSetup.refreshRavenSetupPanel();
     }
+    if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
+      void window.vdPopoutsManager.refreshWhenPreferencesOpen();
+    }
   }
 }
 

@@ -19,15 +19,31 @@
   }
 
   async function loadConfig() {
+    const list = el('popouts-manager-list');
+    if (list) {
+      list.setAttribute('aria-busy', 'true');
+      if (!localConfig) {
+        list.innerHTML =
+          '<p class="popouts-manager-placeholder">Loading pop-outs…</p>';
+      }
+    }
     if (!window.electronAPI || !window.electronAPI.popoutsGetConfig) return null;
     localConfig = await window.electronAPI.popoutsGetConfig();
     return localConfig;
+  }
+
+  async function refreshWhenPreferencesOpen() {
+    await loadConfig();
+    const dockCb = el('popouts-dock-combined');
+    if (dockCb && localConfig) dockCb.checked = !!localConfig.dockCombined;
+    renderList();
   }
 
   function renderList() {
     const list = el('popouts-manager-list');
     if (!list || !localConfig) return;
     list.innerHTML = '';
+    list.setAttribute('aria-busy', 'false');
     const entries = [...localConfig.entries].sort((a, b) => a.order - b.order);
     entries.forEach((entry) => {
       const row = document.createElement('div');
@@ -92,6 +108,7 @@
     });
     localConfig.entries = entries;
     renderList();
+    void saveAll();
   }
 
   function openCustomize(id) {
@@ -135,7 +152,8 @@
     if (entry.id === 'buttons') {
       return (
         common +
-        `<div class="preference-item"><label>Grid columns <input type="number" id="pc-cols" min="1" max="8" value="${c.gridCols || 3}"/></label></div>
+        `<div class="preference-item"><label><input type="checkbox" id="pc-show-hk" ${c.showHotkeys !== false ? 'checked' : ''}/> Show hotkeys</label></div>
+         <div class="preference-item"><label>Grid columns <input type="number" id="pc-cols" min="1" max="8" value="${c.gridCols || 3}"/></label></div>
          <div class="preference-item"><label>Grid rows <input type="number" id="pc-rows" min="1" max="8" value="${c.gridRows || 3}"/></label></div>
          <div class="preference-item"><label>Button IDs (comma-separated, empty = all)<input class="preference-input" id="pc-btn-ids" value="${(c.buttonIds || []).join(', ')}"/></label></div>`
       );
@@ -222,6 +240,7 @@
         applyCustomizeForm(entry);
         el('popouts-customize-panel').classList.add('hidden');
         renderList();
+        void saveAll();
       };
     }
   }
@@ -236,6 +255,7 @@
     const c = entry.customization || (entry.customization = {});
     if (entry.id === 'chat') c.showTimestamps = !!g('pc-ts')?.checked;
     if (entry.id === 'buttons') {
+      c.showHotkeys = !!g('pc-show-hk')?.checked;
       c.gridCols = Number(g('pc-cols')?.value) || 3;
       c.gridRows = Number(g('pc-rows')?.value) || 3;
       const raw = g('pc-btn-ids')?.value || '';
@@ -317,5 +337,5 @@
     initPopoutsManager();
   }
 
-  window.vdPopoutsManager = { loadConfig, renderList, openCustomize };
+  window.vdPopoutsManager = { loadConfig, renderList, openCustomize, refreshWhenPreferencesOpen };
 })();

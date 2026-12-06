@@ -60,11 +60,23 @@
     list = list.slice(0, max);
     body.innerHTML = `<div class="popout-grid" style="grid-template-columns:repeat(${cols},1fr)"></div>`;
     const grid = body.querySelector('.popout-grid');
+    const showHotkeys = c.showHotkeys !== false;
     for (const b of list) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'popout-btn';
-      btn.textContent = b.label || b.id;
+      const label = document.createElement('span');
+      label.className = 'popout-btn-label';
+      label.textContent = b.label || b.id;
+      btn.appendChild(label);
+      const hkText = b.hotkey && String(b.hotkey).trim();
+      if (showHotkeys && hkText) {
+        const hk = document.createElement('span');
+        hk.className = 'sound-hotkey popout-btn-hotkey';
+        hk.title = hkText;
+        hk.textContent = hkText;
+        btn.appendChild(hk);
+      }
       btn.addEventListener('click', () => api.triggerButton({ buttonId: b.id, label: b.label }));
       grid.appendChild(btn);
     }
@@ -368,6 +380,11 @@
   api.onPopoutsConfigChanged(() => {
     void refreshConfig();
   });
+  if (typeof api.onRefreshUi === 'function') {
+    api.onRefreshUi(() => {
+      if (popoutId === 'buttons') void renderButtons();
+    });
+  }
 
   setInterval(() => {
     if (popoutId === 'stats') void renderStats();

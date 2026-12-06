@@ -2215,7 +2215,7 @@ ipcMain.on('add-media', (event, data) => {
         console.log('➕ Added Meld scene button:', newButton.label);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2238,7 +2238,7 @@ ipcMain.on('add-media', (event, data) => {
         console.log('➕ Added Twitch clip button:', newButton.label);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2259,7 +2259,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2280,7 +2280,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2303,7 +2303,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2329,7 +2329,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2539,7 +2539,7 @@ ipcMain.on('delete-button', (event, index) => {
   
   // Notify renderer to refresh the UI
   if (win && !win.isDestroyed()) {
-    win.webContents.send('refresh-ui');
+    broadcastToAllRenderers('refresh-ui');
   }
 });
 
@@ -3536,7 +3536,7 @@ ipcMain.on('save-button-order', (event, orderedIds) => {
     for (const b of profile.buttons) if (!newButtons.includes(b)) newButtons.push(b);
     profile.buttons = newButtons;
     saveProfile(currentActiveProfile, profile);
-    if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+    broadcastToAllRenderers('refresh-ui');
   } catch (err) {
     console.error('Failed to save button order:', err);
   }
@@ -3595,7 +3595,7 @@ ipcMain.on('save-event-mapping', (event, mapping) => {
     }
     if (saveMappings(maps)) {
       if (win && !win.isDestroyed()) {
-        win.webContents.send('refresh-ui');
+        broadcastToAllRenderers('refresh-ui');
         // notify renderer that a mapping was saved so it can activate immediately
         win.webContents.send('mapping-saved', mapping);
       }
@@ -3611,7 +3611,7 @@ ipcMain.on('delete-event-mapping', (event, id) => {
     maps = maps.filter(m => m.id !== id);
     if (saveMappings(maps)) {
       if (win && !win.isDestroyed()) {
-        win.webContents.send('refresh-ui');
+        broadcastToAllRenderers('refresh-ui');
         win.webContents.send('mapping-deleted', id);
       }
     }
@@ -3867,7 +3867,7 @@ async function runRestoreDeckLayoutDialog() {
         profilesMeta: newMeta,
         summary: restoreSummary,
       });
-      win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
     }
     return { success: true, summary: restoreSummary };
   } catch (err) {
@@ -6864,6 +6864,17 @@ app.whenReady().then(() => {
     getViewerCount: () => queryViewerCountHelix(),
     onTrayMenuRefresh: () => {
       if (trayManager) trayManager.rebuildMenu();
+    },
+    getDeckButtonsForPopout: () => {
+      const profile = loadProfile(currentActiveProfile);
+      const buttons = (profile.buttons || []).map((b) => ({
+        id: b.id,
+        label: b.name || b.label || b.id,
+        type: b.type,
+        hotkey: b.hotkey && String(b.hotkey).trim() ? String(b.hotkey).trim() : '',
+      }));
+      const pages = profile.pages && Array.isArray(profile.pages) ? profile.pages.length : 1;
+      return { buttons, pages };
     },
   });
   trayManager = createTrayManager({

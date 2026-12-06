@@ -21,6 +21,8 @@ const patched = normalizePopoutsConfig({
 const chat = patched.entries.find((e) => e.id === 'chat');
 assert.strictEqual(chat.enabled, true);
 assert.strictEqual(chat.fontSize, 16);
+const buttons = patched.entries.find((e) => e.id === 'buttons');
+assert.strictEqual(buttons.customization.showHotkeys, true);
 
 const tracker = createTalkTimeTracker(60_000);
 const now = Date.now();
