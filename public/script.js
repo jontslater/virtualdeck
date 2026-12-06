@@ -701,6 +701,10 @@ class ProfileManager {
         if (window.masterVolume && typeof window.masterVolume.applySettings === 'function') {
           window.masterVolume.applySettings(profile.uiSettings);
         }
+
+        if (window.vdDeckGrid && typeof window.vdDeckGrid.loadFromProfile === 'function') {
+          window.vdDeckGrid.loadFromProfile(profile.uiSettings);
+        }
       } else {
         // No UI settings, apply default theme
         console.log('ℹ️ No uiSettings in profile, applying default theme');
@@ -776,6 +780,10 @@ class ProfileManager {
         componentVisibility: this.getCurrentComponentVisibility(),
         chatWidth: this.getCurrentChatWidth(),
         soundButtonOrder: this.getCurrentButtonOrder(),
+        deckGridLayout:
+          window.vdDeckGrid && typeof window.vdDeckGrid.readLayoutForSave === 'function'
+            ? window.vdDeckGrid.readLayoutForSave()
+            : { mode: 'auto', presetId: 'auto' },
         masterVolume: window.masterVolume ? window.masterVolume.getPercent() : 100,
         masterVolumeMuted: window.masterVolume ? window.masterVolume.isMuted() : false,
       };
@@ -1445,21 +1453,24 @@ function initializeDragAndDrop() {
   
   if (!toggleBtn || !dragStatus || !soundGrid) return;
   
-  // Toggle drag mode
+  // Toggle edit layout mode (drag reorder)
   toggleBtn.addEventListener('click', () => {
     isDragMode = !isDragMode;
     console.log('Toggle clicked, isDragMode is now:', isDragMode);
-    
+
     if (isDragMode) {
-      toggleBtn.textContent = '🔓 Unlock';
+      toggleBtn.textContent = 'Done editing';
+      toggleBtn.setAttribute('aria-pressed', 'true');
       toggleBtn.classList.add('unlocked');
-      dragStatus.textContent = 'Sound buttons are unlocked - drag to reorder';
+      dragStatus.textContent =
+        'Edit layout — drag buttons to reorder (empty cells and other pages supported)';
       soundGrid.classList.add('drag-mode');
       enableDragMode();
     } else {
-      toggleBtn.textContent = '🔒 Lock';
+      toggleBtn.textContent = 'Edit layout';
+      toggleBtn.setAttribute('aria-pressed', 'false');
       toggleBtn.classList.remove('unlocked');
-      dragStatus.textContent = 'Sound buttons are locked';
+      dragStatus.textContent = 'Deck is locked for streaming';
       soundGrid.classList.remove('drag-mode');
       disableDragMode();
     }
@@ -1487,10 +1498,44 @@ function enableDragMode() {
     card._vdPointerDown = (e) => startPointerDrag(e, card);
     card.addEventListener('pointerdown', card._vdPointerDown);
   }
+  if (!card._vdKeyDown) {
+    card._vdKeyDown = (e) => handleLayoutKeyboard(e, card);
+    card.addEventListener('keydown', card._vdKeyDown);
+  }
+  card.setAttribute('tabindex', '0');
   });
 
   // Create drop slots between cards
   createSlots();
+}
+
+function handleLayoutKeyboard(e, card) {
+  if (!isDragMode || card.id === 'add-sound-card') return;
+  const grid = document.getElementById('sound-grid');
+  if (!grid) return;
+  let delta = 0;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') delta = -1;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') delta = 1;
+  if (!delta) return;
+  e.preventDefault();
+  const cards = Array.from(grid.querySelectorAll('.sound-card'));
+  const from = cards.indexOf(card);
+  if (from < 0) return;
+  const to = Math.max(0, Math.min(cards.length - 1, from + delta));
+  if (to === from) return;
+  const reordered =
+    window.vdDeckGridLayout && window.vdDeckGridLayout.reorderCardList
+      ? window.vdDeckGridLayout.reorderCardList(cards, card, to)
+      : null;
+  if (!reordered) return;
+  grid.innerHTML = '';
+  reordered.forEach((c, idx) => {
+    c.dataset.index = idx;
+    grid.appendChild(c);
+  });
+  card.focus();
+  saveButtonOrder();
+  if (isDragMode) createSlots();
 }
 
 function disableDragMode() {
@@ -1505,10 +1550,56 @@ function disableDragMode() {
       card.removeEventListener('pointerdown', card._vdPointerDown);
       delete card._vdPointerDown;
     }
+    if (card._vdKeyDown) {
+      card.removeEventListener('keydown', card._vdKeyDown);
+      delete card._vdKeyDown;
+    }
+    card.removeAttribute('tabindex');
   });
 
   // Remove drop slots and any ghost
   removeSlots();
+}
+
+function createFixedGridSlots(grid, layout) {
+  const api = window.vdDeckGridLayout;
+  if (!api) return;
+  const n = api.normalizeDeckGridLayout(layout);
+  const cols = n.cols;
+  const rows = n.rows;
+  const slotsPerPage = cols * rows;
+  const sample =
+    grid.querySelector('.sound-card:not(.page-hidden)') || grid.querySelector('.sound-card');
+  if (!sample) return;
+
+  const cardRect = sample.getBoundingClientRect();
+  const cardW = cardRect.width >= 40 ? cardRect.width : 100;
+  const cardH = cardRect.height >= 40 ? cardRect.height : 100;
+  const cs = window.getComputedStyle(grid);
+  const gap = parseInt(cs.columnGap || cs.gap, 10) || 10;
+  const gridRect = grid.getBoundingClientRect();
+  const totalW = cols * cardW + (cols - 1) * gap;
+  const originLeft = gridRect.left + Math.max(0, (gridRect.width - totalW) / 2);
+  const firstVisible = grid.querySelector('.sound-card:not(.page-hidden)') || sample;
+  const rowTop = firstVisible.getBoundingClientRect().top;
+  const pageStart = currentPage * itemsPerPage;
+
+  for (let cell = 0; cell < slotsPerPage; cell++) {
+    const r = Math.floor(cell / cols);
+    const c = cell % cols;
+    const left = originLeft + c * (cardW + gap) - gridRect.left;
+    const top = rowTop - gridRect.top + r * (cardH + gap);
+    const slot = document.createElement('div');
+    slot.className = 'drop-slot drop-slot-cell';
+    slot.dataset.globalInsertIndex = String(api.cellToGlobalInsertIndex(pageStart, cell));
+    slot.style.position = 'absolute';
+    slot.style.left = `${left}px`;
+    slot.style.top = `${top}px`;
+    slot.style.width = `${cardW}px`;
+    slot.style.height = `${cardH}px`;
+    grid.appendChild(slot);
+  }
+  void rows;
 }
 
 // ----- Slot creation/removal -----
@@ -1516,6 +1607,13 @@ function createSlots() {
   removeSlots();
   const grid = document.getElementById('sound-grid');
   if (!grid) return;
+
+  const layout = window.vdDeckGrid && window.vdDeckGrid.getLayout();
+  if (layout && window.vdDeckGridLayout && window.vdDeckGridLayout.isFixedDeckGrid(layout)) {
+    createFixedGridSlots(grid, layout);
+    window.addEventListener('resize', repositionSlots);
+    return;
+  }
 
   const cards = Array.from(grid.querySelectorAll('.sound-card'));
   const gridRect = grid.getBoundingClientRect();
@@ -1699,24 +1797,34 @@ function endPointerDrag(e) {
     const cards = Array.from(grid.querySelectorAll('.sound-card'));
     const dragged = vdDragState.draggingCard;
 
-    // Determine nextCardIndex stored on slot (or compute from DOM)
-    let nextIndex = -1;
-    if (slot.dataset.nextCardIndex && slot.dataset.nextCardIndex !== '-1') {
-      nextIndex = parseInt(slot.dataset.nextCardIndex);
+    if (slot.dataset.globalInsertIndex != null && slot.dataset.globalInsertIndex !== '') {
+      const targetGlobal = parseInt(slot.dataset.globalInsertIndex, 10);
+      const reordered =
+        window.vdDeckGridLayout && window.vdDeckGridLayout.reorderCardList
+          ? window.vdDeckGridLayout.reorderCardList(cards, dragged, targetGlobal)
+          : cards;
+      grid.innerHTML = '';
+      reordered.forEach((c) => grid.appendChild(c));
     } else {
-      // fallback: find the next sibling element after slot
-      const nextEl = slot.nextElementSibling && slot.nextElementSibling.classList.contains('sound-card') ? slot.nextElementSibling : null;
-      nextIndex = nextEl ? Array.from(grid.querySelectorAll('.sound-card')).indexOf(nextEl) : -1;
-    }
+      // Determine nextCardIndex stored on slot (or compute from DOM)
+      let nextIndex = -1;
+      if (slot.dataset.nextCardIndex && slot.dataset.nextCardIndex !== '-1') {
+        nextIndex = parseInt(slot.dataset.nextCardIndex);
+      } else {
+        const nextEl =
+          slot.nextElementSibling && slot.nextElementSibling.classList.contains('sound-card')
+            ? slot.nextElementSibling
+            : null;
+        nextIndex = nextEl ? Array.from(grid.querySelectorAll('.sound-card')).indexOf(nextEl) : -1;
+      }
 
-    // If nextIndex is -1, append to end
-    if (nextIndex === -1) {
-      grid.appendChild(dragged);
-    } else {
-      // Insert before the element currently at nextIndex
-      const targetEl = Array.from(grid.querySelectorAll('.sound-card'))[nextIndex];
-      if (targetEl) grid.insertBefore(dragged, targetEl);
-      else grid.appendChild(dragged);
+      if (nextIndex === -1) {
+        grid.appendChild(dragged);
+      } else {
+        const targetEl = Array.from(grid.querySelectorAll('.sound-card'))[nextIndex];
+        if (targetEl) grid.insertBefore(dragged, targetEl);
+        else grid.appendChild(dragged);
+      }
     }
 
     // Mark the dragged card to suppress immediate click activation
@@ -1726,8 +1834,13 @@ function endPointerDrag(e) {
     } catch (e) {}
 
     // Update dataset.index for all cards and persist
-    Array.from(grid.querySelectorAll('.sound-card')).forEach((c, idx) => c.dataset.index = idx);
+    Array.from(grid.querySelectorAll('.sound-card')).forEach((c, idx) => { c.dataset.index = idx; });
     saveButtonOrder();
+    computePagination();
+    renderCurrentPage();
+    if (window.vdDeckGrid && typeof window.vdDeckGrid.updateOverflowMessage === 'function') {
+      window.vdDeckGrid.updateOverflowMessage();
+    }
   }
 
   cleanupDrag();
@@ -2428,6 +2541,13 @@ async function loadButtons() {
   if (isDragMode) {
     enableDragMode();
   }
+
+  if (window.vdDeckGrid) {
+    if (typeof window.vdDeckGrid.applyToGrid === 'function') window.vdDeckGrid.applyToGrid();
+    if (typeof window.vdDeckGrid.updateOverflowMessage === 'function') {
+      window.vdDeckGrid.updateOverflowMessage();
+    }
+  }
 }
 
 // Helper function to find and navigate to multi-media buttons
@@ -2466,15 +2586,23 @@ function computePagination() {
     const g = parseInt(cs.getPropertyValue('gap'), 10);
     if (!isNaN(g)) gap = g;
   }
-  const gridWidth = gridRect.width >= 40 ? gridRect.width : Math.max(100, window.innerWidth - 80);
-  const cols = Math.max(1, Math.floor((gridWidth + gap) / (cardW + gap)));
-  const pag = document.getElementById('pagination-controls');
-  const pagRect = pag ? pag.getBoundingClientRect() : { height: 0 };
-  const reservedBottom = (pagRect.height || 48) + 32;
-  const gridTop = gridRect.top > 0 ? gridRect.top : 120;
-  const availableHeight = Math.max(cardH, (window.innerHeight - gridTop) - reservedBottom);
-  const rows = Math.max(1, Math.floor((availableHeight + gap) / (cardH + gap)));
-  itemsPerPage = Math.max(1, cols * rows);
+  const fixedSlots =
+    window.vdDeckGrid && window.vdDeckGridLayout
+      ? window.vdDeckGridLayout.fixedSlotsPerPage(window.vdDeckGrid.getLayout())
+      : null;
+  if (fixedSlots != null) {
+    itemsPerPage = Math.max(1, fixedSlots);
+  } else {
+    const gridWidth = gridRect.width >= 40 ? gridRect.width : Math.max(100, window.innerWidth - 80);
+    const cols = Math.max(1, Math.floor((gridWidth + gap) / (cardW + gap)));
+    const pag = document.getElementById('pagination-controls');
+    const pagRect = pag ? pag.getBoundingClientRect() : { height: 0 };
+    const reservedBottom = (pagRect.height || 48) + 32;
+    const gridTop = gridRect.top > 0 ? gridRect.top : 120;
+    const availableHeight = Math.max(cardH, (window.innerHeight - gridTop) - reservedBottom);
+    const rows = Math.max(1, Math.floor((availableHeight + gap) / (cardH + gap)));
+    itemsPerPage = Math.max(1, cols * rows);
+  }
   const totalItems = grid.querySelectorAll('.sound-card').length;
   totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   if (currentPage >= totalPages) currentPage = totalPages - 1;
@@ -2534,6 +2662,9 @@ function goToPrevPage() {
     renderCurrentPage();
   }
 }
+
+window.computePagination = computePagination;
+window.renderCurrentPage = renderCurrentPage;
 
 // Debounce resize handling
 let resizeTimer = null;
@@ -7076,6 +7207,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initializePreferencesModal();
   } else {
     console.log('🔧 initializePreferencesModal function not found');
+  }
+
+  if (window.vdDeckGrid && typeof window.vdDeckGrid.initializeDeckGridPreferences === 'function') {
+    window.vdDeckGrid.initializeDeckGridPreferences();
   }
   
   // Initialize profile management system (after ThemeManager is ready)
@@ -18234,6 +18369,9 @@ function openPreferencesModal() {
   if (preferencesModal) {
     preferencesModal.classList.remove('hidden');
     loadPreferences();
+    if (window.vdDeckGrid && typeof window.vdDeckGrid.syncPreferencesForm === 'function') {
+      window.vdDeckGrid.syncPreferencesForm();
+    }
     if (window.vdLicense && typeof window.vdLicense.loadLicensePreferencesPanel === 'function') {
       window.vdLicense.loadLicensePreferencesPanel();
     }
