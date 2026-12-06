@@ -6424,6 +6424,7 @@ class ThemeManager {
     // Listen for theme changes from the menu bar
     if (window.electronAPI?.onThemeChange) {
       window.electronAPI.onThemeChange((themeName) => {
+        if (!themeName || themeName === this.currentTheme) return;
         this.setTheme(themeName);
       });
     }
@@ -6465,11 +6466,14 @@ class ThemeManager {
       return false;
     }
 
+    const unchanged = this.currentTheme === themeName;
     this.currentTheme = themeName;
     await this.applyTheme(themeName);
-    this.saveTheme(themeName);
+    if (!unchanged || force) {
+      this.saveTheme(themeName);
+    }
 
-    if (window.electronAPI?.syncTheme) {
+    if ((!unchanged || force) && window.electronAPI?.syncTheme) {
       window.electronAPI.syncTheme(themeName);
     }
 
@@ -18233,12 +18237,19 @@ function openPreferencesModal() {
   const preferencesModal = document.getElementById('preferences-modal');
   if (preferencesModal) {
     preferencesModal.classList.remove('hidden');
+    const modalPanel = preferencesModal.querySelector('.preferences-modal-content');
+    const modalBody = preferencesModal.querySelector('.preferences-content');
+    if (modalPanel) modalPanel.scrollTop = 0;
+    if (modalBody) modalBody.scrollTop = 0;
     loadPreferences();
     if (window.vdLicense && typeof window.vdLicense.loadLicensePreferencesPanel === 'function') {
       window.vdLicense.loadLicensePreferencesPanel();
     }
     if (window.vdRavenSetup && typeof window.vdRavenSetup.refreshRavenSetupPanel === 'function') {
       window.vdRavenSetup.refreshRavenSetupPanel();
+    }
+    if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
+      void window.vdPopoutsManager.refreshWhenPreferencesOpen();
     }
   }
 }
@@ -18323,6 +18334,9 @@ function loadPreferences() {
   
   // Update checkboxes
   document.getElementById('auto-update-checkbox').checked = preferences.autoUpdate !== false; // default to true
+
+  const closeToTrayEl = document.getElementById('close-to-tray-checkbox');
+  if (closeToTrayEl) closeToTrayEl.checked = preferences.closeToTray !== false;
   
   const loadSocialsFromConfig = async () => {
     let socials = preferences.socials;
@@ -18383,6 +18397,9 @@ function savePreferences() {
 
   const preferences = {
     autoUpdate: document.getElementById('auto-update-checkbox').checked,
+    closeToTray: document.getElementById('close-to-tray-checkbox')
+      ? document.getElementById('close-to-tray-checkbox').checked
+      : true,
     socials,
     discord: {
       webhookUrl: document.getElementById('discord-webhook-url')?.value.trim() || '',

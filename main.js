@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, Menu, dialog, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, Menu, dialog, safeStorage, shell, Tray, Notification, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { installProductionConsole, packagedArgvFlag } = require('./lib/vd-console');
@@ -83,6 +83,11 @@ const { sanitizeFeedbackPayload, postFeedbackPayload } = require('./lib/feedback
 const { FEEDBACK_PROMPT_DELAY_MS } = require('./lib/feedback/constants');
 const { isFeedbackEndpointConfigured } = require('./lib/feedback/config');
 const { createHydrationService } = require('./lib/hydration-service');
+const { createPopoutManager } = require('./lib/popouts/popout-manager');
+const { enrichButtonForPopout } = require('./lib/popouts/deck-button-enrich');
+const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
+const { createTrayManager } = require('./lib/tray-manager');
+const { createRavenReplyBridge } = require('./lib/popouts/raven-reply-bridge');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -515,6 +520,22 @@ function appendAiEventSubToLog(subscriptionType, ev, messageId) {
 
 // Profile management globals
 let currentActiveProfile = 'default';
+/** Latest theme applied in this session (kept in sync via sync-theme). */
+let runtimeActiveTheme = 'dark';
+
+function getRuntimeActiveTheme() {
+  try {
+    const profile = loadProfile(currentActiveProfile);
+    const fromProfile =
+      (profile.uiSettings && profile.uiSettings.theme) ||
+      profile.theme ||
+      null;
+    if (fromProfile) return fromProfile;
+  } catch {
+    /* non-fatal */
+  }
+  return runtimeActiveTheme || 'dark';
+}
 
 // Cooldown tracking for !checkin command (username -> timestamp)
 const checkinCommandCooldown = new Map();
@@ -773,6 +794,7 @@ function ensureProfiles() {
   // Load active profile
   const meta = loadProfilesMeta();
   currentActiveProfile = meta.activeProfile || 'default';
+  runtimeActiveTheme = getRuntimeActiveTheme();
   
   // Ensure active profile exists
   const profilePath = getProfilePath(currentActiveProfile);
@@ -897,6 +919,10 @@ async function checkStreamAndResetHydration() {
 
     const transition = hydrationService.resolveStreamLiveTransition(hydrationStreamLiveState, isLive);
     hydrationStreamLiveState = transition.previous;
+    const sessTransition = streamSessionTracker.setStreamLive(isLive);
+    if (sessTransition.transitioned === 'live') {
+      broadcastToAllRenderers('stream-session-reset', streamSessionTracker.snapshot());
+    }
 
     if (transition.shouldReset) {
       const config = loadHydrationConfig();
@@ -978,6 +1004,34 @@ function stopStreamMonitor() {
 }
 
 let win;
+let isQuitting = false;
+let popoutManager = null;
+let trayManager = null;
+let ravenReplyBridge = null;
+const streamSessionTracker = createStreamSessionTracker();
+
+function broadcastToAllRenderers(channel, payload) {
+  try {
+    if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+  } catch (e) {
+    console.warn('[broadcast]', channel, e && e.message);
+  }
+  if (popoutManager) popoutManager.broadcast(channel, payload);
+}
+
+function publishThemeToAllRenderers(themeName) {
+  if (!themeName) return;
+  broadcastToAllRenderers('theme-change', themeName);
+}
+
+function pushRavenReplyText(text, meta) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return;
+  const payload = { text: trimmed, at: Date.now(), source: (meta && meta.source) || 'raven' };
+  if (ravenReplyBridge) ravenReplyBridge.push(trimmed, meta);
+  broadcastToAllRenderers('popouts-raven-reply', payload);
+}
+
 let overlayWindow;
 let overlayServer;
 let overlayWSS;
@@ -1052,6 +1106,28 @@ function createWindow() {
   // Set context menu
   win.webContents.on('context-menu', (e, params) => {
     contextMenu.popup({ window: win });
+  });
+
+  win.on('close', (e) => {
+    if (isQuitting) return;
+    const prefs = getStoredPreferences();
+    const closeToTray = prefs.closeToTray !== false;
+    if (!closeToTray) return;
+    e.preventDefault();
+    try {
+      if (!prefs.trayNoticeShown) {
+        if (Notification.isSupported()) {
+          new Notification({
+            title: 'VirtualDeck',
+            body: 'VirtualDeck is still running in the tray.',
+          }).show();
+        }
+        saveStoredPreferences({ ...prefs, trayNoticeShown: true });
+      }
+    } catch (err) {
+      console.warn('[Tray] notice failed:', err && err.message);
+    }
+    win.hide();
   });
 }
 
@@ -1966,6 +2042,14 @@ function handleAIAudioCommands() {
           return;
         }
 
+        const replyText =
+          command.replyText ||
+          command.responseText ||
+          (command.action === 'speak' || command.action === 'show-text' ? command.text : null);
+        if (replyText) {
+          pushRavenReplyText(replyText, { source: 'raven-command' });
+        }
+
         if (command.action === 'play-audio-file' && command.filePath) {
           // Verify file exists
           const audioPath = path.isAbsolute(command.filePath) 
@@ -2154,7 +2238,7 @@ ipcMain.on('add-media', (event, data) => {
         console.log('➕ Added Meld scene button:', newButton.label);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2177,7 +2261,7 @@ ipcMain.on('add-media', (event, data) => {
         console.log('➕ Added Twitch clip button:', newButton.label);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2198,7 +2282,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2219,7 +2303,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2242,7 +2326,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2268,7 +2352,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2478,7 +2562,7 @@ ipcMain.on('delete-button', (event, index) => {
   
   // Notify renderer to refresh the UI
   if (win && !win.isDestroyed()) {
-    win.webContents.send('refresh-ui');
+    broadcastToAllRenderers('refresh-ui');
   }
 });
 
@@ -3475,7 +3559,7 @@ ipcMain.on('save-button-order', (event, orderedIds) => {
     for (const b of profile.buttons) if (!newButtons.includes(b)) newButtons.push(b);
     profile.buttons = newButtons;
     saveProfile(currentActiveProfile, profile);
-    if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+    broadcastToAllRenderers('refresh-ui');
   } catch (err) {
     console.error('Failed to save button order:', err);
   }
@@ -3534,7 +3618,7 @@ ipcMain.on('save-event-mapping', (event, mapping) => {
     }
     if (saveMappings(maps)) {
       if (win && !win.isDestroyed()) {
-        win.webContents.send('refresh-ui');
+        broadcastToAllRenderers('refresh-ui');
         // notify renderer that a mapping was saved so it can activate immediately
         win.webContents.send('mapping-saved', mapping);
       }
@@ -3550,7 +3634,7 @@ ipcMain.on('delete-event-mapping', (event, id) => {
     maps = maps.filter(m => m.id !== id);
     if (saveMappings(maps)) {
       if (win && !win.isDestroyed()) {
-        win.webContents.send('refresh-ui');
+        broadcastToAllRenderers('refresh-ui');
         win.webContents.send('mapping-deleted', id);
       }
     }
@@ -3806,7 +3890,7 @@ async function runRestoreDeckLayoutDialog() {
         profilesMeta: newMeta,
         summary: restoreSummary,
       });
-      win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
     }
     return { success: true, summary: restoreSummary };
   } catch (err) {
@@ -4037,17 +4121,16 @@ ipcMain.handle('is-stream-live', async () => {
   }
 });
 
-// IPC: get current viewer count for the channel
-ipcMain.handle('get-viewer-count', async () => {
+async function queryViewerCountHelix() {
   try {
     if (!twitchUserId) await getUserId();
     if (!twitchClientId || !twitchToken) return 0;
-    
+
     const resp = await fetch(`https://api.twitch.tv/helix/streams?user_id=${encodeURIComponent(twitchUserId)}`, {
       headers: {
         'Client-ID': twitchClientId,
-        'Authorization': `Bearer ${twitchToken}`
-      }
+        Authorization: `Bearer ${twitchToken}`,
+      },
     });
     const data = await resp.json();
     if (data.data && data.data.length > 0) {
@@ -4058,7 +4141,10 @@ ipcMain.handle('get-viewer-count', async () => {
     console.error('Error fetching viewer count:', err);
     return 0;
   }
-});
+}
+
+// IPC: get current viewer count for the channel
+ipcMain.handle('get-viewer-count', async () => queryViewerCountHelix());
 
 // IPC: get total follower count for the channel
 ipcMain.handle('get-follower-count', async () => {
@@ -5261,7 +5347,7 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
       firstTimeChatters.add(uname);
       // Send first-chat walk-on event
       if (win && win.webContents) {
-        win.webContents.send('twitch-eventsub', {
+        broadcastToAllRenderers('twitch-eventsub', {
           type: 'first-chat-walkon',
           event: {
             user_id: userId,
@@ -5320,7 +5406,7 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
     
     // Forward chat event to renderer via IPC
     if (win && win.webContents) {
-      win.webContents.send('twitch-chat-event', {
+      broadcastToAllRenderers('twitch-chat-event', {
         type: 'chat',
         user: tags.username,
         message,
@@ -5967,7 +6053,8 @@ async function pollFollowers() {
         newFollowers.forEach(f => {
           console.log('[Poll] New Follower:', f);
           if (win && win.webContents) {
-            win.webContents.send('twitch-eventsub', { type: 'poll.follow', event: f });
+            streamSessionTracker.recordEventSub('poll.follow');
+            broadcastToAllRenderers('twitch-eventsub', { type: 'poll.follow', event: f });
           }
           try {
             appendAiEventsLogLine({
@@ -6565,9 +6652,8 @@ function startTwitchEventSub({ username, oauth, clientId}) {
       if (msg.metadata && msg.payload && msg.payload.subscription) {
         const type = msg.payload.subscription.type;
         const eventData = msg.payload.event;
-        if (win && win.webContents) {
-          win.webContents.send('twitch-eventsub', { type, event: eventData });
-        }
+        streamSessionTracker.recordEventSub(type);
+        broadcastToAllRenderers('twitch-eventsub', { type, event: eventData });
         console.log(`[EventSub] ${type}:`, eventData);
         appendAiEventSubToLog(type, eventData, msg.metadata && msg.metadata.message_id);
         handleRaidEventSubNotification(type, eventData);
@@ -6607,7 +6693,7 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
   // Forward to renderer as if it came from twitch
   if (win && win.webContents) {
     if (evt.type === 'chat') {
-      win.webContents.send('twitch-chat-event', { 
+      broadcastToAllRenderers('twitch-chat-event', { 
         type: 'chat', 
         user: evt.user, 
         message: evt.message,
@@ -6623,7 +6709,8 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      streamSessionTracker.recordEventSub(evt.type || 'test');
+      broadcastToAllRenderers('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
     }
   }
 });
@@ -6634,7 +6721,7 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
   // Forward to renderer as if it came from twitch
   if (win && win.webContents) {
     if (evt.type === 'chat') {
-      win.webContents.send('twitch-chat-event', { 
+      broadcastToAllRenderers('twitch-chat-event', { 
         type: 'chat', 
         user: evt.user, 
         message: evt.message,
@@ -6650,7 +6737,8 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      streamSessionTracker.recordEventSub(evt.type || 'test');
+      broadcastToAllRenderers('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
     }
   }
   return { success: true };
@@ -6786,6 +6874,69 @@ app.whenReady().then(() => {
     console.log('[AI Audio] Command watcher not started (VirtualDeck Pro license required)');
   }
   createWindow();
+  popoutManager = createPopoutManager({
+    app,
+    BrowserWindow,
+    screen,
+    ipcMain,
+    getStoredPreferences,
+    saveStoredPreferences,
+    getMainWindow: () => win,
+    getStreamSessionSnapshot: () => streamSessionTracker.snapshot(),
+    getLicenseGatePopout: () => ({ allowed: true }),
+    getViewerCount: () => queryViewerCountHelix(),
+    onTrayMenuRefresh: () => {
+      if (trayManager) trayManager.rebuildMenu();
+    },
+    getActiveTheme: () => runtimeActiveTheme || getRuntimeActiveTheme(),
+    getDeckButtonsForPopout: async () => {
+      const profile = loadProfile(currentActiveProfile);
+      const raw = profile.buttons || [];
+      const getAppIcon = async (filePath) => {
+        try {
+          if (!filePath || String(filePath).startsWith('shell:AppsFolder')) return null;
+          if (typeof extractIcon !== 'function') return null;
+          const iconBuffer = extractIcon(filePath, 64);
+          if (iconBuffer) {
+            const image = nativeImage.createFromBuffer(iconBuffer);
+            return image.toDataURL();
+          }
+        } catch {
+          /* non-fatal */
+        }
+        return null;
+      };
+      const buttons = await Promise.all(
+        raw.map((b) => enrichButtonForPopout(b, { getAppIcon })),
+      );
+      const pages = profile.pages && Array.isArray(profile.pages) ? profile.pages.length : 1;
+      return { buttons, pages };
+    },
+  });
+  trayManager = createTrayManager({
+    app,
+    Tray,
+    Menu,
+    nativeImage,
+    getMainWindow: () => win,
+    getPopoutMenuItems: () => (popoutManager ? popoutManager.getTrayMenuItems() : []),
+    onQuit: () => {
+      isQuitting = true;
+      try {
+        if (ravenReplyBridge) ravenReplyBridge.stop();
+      } catch (e) {}
+      app.quit();
+    },
+  });
+  trayManager.init();
+  ravenReplyBridge = createRavenReplyBridge({
+    getStatusUrls: () => [
+      'http://127.0.0.1:3004/api/ai/status',
+      'http://127.0.0.1:3014/api/ai/status',
+    ],
+    onReply: (reply) => broadcastToAllRenderers('popouts-raven-reply', reply),
+  });
+  ravenReplyBridge.start(3000);
   recordFeedbackAppSession();
   try {
     initTwitchOAuthHost();
@@ -6923,12 +7074,12 @@ app.whenReady().then(() => {
       // Build integrated themes submenu (themes + skins)
       const themesSubmenu = [
         // Built-in themes
-        { id: 'theme_dark', label: '🌙 Dark', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'dark'); } },
-        { id: 'theme_light', label: '☀️ Light', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'light'); } },
-        { id: 'theme_red', label: '❤️ Red', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'red'); } },
-        { id: 'theme_purple', label: '💜 Purple', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'purple'); } },
-        { id: 'theme_blue', label: '💙 Blue', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'blue'); } },
-        { id: 'theme_darkpop', label: '🎵 Dark Pop', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'darkpop'); } }
+        { id: 'theme_dark', label: '🌙 Dark', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'dark') },
+        { id: 'theme_light', label: '☀️ Light', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'light') },
+        { id: 'theme_red', label: '❤️ Red', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'red') },
+        { id: 'theme_purple', label: '💜 Purple', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'purple') },
+        { id: 'theme_blue', label: '💙 Blue', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'blue') },
+        { id: 'theme_darkpop', label: '🎵 Dark Pop', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'darkpop') }
       ];
       
       // Add skins as additional themes
@@ -6939,7 +7090,7 @@ app.whenReady().then(() => {
             id: `theme_${skin.id}`,
             label: `🎨 ${skin.name}`,
             type: 'radio',
-            click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', skin.id); }
+            click: () => ipcMain.emit('sync-theme', null, skin.id)
           });
         }
       }
@@ -7033,6 +7184,8 @@ app.whenReady().then(() => {
 
   // Listen for theme changes from renderer and sync menu radio states
   ipcMain.on('sync-theme', (event, themeName) => {
+    if (themeName) runtimeActiveTheme = themeName;
+    publishThemeToAllRenderers(themeName);
     try {
       const menu = Menu.getApplicationMenu();
       if (!menu) return;
@@ -7075,11 +7228,6 @@ app.whenReady().then(() => {
   // Allow renderer to request applying a theme which will be broadcast back to renderer(s)
   ipcMain.on('request-apply-theme', (event, themeName) => {
     try {
-      if (win && !win.isDestroyed()) {
-        // Broadcast theme-change to the renderer processes
-        win.webContents.send('theme-change', themeName);
-      }
-      // Also sync the native menu radio states
       ipcMain.emit('sync-theme', event, themeName);
     } catch (e) {
       console.warn('request-apply-theme failed', e);
@@ -7114,6 +7262,23 @@ app.whenReady().then(() => {
   });
   ipcMain.on('window-close', () => {
     try { if (win && !win.isDestroyed()) win.close(); } catch (e) { console.warn('window-close failed', e); }
+  });
+
+  ipcMain.on('popout-window-minimize', (event) => {
+    try {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (w && !w.isDestroyed()) w.minimize();
+    } catch (e) {
+      console.warn('popout-window-minimize failed', e);
+    }
+  });
+  ipcMain.on('popout-window-close', (event) => {
+    try {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (w && !w.isDestroyed()) w.close();
+    } catch (e) {
+      console.warn('popout-window-close failed', e);
+    }
   });
 
   // Handle window move requests from renderer
@@ -7625,6 +7790,24 @@ app.whenReady().then(() => {
   });
 });
 
+app.on('window-all-closed', () => {
+  const prefs = getStoredPreferences();
+  if (prefs.closeToTray !== false && !isQuitting) {
+    return;
+  }
+  if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
+  try {
+    if (trayManager) trayManager.destroy();
+  } catch (e) {}
+  try {
+    if (ravenReplyBridge) ravenReplyBridge.stop();
+  } catch (e) {}
+});
+
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   try { ravenHost.stopRaven(); } catch (e) {}
@@ -7841,6 +8024,8 @@ ipcMain.handle('post-socials', async (_event, opts = {}) => {
 ipcMain.handle('speak-tts-deck', async (_event, opts = {}) => {
   const profile = loadProfile(currentActiveProfile);
   const fn = createExecuteSpeakTtsFn({ config: profile, twitchUserName });
+  const text = opts.text;
+  if (text) pushRavenReplyText(text, { source: opts.source || 'speak-tts' });
   return fn({
     text: opts.text,
     optional: false,
