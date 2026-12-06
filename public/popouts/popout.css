@@ -11,9 +11,18 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
   background: transparent;
   overflow: hidden;
+}
+
+.popout-box-body {
+  display: block;
+  min-height: 100%;
+  align-items: stretch;
+  justify-content: stretch;
 }
 
 .popout-root {
@@ -283,135 +292,236 @@ body {
   color: var(--text-secondary);
 }
 
-/* —— Unified pop-out box —— */
-.popout-root--box {
+/* —— Landscape pop-out box (fixed layout) —— */
+.popout-root--landscape {
   min-height: 100%;
+  border-radius: 8px;
 }
 
-.popout-box-subtitle {
+.popout-root--landscape .popout-box-surface {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-secondary);
+}
+
+.popout-box-title {
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.popout-titlebar-btn {
+  -webkit-app-region: no-drag;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.popout-pin-btn--off {
+  opacity: 0.45;
+}
+
+.popout-box-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 12px;
+  padding: 6px 12px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-primary) 55%, transparent);
+  flex-shrink: 0;
+}
+
+.popout-box-stats--hidden {
+  display: none;
+}
+
+.popout-stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.popout-stat-value {
+  font-family: 'Roboto', sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.popout-stat-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 10px;
   font-weight: 400;
-  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--text-tertiary, var(--text-secondary));
-  margin-left: 6px;
+  margin-top: 2px;
 }
 
-.popout-box-tiles {
+.popout-box-main {
   flex: 1;
   display: grid;
-  gap: 10px;
-  padding: 10px;
-  overflow: auto;
-  align-content: start;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: minmax(140px, 28%) 1fr;
+  min-height: 0;
 }
 
-.popout-box-tiles--single {
+.popout-root--no-raven .popout-box-main {
   grid-template-columns: 1fr;
 }
 
-.popout-box-tiles--multi {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.popout-box-raven {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px;
+  border-right: 1px solid color-mix(in srgb, var(--border-primary) 45%, transparent);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
-@media (max-width: 420px) {
-  .popout-box-tiles--multi {
-    grid-template-columns: 1fr;
-  }
+.popout-box-raven--hidden {
+  display: none;
 }
 
-.popout-box-tile {
+.popout-raven-line {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-primary) 35%, transparent);
+}
+
+.popout-raven-meta {
+  font-size: 10px;
+  color: var(--text-tertiary, var(--text-secondary));
+  margin-bottom: 3px;
+}
+
+.popout-raven-text {
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.popout-box-stack {
   display: flex;
   flex-direction: column;
-  min-height: 100px;
-  border: 1px solid var(--border-primary, rgba(255, 255, 255, 0.1));
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-tertiary, #0f3460) 88%, transparent);
-  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
 }
 
-.popout-box-tile--wide,
-.popout-box-tiles--single .popout-box-tile--buttons {
-  grid-column: 1 / -1;
+.popout-box-feed {
+  flex: 1 1 50%;
+  min-height: 88px;
+  overflow: auto;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-primary) 40%, transparent);
 }
 
-.popout-box-tile--dragging {
-  opacity: 0.55;
+.popout-box-feed--hidden {
+  display: none;
 }
 
-.popout-box-tile--drop-target {
-  outline: 2px dashed var(--accent-primary, #e94560);
-  outline-offset: 2px;
+.popout-feed-line {
+  padding: 4px 0;
+  line-height: 1.4;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-primary) 22%, transparent);
 }
 
-.popout-box-tile-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--border-primary, rgba(255, 255, 255, 0.08));
-  background: color-mix(in srgb, var(--bg-secondary, #16213e) 70%, transparent);
-  -webkit-app-region: no-drag;
+.popout-feed-line:last-child {
+  border-bottom: none;
 }
 
-.popout-box-tile-drag {
-  cursor: grab;
+.popout-feed-ts {
+  font-size: 10px;
   color: var(--text-tertiary, var(--text-secondary));
-  user-select: none;
-  font-size: 11px;
-  letter-spacing: -2px;
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
-.popout-box-tile-title {
-  font-size: 11px;
+.popout-feed-user {
+  color: var(--accent-primary, #e94560);
+  font-weight: 500;
+  margin-right: 4px;
+}
+
+.popout-feed-msg {
+  color: var(--text-primary);
+}
+
+.popout-feed-line--event {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.popout-feed-event-label {
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 6px;
+  color: var(--text-tertiary);
+  font-style: normal;
+}
+
+.popout-feed-line--reminder {
+  font-size: 12px;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-primary, #e94560) 12%, transparent);
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin: 4px 0;
+  border-bottom: none;
+}
+
+.popout-feed-reminder-badge {
+  display: inline-block;
+  font-size: 9px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-secondary);
+  margin-right: 8px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  color: var(--accent-primary, #e94560);
 }
 
-.popout-box-tile-body {
-  flex: 1;
+.popout-box-buttons {
+  flex-shrink: 0;
   min-height: 0;
-  overflow: auto;
-  padding: 8px;
-  font-size: var(--popout-font-size, 13px);
+  padding: 0;
+  background: color-mix(in srgb, var(--bg-primary) 35%, var(--bg-secondary));
 }
 
-.popout-section-mount--buttons {
+.popout-box-buttons--hidden {
+  display: none;
+}
+
+.popout-box-buttons-row {
   display: flex;
-  flex-direction: column;
-  min-height: 80px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 10px;
+  align-items: stretch;
+  scrollbar-width: thin;
 }
 
-.popout-section-mount--buttons .popout-buttons-stage {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+.popout-box-buttons-row .sound-card--popout {
+  flex-shrink: 0;
 }
 
-.popout-sound-grid.popout-sound-grid--fixed-cols {
-  display: grid;
-  grid-template-columns: repeat(var(--popout-btn-cols, 3), minmax(0, var(--card-size, 88px)));
-  column-gap: var(--card-gap, 8px);
-  row-gap: var(--card-gap, 8px);
-  grid-auto-rows: minmax(var(--card-size, 88px), auto);
-  justify-content: center;
-  margin: 0 auto;
-  width: max-content;
-  max-width: 100%;
-}
-
-.popout-empty-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.popout-section-clear {
-  margin-bottom: 6px;
-  font-size: 11px;
-  padding: 4px 8px;
+.popout-box-buttons-row .sound-card--popout .sound-name,
+.popout-box-buttons-row .sound-card--popout .sound-type {
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }

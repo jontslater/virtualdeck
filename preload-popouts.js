@@ -30,4 +30,5 @@ contextBridge.exposeInMainWorld('popoutAPI', {
   sendRavenReply: (payload) => ipcRenderer.send('popouts-raven-reply', payload),
   minimize: () => ipcRenderer.send('popout-window-minimize'),
   closeSelf: () => ipcRenderer.send('popout-window-close'),
+  setDockPinned: (pinned) => ipcRenderer.invoke('popouts-set-dock-pinned', pinned),
 });

@@ -1,11 +1,11 @@
 /**
- * Capture unified pop-out box proof screenshots (5 scenarios + preferences).
- * Usage: xvfb-run -a node tools/capture-popout-box-artifacts.mjs
+ * Landscape pop-out box proof screenshots.
+ * Usage: VD_USER_DATA=/tmp/vd-popout-capture xvfb-run -a node tools/capture-popout-box-artifacts.mjs
  */
 import fs from 'fs';
-import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { execFileSync } from 'child_process';
 import { _electron as electron } from 'playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,145 +39,61 @@ function seedProfile() {
     { id: 'demo-pg', name: 'Scroll', label: 'Scroll', type: 'sound', hotkey: 'Page Down' },
     { id: 'demo-nohk', name: 'Plain', label: 'Plain', type: 'sound' },
   ];
-  let profile = { buttons: samples, uiSettings: { masterVolume: 100, theme: 'dark' } };
-  if (fs.existsSync(defaultProfilePath)) {
-    try {
-      profile = { ...JSON.parse(fs.readFileSync(defaultProfilePath, 'utf8')), buttons: samples };
-    } catch {
-      /* use default */
-    }
-  }
-  fs.writeFileSync(defaultProfilePath, JSON.stringify(profile, null, 2));
+  fs.writeFileSync(
+    defaultProfilePath,
+    JSON.stringify({ buttons: samples, uiSettings: { masterVolume: 100, theme: 'dark' } }, null, 2),
+  );
   const skinsDir = path.join(userData, 'skins');
   fs.mkdirSync(skinsDir, { recursive: true });
-  for (const id of ['minimal-white', 'neon-cyber']) {
+  for (const id of ['christmas', 'neon-cyber', 'minimal-white']) {
     const src = path.join(root, 'skins', `${id}.json`);
-    if (fs.existsSync(src)) {
-      fs.copyFileSync(src, path.join(skinsDir, `${id}.json`));
-    }
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(skinsDir, `${id}.json`));
   }
 }
 
 async function launchApp() {
   return electron.launch({
     args: ['.', '--no-sandbox', `--user-data-dir=${userData}`],
-    executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron'),
+    executablePath: path.join(root, 'node_modules', 'electron/dist/electron'),
     cwd: root,
-    env: {
-      ...process.env,
-      ELECTRON_DISABLE_GPU: '1',
-    },
+    env: { ...process.env, ELECTRON_DISABLE_GPU: '1' },
     timeout: 180000,
   });
 }
 
-async function dismissTwitchBanner(page) {
-  await page.evaluate(() => {
-    try {
-      localStorage.setItem('vd_hide_twitch_banner', '1');
-    } catch (e) {}
-    document.getElementById('vd-twitch-conn-banner')?.remove();
-  });
-}
-
-function findBoxWindow(app) {
+function findBox(app) {
   return app.windows().find((w) => w.url().includes('popouts/docked-shell.html'));
 }
 
-async function savePopoutsConfig(page, mode) {
-  await page.evaluate(async (m) => {
-    const cfg = await window.electronAPI.popoutsGetConfig();
+async function savePopoutsAllEnabled(page) {
+  await page.evaluate(async () => {
     const order = ['buttons', 'chat', 'stats', 'raven', 'reminders', 'events'];
+    const cfg = await window.electronAPI.popoutsGetConfig();
     cfg.dockCombined = true;
-    if (m === 'buttons-only') {
-      cfg.entries = cfg.entries.map((e) => ({
-        ...e,
-        enabled: e.id === 'buttons',
-        order: order.indexOf(e.id),
-        customization:
-          e.id === 'buttons'
-            ? {
-                ...(e.customization || {}),
-                gridCols: 3,
-                gridRows: 3,
-                showHotkeys: true,
-                buttonIds: [],
-              }
-            : e.customization,
-      }));
-    } else if (m === 'all') {
-      cfg.entries = cfg.entries.map((e) => ({
-        ...e,
-        enabled: true,
-        order: order.indexOf(e.id),
-        customization:
-          e.id === 'buttons'
-            ? {
-                ...(e.customization || {}),
-                gridCols: 3,
-                gridRows: 3,
-                showHotkeys: true,
-                buttonIds: [],
-              }
-            : e.customization,
-      }));
-    } else if (m === 'reorder') {
-      const rev = ['events', 'raven', 'reminders', 'stats', 'chat', 'buttons'];
-      cfg.entries = cfg.entries.map((e) => ({
-        ...e,
-        order: rev.indexOf(e.id),
-      }));
-    }
+    cfg.dockBounds = { x: 80, y: 80, width: 780, height: 400 };
+    cfg.entries = cfg.entries.map((e) => ({
+      ...e,
+      enabled: true,
+      order: order.indexOf(e.id),
+      customization:
+        e.id === 'buttons'
+          ? { ...(e.customization || {}), showHotkeys: true, buttonIds: [], cardSize: 88 }
+          : e.customization,
+    }));
     await window.electronAPI.popoutsSaveConfig(cfg);
-  }, mode);
+  });
 }
 
 async function openBox(page) {
-  await page.evaluate(async () => {
-    await window.electronAPI.popoutsOpen('buttons');
-  });
-  await page.waitForTimeout(2000);
-}
-
-async function applySkin(page, app, skinId) {
-  await page.waitForFunction(
-    () => window.themeManager && typeof window.themeManager.applyThemeImmediate === 'function',
-    { timeout: 30000 },
-  );
-  const box = findBoxWindow(app);
-  if (!box) throw new Error('Pop-out box missing for skin apply');
-  await page.evaluate(async (id) => {
-    await window.themeManager.applyThemeImmediate(id, { force: true });
-    if (window.electronAPI?.popoutsSyncTheme) await window.electronAPI.popoutsSyncTheme();
-  }, skinId);
-  await page.waitForTimeout(400);
-  await box.evaluate(async (id) => {
-    if (window.vdPopoutTheme?.applyTheme) {
-      await window.vdPopoutTheme.applyTheme(id, window.popoutAPI);
-    }
-  }, skinId);
-  await box.waitForTimeout(1200);
-  return box.evaluate(() => {
-    const r = document.querySelector('.popout-root');
-    const cs = r ? getComputedStyle(r) : null;
-    return {
-      bg: cs ? cs.backgroundColor : '',
-      theme: document.documentElement.getAttribute('data-theme'),
-      hasSkin: !!document.getElementById('vd-skin-styles'),
-    };
-  });
-}
-
-function fileHash(filePath) {
-  const buf = fs.readFileSync(filePath);
-  return crypto.createHash('sha256').update(buf).digest('hex');
+  await page.evaluate(() => window.electronAPI.popoutsOpen('buttons'));
+  await page.waitForTimeout(2500);
 }
 
 async function screenshotBox(box, filePath) {
   try {
-    await box.setViewportSize({ width: 520, height: 640 });
+    await box.setViewportSize({ width: 780, height: 400 });
   } catch {
-    // window may be smaller than requested
+    /* ignore */
   }
   const clip = await box.evaluate(() => {
     const el = document.querySelector('.popout-root');
@@ -191,154 +107,230 @@ async function screenshotBox(box, filePath) {
     };
   });
   try {
-    await box.screenshot({
-      path: filePath,
-      ...(clip ? { clip } : {}),
-      timeout: 25000,
-      animations: 'disabled',
-    });
-  } catch (err) {
+    await box.screenshot({ path: filePath, ...(clip ? { clip } : {}), timeout: 25000, animations: 'disabled' });
+  } catch {
     const session = await box.context().newCDPSession(box);
     const { data } = await session.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(filePath, Buffer.from(data, 'base64'));
   }
 }
 
-async function assertGridColumns(box, minCols = 2) {
-  const cols = await box.evaluate(() => {
-    const grid = document.querySelector('.popout-sound-grid--fixed-cols');
-    if (!grid) return 0;
-    const style = getComputedStyle(grid);
-    const m = style.gridTemplateColumns.match(/repeat\((\d+)/);
-    if (m) return parseInt(m[1], 10);
-    return style.gridTemplateColumns.split(' ').filter((p) => p && p !== 'none').length;
-  });
-  if (cols < minCols) throw new Error(`Expected >=${minCols} button grid columns, got ${cols}`);
-  return cols;
+async function applySkin(page, app, skinId) {
+  await page.waitForFunction(
+    () => window.themeManager && typeof window.themeManager.applyThemeImmediate === 'function',
+    { timeout: 30000 },
+  );
+  await page.evaluate(async (id) => {
+    await window.themeManager.applyThemeImmediate(id, { force: true });
+  }, skinId);
+  const box = findBox(app);
+  if (!box) throw new Error('Pop-out missing during skin apply');
+  try {
+    localStorage.setItem('virtualdeck-theme-v1', skinId);
+  } catch (e) {}
+  const meta = await box.evaluate(async (id) => {
+    try {
+      localStorage.setItem('virtualdeck-theme-v1', id);
+    } catch (e) {}
+    if (window.vdPopoutTheme?.applyTheme) await window.vdPopoutTheme.applyTheme(id, window.popoutAPI);
+    return {
+      theme: document.documentElement.getAttribute('data-theme'),
+      hasSkinTag: !!document.getElementById('vd-skin-styles'),
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim(),
+    };
+  }, skinId);
+  await box.waitForTimeout(600);
+  return meta;
 }
 
-async function assertTileCount(box, minTiles) {
-  const n = await box.locator('.popout-box-tile').count();
-  if (n < minTiles) throw new Error(`Expected >=${minTiles} tiles, got ${n}`);
-  return n;
+async function injectDemo(box) {
+  await box.evaluate(() => {
+    if (window.vdPopoutBox?.injectDemoFeed) window.vdPopoutBox.injectDemoFeed();
+  });
+  await box.waitForTimeout(300);
+}
+
+async function readFonts(page, box) {
+  const dashboard = await page.evaluate(() => {
+    const card = document.querySelector('#sound-grid .sound-card .sound-name');
+    const body = getComputedStyle(document.body);
+    const name = card ? getComputedStyle(card) : null;
+    return {
+      bodyFamily: body.fontFamily,
+      bodySize: body.fontSize,
+      bodyWeight: body.fontWeight,
+      cardNameFamily: name ? name.fontFamily : null,
+      cardNameSize: name ? name.fontSize : null,
+      cardNameWeight: name ? name.fontWeight : null,
+    };
+  });
+  const pop = await box.evaluate(() => {
+    const card = document.querySelector('.popout-box-buttons-row .sound-name');
+    const body = getComputedStyle(document.body);
+    const name = card ? getComputedStyle(card) : null;
+    return {
+      bodyFamily: body.fontFamily,
+      cardNameFamily: name ? name.fontFamily : null,
+      cardNameSize: name ? name.fontSize : null,
+    };
+  });
+  return { dashboard, popout: pop };
 }
 
 async function run() {
   seedProfile();
   const app = await launchApp();
   const page = await app.firstWindow();
-  await page.waitForLoadState('load');
-  await page.waitForSelector('#preferences-modal', { state: 'attached', timeout: 120000 });
-  await page.waitForTimeout(3000);
-  await dismissTwitchBanner(page);
-
-  // Preferences heading (modal content only)
-  const prefOk = await page.evaluate(() => {
-    try {
-      if (typeof openPreferencesModal === 'function') {
-        openPreferencesModal();
-        const m = document.getElementById('preferences-modal');
-        return !!(m && !m.classList.contains('hidden'));
-      }
-      return false;
-    } catch (e) {
-      return String(e);
-    }
-  });
-  if (prefOk !== true) {
-    throw new Error(`openPreferencesModal failed: ${prefOk}`);
-  }
-  await page.waitForTimeout(400);
+  await page.waitForSelector('#sound-grid', { state: 'attached', timeout: 120000 });
+  await page.waitForTimeout(5000);
   await page.evaluate(() => {
-    const modal = document.getElementById('preferences-modal');
-    const panel = modal?.querySelector('.preferences-modal-content');
-    const body = modal?.querySelector('.preferences-content');
-    if (panel) panel.scrollTop = 0;
-    if (body) body.scrollTop = 0;
+    try {
+      localStorage.setItem('vd_hide_twitch_banner', '1');
+    } catch (e) {}
+    document.getElementById('vd-twitch-conn-banner')?.remove();
   });
-  const headerPath = path.join(outDir, 'electron-preferences-heading.png');
-  const headerShot = await page.evaluate(async (outHint) => {
-    const panel = document.querySelector('#preferences-modal:not(.hidden) .modal-header');
-    if (!panel) return { ok: false, reason: 'no header' };
-    const r = panel.getBoundingClientRect();
-    return {
-      ok: true,
-      clip: {
+
+  await savePopoutsAllEnabled(page);
+  await openBox(page);
+  let box = findBox(app);
+  if (!box) throw new Error('Pop-out window missing');
+
+  await injectDemo(box);
+  await screenshotBox(box, path.join(outDir, 'electron-popout-landscape-default.png'));
+
+  const pinOnPath = path.join(outDir, 'electron-popout-pin-on.png');
+  await box.evaluate(async () => {
+    if (window.popoutAPI?.setDockPinned) await window.popoutAPI.setDockPinned(true);
+  });
+  await box.waitForTimeout(400);
+  const pinOnState = await box.evaluate(() => ({
+    pressed: document.getElementById('btn-pin')?.getAttribute('aria-pressed'),
+  }));
+  if (pinOnState.pressed !== 'true') throw new Error('Pin on state wrong');
+  await screenshotBox(box, pinOnPath);
+
+  await box.evaluate(async () => {
+    if (window.popoutAPI?.setDockPinned) await window.popoutAPI.setDockPinned(false);
+  });
+  await box.waitForTimeout(400);
+  const pinOffState = await box.evaluate(() => ({
+    pressed: document.getElementById('btn-pin')?.getAttribute('aria-pressed'),
+    off: document.getElementById('btn-pin')?.classList.contains('popout-pin-btn--off'),
+  }));
+  if (pinOffState.pressed !== 'false' || !pinOffState.off) throw new Error('Pin off state wrong');
+  await screenshotBox(box, path.join(outDir, 'electron-popout-pin-off.png'));
+  await box.evaluate(async () => {
+    if (window.popoutAPI?.setDockPinned) await window.popoutAPI.setDockPinned(true);
+  });
+
+  await applySkin(page, app, 'dark');
+  await injectDemo(box);
+  const darkPath = path.join(outDir, 'electron-popout-landscape-dark.png');
+  await screenshotBox(box, darkPath);
+
+  const neonMeta = await applySkin(page, app, 'neon-cyber');
+  box = findBox(app);
+  if (!neonMeta.hasSkinTag) {
+    throw new Error(`neon-cyber not applied: ${JSON.stringify(neonMeta)}`);
+  }
+  await injectDemo(box);
+  const neonPath = path.join(outDir, 'electron-popout-landscape-neon-cyber.png');
+  await screenshotBox(box, neonPath);
+
+  const neonBorder = await box.evaluate(() => {
+    const root = document.querySelector('.popout-root');
+    return root ? getComputedStyle(root).borderColor : '';
+  });
+  const accentLooksNeon =
+    /00ffff|0,\s*255,\s*255/i.test(neonMeta.accent || '') ||
+    /00ffff|0,\s*255,\s*255/i.test(neonBorder || '');
+  if (!accentLooksNeon) {
+    throw new Error(`neon skin not visible: accent=${neonMeta.accent} border=${neonBorder}`);
+  }
+
+  const fonts = await readFonts(page, box);
+  fs.writeFileSync(path.join(outDir, 'electron-popout-font-metrics.json'), JSON.stringify(fonts, null, 2));
+
+  const dashCardPath = path.join(outDir, 'electron-font-dashboard-card.png');
+  const popCardPath = path.join(outDir, 'electron-font-popout-card.png');
+  async function shotSelector(target, selector, filePath) {
+    const clip = await target.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
         x: Math.max(0, r.x),
         y: Math.max(0, r.y),
         width: Math.ceil(r.width),
         height: Math.ceil(r.height),
-      },
-      text: panel.querySelector('h2')?.textContent || '',
-    };
-  }, headerPath);
-  if (!headerShot.ok) throw new Error(`Preferences header missing: ${headerShot.reason}`);
-  if (!/^Preferences/i.test(headerShot.text.trim())) {
-    throw new Error(`Preferences heading wrong: ${headerShot.text}`);
+      };
+    }, selector);
+    if (!clip) throw new Error(`Missing ${selector}`);
+    await target.screenshot({ path: filePath, clip, timeout: 20000, animations: 'disabled' });
   }
-  await page.screenshot({
-    path: headerPath,
-    clip: headerShot.clip,
-    animations: 'disabled',
-    timeout: 60000,
+  try {
+    await shotSelector(page, '#sound-grid .sound-card:not(.add-card)', dashCardPath);
+  } catch (err) {
+    console.warn('Dashboard card screenshot skipped:', err.message);
+  }
+  try {
+    await shotSelector(box, '.popout-box-buttons-row .sound-card', popCardPath);
+  } catch (err) {
+    console.warn('Pop-out card screenshot skipped:', err.message);
+  }
+
+  const montagePath = path.join(outDir, 'electron-font-dashboard-vs-popout.png');
+  if (fs.existsSync(dashCardPath) && fs.existsSync(popCardPath)) {
+    try {
+      execFileSync('montage', [dashCardPath, popCardPath, '-geometry', '+8+0', '-tile', '2x1', montagePath], {
+        stdio: 'pipe',
+      });
+    } catch {
+      fs.copyFileSync(popCardPath, montagePath);
+    }
+  } else if (fs.existsSync(popCardPath)) {
+    fs.copyFileSync(popCardPath, montagePath);
+  }
+
+  if (!fonts.dashboard.bodyFamily.toLowerCase().includes('roboto')) {
+    throw new Error(`Dashboard font unexpected: ${fonts.dashboard.bodyFamily}`);
+  }
+  if (!fonts.popout.bodyFamily.toLowerCase().includes('roboto')) {
+    throw new Error(`Pop-out font unexpected: ${fonts.popout.bodyFamily}`);
+  }
+
+  const feedOk = await box.evaluate(() => {
+    const feed = document.getElementById('box-feed');
+    if (!feed) return false;
+    const hasChat = !!feed.querySelector('.popout-feed-line--chat');
+    const hasEvent = !!feed.querySelector('.popout-feed-line--event');
+    const hasRem = !!feed.querySelector('.popout-feed-line--reminder');
+    const hasRaven = !!document.querySelector('.popout-raven-text');
+    const hasStats = !!document.querySelector('.popout-stat-value');
+    const row = document.querySelector('.popout-box-buttons-row');
+    const btnCount = row ? row.querySelectorAll('.sound-card').length : 0;
+    return hasChat && hasEvent && hasRem && hasRaven && hasStats && btnCount >= 2;
   });
+  if (!feedOk) throw new Error('Layout content check failed');
 
-  await savePopoutsConfig(page, 'buttons-only');
-  await openBox(page);
-  let box = findBoxWindow(app);
-  if (!box) throw new Error('Pop-out box window missing');
-  await box.waitForSelector('.popout-sound-grid--fixed-cols', { state: 'attached', timeout: 30000 });
-  await assertGridColumns(box, 2);
-  await page.evaluate(() => document.getElementById('preferences-modal')?.classList.add('hidden'));
-  await screenshotBox(box, path.join(outDir, 'electron-popout-box-buttons-grid.png'));
-
-  await savePopoutsConfig(page, 'all');
-  await page.waitForTimeout(1500);
-  box = findBoxWindow(app);
-  if (!box) {
-    await openBox(page);
-    box = findBoxWindow(app);
-  }
-  await assertTileCount(box, 5);
-  await screenshotBox(box, path.join(outDir, 'electron-popout-box-all-sections.png'));
-
-  await savePopoutsConfig(page, 'reorder');
-  await page.waitForTimeout(1200);
-  const orderText = await box.evaluate(() =>
-    [...document.querySelectorAll('.popout-box-tile')].map((t) => t.getAttribute('data-section-id')),
-  );
-  if (orderText[0] !== 'events' || orderText[orderText.length - 1] !== 'buttons') {
-    throw new Error(`Reorder failed: ${orderText.join(',')}`);
-  }
-  await screenshotBox(box, path.join(outDir, 'electron-popout-box-reordered.png'));
-
-  const whitePath = path.join(outDir, 'electron-popout-box-skin-minimal-white.png');
-  const neonPath = path.join(outDir, 'electron-popout-box-skin-neon-cyber.png');
-  const whiteMetrics = await applySkin(page, app, 'minimal-white');
-  box = findBoxWindow(app);
-  await screenshotBox(box, whitePath);
-  const neonMetrics = await applySkin(page, app, 'neon-cyber');
-  box = findBoxWindow(app);
-  await screenshotBox(box, neonPath);
-
-  if (whiteMetrics.bg === neonMetrics.bg && whiteMetrics.theme === neonMetrics.theme) {
-    throw new Error(
-      `Skin metrics unchanged: ${JSON.stringify({ whiteMetrics, neonMetrics })}`,
-    );
-  }
-  if (fileHash(whitePath) === fileHash(neonPath)) {
-    throw new Error('Skin screenshots are byte-identical');
-  }
+  const landscape = await box.evaluate(() => {
+    const r = document.querySelector('.popout-root')?.getBoundingClientRect();
+    return r ? r.width > r.height : false;
+  });
+  if (!landscape) throw new Error('Box is not landscape');
 
   await app.close();
+
   const paths = [
-    'electron-preferences-heading.png',
-    'electron-popout-box-buttons-grid.png',
-    'electron-popout-box-all-sections.png',
-    'electron-popout-box-reordered.png',
-    'electron-popout-box-skin-minimal-white.png',
-    'electron-popout-box-skin-neon-cyber.png',
+    'electron-popout-landscape-default.png',
+    'electron-popout-landscape-dark.png',
+    'electron-popout-landscape-neon-cyber.png',
+    'electron-popout-pin-on.png',
+    'electron-popout-pin-off.png',
+    'electron-font-dashboard-vs-popout.png',
+    'electron-popout-font-metrics.json',
   ].map((f) => path.join(outDir, f));
+  console.log('Dashboard UI font (from metrics):', fonts.dashboard.bodyFamily);
   console.log('Artifacts:\n' + paths.join('\n'));
 }
 

@@ -15,7 +15,8 @@ const cfg = normalizePopoutsConfig(null);
 assert.strictEqual(cfg.entries.length, POPOUT_IDS.length);
 assert.ok(cfg.entries.every((e) => typeof e.order === 'number'));
 assert.strictEqual(cfg.dockCombined, true, 'default single pop-out box');
-assert.ok(cfg.dockBounds.width >= cfg.dockBounds.height * 0.7, 'dock bounds roughly square');
+assert.ok(cfg.dockBounds.width > cfg.dockBounds.height, 'dock bounds landscape');
+assert.strictEqual(cfg.dockPinnedOnTop, true);
 
 const patched = normalizePopoutsConfig({
   entries: [{ id: 'chat', enabled: true, fontSize: 16 }],

@@ -84,6 +84,22 @@
   color: var(--text-primary);
   border-color: var(--border-primary);
 }
+.popout-root--landscape .popout-box-surface {
+  background: var(--bg-secondary) !important;
+  color: var(--text-primary);
+}
+.popout-box-stats,
+.popout-box-raven,
+.popout-box-feed,
+.popout-box-buttons {
+  color: var(--text-primary);
+}
+.popout-stat-value {
+  color: var(--text-primary);
+}
+.popout-feed-user {
+  color: var(--accent-secondary, var(--accent-primary));
+}
 .popout-titlebar {
   background: var(--bg-tertiary);
   color: var(--text-primary);
@@ -121,13 +137,17 @@ body {
     if (!BUILT_IN_THEMES.includes(name) && api && typeof api.loadSkin === 'function') {
       try {
         const skinData = await api.loadSkin(name);
-        if (gen !== applyGeneration) return;
-        if (skinData) injectSkinStyles(skinData);
+        const superseded =
+          gen !== applyGeneration &&
+          document.documentElement.getAttribute('data-theme') !== name;
+        if (!superseded && skinData) injectSkinStyles(skinData);
       } catch (e) {
         console.warn('[popout-theme] loadSkin failed', e);
       }
     }
-    if (gen !== applyGeneration) return;
+    if (gen !== applyGeneration && document.documentElement.getAttribute('data-theme') !== name) {
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, name);
     } catch (e) {}
@@ -135,7 +155,22 @@ body {
   }
 
   function initPopoutTheme(api) {
-    const run = async (themeName) => applyTheme(themeName, api);
+    const run = async (themeName) => {
+      let name = themeName || 'dark';
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (
+          stored &&
+          !BUILT_IN_THEMES.includes(stored) &&
+          BUILT_IN_THEMES.includes(name)
+        ) {
+          name = stored;
+        }
+      } catch (e) {
+        /* ignore */
+      }
+      return applyTheme(name, api);
+    };
 
     if (api && typeof api.onThemeChange === 'function') {
       api.onThemeChange((themeName) => {
