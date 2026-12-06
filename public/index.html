@@ -1490,6 +1490,50 @@
           </div>
         </div>
 
+        <!-- Window & tray -->
+        <div class="preferences-section" id="window-tray-preferences-section">
+          <h3>Window &amp; tray</h3>
+          <div class="preference-item">
+            <label for="close-to-tray-checkbox">
+              <input type="checkbox" id="close-to-tray-checkbox" checked />
+              Close to system tray (when off, closing the window quits VirtualDeck)
+            </label>
+            <small>When enabled, the ✕ button hides VirtualDeck; use the tray icon to open or quit.</small>
+          </div>
+        </div>
+
+        <!-- Pop-out manager -->
+        <div class="preferences-section" id="popouts-manager-section">
+          <h3>Pop-out manager</h3>
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:0">
+            Small always-on-top panels for chat, stats, deck buttons, Raven replies, reminders, and live events.
+          </p>
+          <div class="preference-item">
+            <label>
+              <input type="checkbox" id="popouts-dock-combined" />
+              Dock enabled pop-outs into one combined panel (in list order)
+            </label>
+          </div>
+          <div id="popouts-manager-list" class="popouts-manager-list"></div>
+          <div class="preference-item license-actions" style="margin-top:10px">
+            <button type="button" id="popouts-arrange-btn" class="preference-button">Arrange pop-outs</button>
+            <button type="button" id="popouts-manager-save" class="preference-button primary">Save pop-out settings</button>
+          </div>
+        </div>
+
+        <div id="popouts-customize-panel" class="hidden popouts-customize-overlay">
+          <div class="modal-content preferences-modal-content" style="max-width:520px;width:92%;max-height:85vh;overflow:auto;">
+            <div class="modal-header">
+              <h2 id="popouts-customize-title">Customize pop-out</h2>
+              <button type="button" id="popouts-customize-close" class="modal-close">✕</button>
+            </div>
+            <div id="popouts-customize-body" class="preferences-content"></div>
+            <div class="preferences-actions">
+              <button type="button" id="popouts-customize-apply" class="preference-button primary">Apply</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Updates Section -->
         <div class="preferences-section">
           <h3>Updates</h3>
@@ -3150,6 +3194,7 @@
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>
   <script src="master-volume.js"></script>
+  <script src="popouts-manager.js"></script>
   <script src="script.js"></script>
   <script src="macro-hotkeys.js"></script>
   <script src="macro-scene-picker.js"></script>

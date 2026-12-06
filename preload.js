@@ -249,4 +249,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getHydrationUrl: async () => ipcRenderer.invoke('get-hydration-url'),
   pickAudioFileForSounds: async () => ipcRenderer.invoke('pick-audio-file-for-sounds'),
   onHydrationStateChanged: (callback) => ipcRenderer.on('hydration-state-changed', (_event, data) => callback(data)),
+  popoutsGetConfig: async () => ipcRenderer.invoke('popouts-get-config'),
+  popoutsSaveConfig: async (config) => ipcRenderer.invoke('popouts-save-config', config),
+  popoutsOpen: async (id) => ipcRenderer.invoke('popouts-open', id),
+  popoutsClose: async (id) => ipcRenderer.invoke('popouts-close', id),
+  popoutsArrange: async () => ipcRenderer.invoke('popouts-arrange'),
+  popoutsToggleDocked: async (docked) => ipcRenderer.invoke('popouts-toggle-docked', docked),
 });

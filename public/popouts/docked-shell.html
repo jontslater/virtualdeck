@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="popout.css" />
+  <title>VirtualDeck Pop-outs</title>
+  <script>
+    (function () {
+      try {
+        const t = localStorage.getItem('vdTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="root" class="popout-root">
+    <div class="popout-titlebar">
+      <span>Docked pop-outs</span>
+      <span class="spacer"></span>
+      <button type="button" id="btn-min">—</button>
+      <button type="button" id="btn-close">✕</button>
+    </div>
+    <div id="docked-body" class="popout-body"></div>
+  </div>
+  <script src="docked-renderer.js"></script>
+</body>
+</html>

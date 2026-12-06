@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, Menu, dialog, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, Menu, dialog, safeStorage, shell, Tray, Notification, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { installProductionConsole, packagedArgvFlag } = require('./lib/vd-console');
@@ -83,6 +83,10 @@ const { sanitizeFeedbackPayload, postFeedbackPayload } = require('./lib/feedback
 const { FEEDBACK_PROMPT_DELAY_MS } = require('./lib/feedback/constants');
 const { isFeedbackEndpointConfigured } = require('./lib/feedback/config');
 const { createHydrationService } = require('./lib/hydration-service');
+const { createPopoutManager } = require('./lib/popouts/popout-manager');
+const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
+const { createTrayManager } = require('./lib/tray-manager');
+const { createRavenReplyBridge } = require('./lib/popouts/raven-reply-bridge');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -897,6 +901,10 @@ async function checkStreamAndResetHydration() {
 
     const transition = hydrationService.resolveStreamLiveTransition(hydrationStreamLiveState, isLive);
     hydrationStreamLiveState = transition.previous;
+    const sessTransition = streamSessionTracker.setStreamLive(isLive);
+    if (sessTransition.transitioned === 'live') {
+      broadcastToAllRenderers('stream-session-reset', streamSessionTracker.snapshot());
+    }
 
     if (transition.shouldReset) {
       const config = loadHydrationConfig();
@@ -978,6 +986,29 @@ function stopStreamMonitor() {
 }
 
 let win;
+let isQuitting = false;
+let popoutManager = null;
+let trayManager = null;
+let ravenReplyBridge = null;
+const streamSessionTracker = createStreamSessionTracker();
+
+function broadcastToAllRenderers(channel, payload) {
+  try {
+    if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+  } catch (e) {
+    console.warn('[broadcast]', channel, e && e.message);
+  }
+  if (popoutManager) popoutManager.broadcast(channel, payload);
+}
+
+function pushRavenReplyText(text, meta) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return;
+  const payload = { text: trimmed, at: Date.now(), source: (meta && meta.source) || 'raven' };
+  if (ravenReplyBridge) ravenReplyBridge.push(trimmed, meta);
+  broadcastToAllRenderers('popouts-raven-reply', payload);
+}
+
 let overlayWindow;
 let overlayServer;
 let overlayWSS;
@@ -1052,6 +1083,28 @@ function createWindow() {
   // Set context menu
   win.webContents.on('context-menu', (e, params) => {
     contextMenu.popup({ window: win });
+  });
+
+  win.on('close', (e) => {
+    if (isQuitting) return;
+    const prefs = getStoredPreferences();
+    const closeToTray = prefs.closeToTray !== false;
+    if (!closeToTray) return;
+    e.preventDefault();
+    try {
+      if (!prefs.trayNoticeShown) {
+        if (Notification.isSupported()) {
+          new Notification({
+            title: 'VirtualDeck',
+            body: 'VirtualDeck is still running in the tray.',
+          }).show();
+        }
+        saveStoredPreferences({ ...prefs, trayNoticeShown: true });
+      }
+    } catch (err) {
+      console.warn('[Tray] notice failed:', err && err.message);
+    }
+    win.hide();
   });
 }
 
@@ -1964,6 +2017,14 @@ function handleAIAudioCommands() {
           console.log('🎬 [AI Clip] Host asked to clip — creating a Twitch clip');
           void createTwitchClipAndAnnounce({ requestedBy: 'Raven' });
           return;
+        }
+
+        const replyText =
+          command.replyText ||
+          command.responseText ||
+          (command.action === 'speak' || command.action === 'show-text' ? command.text : null);
+        if (replyText) {
+          pushRavenReplyText(replyText, { source: 'raven-command' });
         }
 
         if (command.action === 'play-audio-file' && command.filePath) {
@@ -4037,17 +4098,16 @@ ipcMain.handle('is-stream-live', async () => {
   }
 });
 
-// IPC: get current viewer count for the channel
-ipcMain.handle('get-viewer-count', async () => {
+async function queryViewerCountHelix() {
   try {
     if (!twitchUserId) await getUserId();
     if (!twitchClientId || !twitchToken) return 0;
-    
+
     const resp = await fetch(`https://api.twitch.tv/helix/streams?user_id=${encodeURIComponent(twitchUserId)}`, {
       headers: {
         'Client-ID': twitchClientId,
-        'Authorization': `Bearer ${twitchToken}`
-      }
+        Authorization: `Bearer ${twitchToken}`,
+      },
     });
     const data = await resp.json();
     if (data.data && data.data.length > 0) {
@@ -4058,7 +4118,10 @@ ipcMain.handle('get-viewer-count', async () => {
     console.error('Error fetching viewer count:', err);
     return 0;
   }
-});
+}
+
+// IPC: get current viewer count for the channel
+ipcMain.handle('get-viewer-count', async () => queryViewerCountHelix());
 
 // IPC: get total follower count for the channel
 ipcMain.handle('get-follower-count', async () => {
@@ -5261,7 +5324,7 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
       firstTimeChatters.add(uname);
       // Send first-chat walk-on event
       if (win && win.webContents) {
-        win.webContents.send('twitch-eventsub', {
+        broadcastToAllRenderers('twitch-eventsub', {
           type: 'first-chat-walkon',
           event: {
             user_id: userId,
@@ -5320,7 +5383,7 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
     
     // Forward chat event to renderer via IPC
     if (win && win.webContents) {
-      win.webContents.send('twitch-chat-event', {
+      broadcastToAllRenderers('twitch-chat-event', {
         type: 'chat',
         user: tags.username,
         message,
@@ -5967,7 +6030,8 @@ async function pollFollowers() {
         newFollowers.forEach(f => {
           console.log('[Poll] New Follower:', f);
           if (win && win.webContents) {
-            win.webContents.send('twitch-eventsub', { type: 'poll.follow', event: f });
+            streamSessionTracker.recordEventSub('poll.follow');
+            broadcastToAllRenderers('twitch-eventsub', { type: 'poll.follow', event: f });
           }
           try {
             appendAiEventsLogLine({
@@ -6565,9 +6629,8 @@ function startTwitchEventSub({ username, oauth, clientId}) {
       if (msg.metadata && msg.payload && msg.payload.subscription) {
         const type = msg.payload.subscription.type;
         const eventData = msg.payload.event;
-        if (win && win.webContents) {
-          win.webContents.send('twitch-eventsub', { type, event: eventData });
-        }
+        streamSessionTracker.recordEventSub(type);
+        broadcastToAllRenderers('twitch-eventsub', { type, event: eventData });
         console.log(`[EventSub] ${type}:`, eventData);
         appendAiEventSubToLog(type, eventData, msg.metadata && msg.metadata.message_id);
         handleRaidEventSubNotification(type, eventData);
@@ -6607,7 +6670,7 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
   // Forward to renderer as if it came from twitch
   if (win && win.webContents) {
     if (evt.type === 'chat') {
-      win.webContents.send('twitch-chat-event', { 
+      broadcastToAllRenderers('twitch-chat-event', { 
         type: 'chat', 
         user: evt.user, 
         message: evt.message,
@@ -6623,7 +6686,8 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      streamSessionTracker.recordEventSub(evt.type || 'test');
+      broadcastToAllRenderers('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
     }
   }
 });
@@ -6634,7 +6698,7 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
   // Forward to renderer as if it came from twitch
   if (win && win.webContents) {
     if (evt.type === 'chat') {
-      win.webContents.send('twitch-chat-event', { 
+      broadcastToAllRenderers('twitch-chat-event', { 
         type: 'chat', 
         user: evt.user, 
         message: evt.message,
@@ -6650,7 +6714,8 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      streamSessionTracker.recordEventSub(evt.type || 'test');
+      broadcastToAllRenderers('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
     }
   }
   return { success: true };
@@ -6786,6 +6851,45 @@ app.whenReady().then(() => {
     console.log('[AI Audio] Command watcher not started (VirtualDeck Pro license required)');
   }
   createWindow();
+  popoutManager = createPopoutManager({
+    app,
+    BrowserWindow,
+    screen,
+    ipcMain,
+    getStoredPreferences,
+    saveStoredPreferences,
+    getMainWindow: () => win,
+    getStreamSessionSnapshot: () => streamSessionTracker.snapshot(),
+    getLicenseGatePopout: () => ({ allowed: true }),
+    getViewerCount: () => queryViewerCountHelix(),
+    onTrayMenuRefresh: () => {
+      if (trayManager) trayManager.rebuildMenu();
+    },
+  });
+  trayManager = createTrayManager({
+    app,
+    Tray,
+    Menu,
+    nativeImage,
+    getMainWindow: () => win,
+    getPopoutMenuItems: () => (popoutManager ? popoutManager.getTrayMenuItems() : []),
+    onQuit: () => {
+      isQuitting = true;
+      try {
+        if (ravenReplyBridge) ravenReplyBridge.stop();
+      } catch (e) {}
+      app.quit();
+    },
+  });
+  trayManager.init();
+  ravenReplyBridge = createRavenReplyBridge({
+    getStatusUrls: () => [
+      'http://127.0.0.1:3004/api/ai/status',
+      'http://127.0.0.1:3014/api/ai/status',
+    ],
+    onReply: (reply) => broadcastToAllRenderers('popouts-raven-reply', reply),
+  });
+  ravenReplyBridge.start(3000);
   recordFeedbackAppSession();
   try {
     initTwitchOAuthHost();
@@ -7075,10 +7179,7 @@ app.whenReady().then(() => {
   // Allow renderer to request applying a theme which will be broadcast back to renderer(s)
   ipcMain.on('request-apply-theme', (event, themeName) => {
     try {
-      if (win && !win.isDestroyed()) {
-        // Broadcast theme-change to the renderer processes
-        win.webContents.send('theme-change', themeName);
-      }
+      broadcastToAllRenderers('theme-change', themeName);
       // Also sync the native menu radio states
       ipcMain.emit('sync-theme', event, themeName);
     } catch (e) {
@@ -7114,6 +7215,23 @@ app.whenReady().then(() => {
   });
   ipcMain.on('window-close', () => {
     try { if (win && !win.isDestroyed()) win.close(); } catch (e) { console.warn('window-close failed', e); }
+  });
+
+  ipcMain.on('popout-window-minimize', (event) => {
+    try {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (w && !w.isDestroyed()) w.minimize();
+    } catch (e) {
+      console.warn('popout-window-minimize failed', e);
+    }
+  });
+  ipcMain.on('popout-window-close', (event) => {
+    try {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (w && !w.isDestroyed()) w.close();
+    } catch (e) {
+      console.warn('popout-window-close failed', e);
+    }
   });
 
   // Handle window move requests from renderer
@@ -7625,6 +7743,24 @@ app.whenReady().then(() => {
   });
 });
 
+app.on('window-all-closed', () => {
+  const prefs = getStoredPreferences();
+  if (prefs.closeToTray !== false && !isQuitting) {
+    return;
+  }
+  if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
+  try {
+    if (trayManager) trayManager.destroy();
+  } catch (e) {}
+  try {
+    if (ravenReplyBridge) ravenReplyBridge.stop();
+  } catch (e) {}
+});
+
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   try { ravenHost.stopRaven(); } catch (e) {}
@@ -7841,6 +7977,8 @@ ipcMain.handle('post-socials', async (_event, opts = {}) => {
 ipcMain.handle('speak-tts-deck', async (_event, opts = {}) => {
   const profile = loadProfile(currentActiveProfile);
   const fn = createExecuteSpeakTtsFn({ config: profile, twitchUserName });
+  const text = opts.text;
+  if (text) pushRavenReplyText(text, { source: opts.source || 'speak-tts' });
   return fn({
     text: opts.text,
     optional: false,

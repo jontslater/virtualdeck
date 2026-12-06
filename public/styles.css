@@ -2337,6 +2337,54 @@ body.vd-dragging .sound-card.draggable:hover {
   border-top: 1px solid var(--border-color, #444);
 }
 
+.popouts-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.popouts-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-tertiary, rgba(15, 52, 96, 0.35));
+  border: 1px solid var(--border-primary, rgba(255, 255, 255, 0.08));
+}
+
+.popouts-manager-row.dragging {
+  opacity: 0.65;
+}
+
+.popouts-drag-handle {
+  cursor: grab;
+  user-select: none;
+  color: var(--text-tertiary);
+  font-size: 14px;
+}
+
+.popouts-toggle-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.popouts-customize-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+}
+
+.popouts-customize-overlay:not(.hidden) {
+  display: flex;
+}
+
 .title-bar {
   -webkit-app-region: drag;
   display: flex;

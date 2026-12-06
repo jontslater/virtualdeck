@@ -18323,6 +18323,9 @@ function loadPreferences() {
   
   // Update checkboxes
   document.getElementById('auto-update-checkbox').checked = preferences.autoUpdate !== false; // default to true
+
+  const closeToTrayEl = document.getElementById('close-to-tray-checkbox');
+  if (closeToTrayEl) closeToTrayEl.checked = preferences.closeToTray !== false;
   
   const loadSocialsFromConfig = async () => {
     let socials = preferences.socials;
@@ -18383,6 +18386,9 @@ function savePreferences() {
 
   const preferences = {
     autoUpdate: document.getElementById('auto-update-checkbox').checked,
+    closeToTray: document.getElementById('close-to-tray-checkbox')
+      ? document.getElementById('close-to-tray-checkbox').checked
+      : true,
     socials,
     discord: {
       webhookUrl: document.getElementById('discord-webhook-url')?.value.trim() || '',
