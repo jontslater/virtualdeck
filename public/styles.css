@@ -2649,6 +2649,117 @@ body.vd-dragging .sound-card.draggable:hover {
   box-shadow: 0 1px 6px rgba(81, 45, 168, 0.35);
 }
 
+/* VirtualDeck Pro upgrade prompts (inline + toast) */
+.vd-upgrade-prompt-mount {
+  margin: 0 0 10px 0;
+  width: 100%;
+}
+
+.vd-upgrade-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #7c4dff) 35%, var(--border-color, #444));
+  background: color-mix(in srgb, var(--bg-tertiary, #2a2a2e) 92%, var(--accent-primary, #7c4dff) 8%);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+.vd-upgrade-prompt--ai {
+  border-color: color-mix(in srgb, var(--accent-secondary, #4fc3f7) 40%, var(--border-color, #444));
+}
+
+.vd-upgrade-prompt-body {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.vd-upgrade-prompt-headline {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #f5f5f5);
+}
+
+.vd-upgrade-prompt-benefit {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary, #b0b0b0);
+}
+
+.vd-upgrade-prompt-footnote {
+  margin: 8px 0 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary, #a8a8a8);
+}
+
+.vd-upgrade-prompt-footnote a {
+  color: var(--accent-secondary, #4fc3f7);
+  text-decoration: underline;
+}
+
+.vd-upgrade-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vd-upgrade-prompt-btn {
+  font-size: 11px !important;
+  padding: 7px 14px !important;
+}
+
+.vd-upgrade-prompt-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, #999);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: inherit;
+}
+
+.vd-upgrade-prompt-dismiss:hover {
+  color: var(--text-primary, #eee);
+  background: color-mix(in srgb, var(--bg-primary, #111) 50%, transparent);
+}
+
+.vd-upgrade-toast-host {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.vd-upgrade-prompt--toast {
+  pointer-events: auto;
+  animation: vd-upgrade-toast-in 0.25s ease-out;
+}
+
+@keyframes vd-upgrade-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .license-section-heading {
   display: flex;
   align-items: center;

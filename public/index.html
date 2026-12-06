@@ -304,6 +304,7 @@
     </div>
     
     <div class="main-content">
+      <div id="vd-upgrade-button-cap-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
       <div id="sound-grid"></div>
       <!-- Removed static Add Sound card -->
       
@@ -1515,7 +1516,8 @@
         </div>
 
         <div class="preferences-section" id="raven-api-preferences-section">
-          <h3>Raven AI — voice (TTS)</h3>
+          <div id="vd-upgrade-raven-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
+          <h3>Raven AI — API keys</h3>
           <p id="raven-api-intro" class="raven-api-intro">
             Raven voice uses <strong>ElevenLabs</strong> (bring your own key). Without an ElevenLabs key she is silent.
             Her chat brain uses the <strong>AI provider</strong> settings above. Keys are saved to your profile; Raven restarts when running.
@@ -1592,6 +1594,7 @@
         <button id="ai-audio-modal-close" class="modal-close" type="button" aria-label="Close">✕</button>
       </div>
       <div id="ai-management-panel" class="ai-management-panel">
+      <div id="vd-upgrade-ai-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
       <div class="ai-management-header">
         <span class="ai-management-icon">🤖</span>
         <span class="ai-management-title">AI Audio Settings</span>
@@ -2375,6 +2378,7 @@
           <button id="add-macro-btn" class="preference-button primary">+ New Macro</button>
           <span id="macros-usage-label" class="macros-usage-label hidden" aria-live="polite"></span>
         </div>
+        <div id="vd-upgrade-macro-cap-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
         <div id="macros-list" class="macros-list">
           <!-- Macros will be populated here -->
         </div>
@@ -3538,6 +3542,7 @@
   <script src="chat-command-form.js"></script>
   <script src="AddEditButtonForm.js"></script>
   <script src="alert-text-render.js"></script>
+  <script src="upgrade-prompt.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
   <script src="help-links.js"></script>
