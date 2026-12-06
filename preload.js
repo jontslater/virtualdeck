@@ -255,4 +255,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSubathonUrl: async () => ipcRenderer.invoke('get-subathon-url'),
   testSubathon: async () => ipcRenderer.invoke('test-subathon'),
   onSubathonStateChanged: (callback) => ipcRenderer.on('subathon-state-changed', (_event, data) => callback(data)),
+  aiLlmGetSettings: async () => ipcRenderer.invoke('ai-llm-get-settings'),
+  aiLlmSaveSettings: async (payload) => ipcRenderer.invoke('ai-llm-save-settings', payload || {}),
+  aiLlmTestConnection: async (payload) => ipcRenderer.invoke('ai-llm-test-connection', payload || {}),
+  aiExtractSubathonRules: async (payload) => ipcRenderer.invoke('ai-extract-subathon-rules', payload || {}),
+  subathonApplyAiPreview: async (fields) => ipcRenderer.invoke('subathon-apply-ai-preview', fields || []),
 });

@@ -18,6 +18,12 @@ assert.match(html, /subathon-gift-t1/);
 assert.match(html, /subathon-layout-style/);
 assert.match(html, /subathon-skin-preset/);
 assert.match(html, /subathon-bits-min/);
+assert.match(html, /subathon-ai-dropzone/);
+assert.match(html, /ai-feature-confirm-modal/);
+assert.match(pre, /aiExtractSubathonRules/);
+assert.match(pre, /subathonApplyAiPreview/);
+assert.match(main, /ai-extract-subathon-rules/);
+assert.match(panelJs, /applyRewardPatch/);
 assert.match(html, /subathon-format\.js/);
 assert.match(main, /subathon-overlay\.css/);
 

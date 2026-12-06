@@ -1464,25 +1464,49 @@
           </div>
         </div>
 
+        <div class="preferences-section" id="shared-ai-llm-preferences-section">
+          <h3>AI provider (LLM)</h3>
+          <p class="raven-api-intro">
+            Shared bring-your-own-key settings for <strong>Raven</strong> and <strong>AI setup tools</strong> (for example reading subathon rules from an image).
+            A ChatGPT, Claude, or Grok <em>subscription</em> is not the same as an API key — use the how-to guide for your provider.
+          </p>
+          <p id="ai-llm-raven-pro-note" class="ai-llm-pro-note" style="display:none">
+            <small>Raven voice AI still requires <strong>VirtualDeck Pro</strong>. Free features such as the subathon timer can use your LLM key without Pro.</small>
+          </p>
+          <p id="ai-llm-status-line" class="raven-api-status-line">Loading AI provider settings…</p>
+          <div class="preference-item">
+            <label for="ai-llm-provider-select">Provider</label>
+            <select id="ai-llm-provider-select" class="preference-input"></select>
+          </div>
+          <div class="preference-item">
+            <label for="ai-llm-model-select">Model</label>
+            <select id="ai-llm-model-select" class="preference-input"></select>
+          </div>
+          <div class="preference-item">
+            <label for="ai-llm-api-key">API key</label>
+            <input type="password" id="ai-llm-api-key" class="preference-input" autocomplete="off" spellcheck="false" placeholder="API key…" />
+          </div>
+          <div class="preference-item license-actions">
+            <button type="button" id="ai-llm-save-btn" class="preference-button primary">Save AI provider settings</button>
+            <button type="button" id="ai-llm-test-btn" class="preference-button">Test connection</button>
+            <button type="button" id="ai-llm-howto-btn" class="preference-button">How to get an API key…</button>
+          </div>
+          <p id="ai-llm-save-message" class="raven-api-save-message" role="status"></p>
+        </div>
+
         <div class="preferences-section" id="raven-api-preferences-section">
-          <h3>Raven AI — API keys</h3>
+          <h3>Raven AI — voice (TTS)</h3>
           <p id="raven-api-intro" class="raven-api-intro">
-            Raven is BYOK (bring your own keys). Her brain is <strong>OpenAI only</strong> — enter your OpenAI key below for chat.
-            Voice uses <strong>ElevenLabs</strong>; without an ElevenLabs key she is silent. Keys are checked and saved
-            to your VirtualDeck profile when you click Save, then Raven restarts with them.
+            Raven voice uses <strong>ElevenLabs</strong> (bring your own key). Without an ElevenLabs key she is silent.
+            Her chat brain uses the <strong>AI provider</strong> settings above. Keys are saved to your profile; Raven restarts when running.
           </p>
           <p id="raven-api-status-line" class="raven-api-status-line">Checking Raven configuration…</p>
-          <div class="preference-item">
-            <label for="raven-llm-api-key">OpenAI / LLM API key</label>
-            <input type="password" id="raven-llm-api-key" class="preference-input" autocomplete="off" spellcheck="false" placeholder="sk-…" />
-          </div>
           <div class="preference-item">
             <label for="raven-tts-api-key">ElevenLabs / TTS API key</label>
             <input type="password" id="raven-tts-api-key" class="preference-input" autocomplete="off" spellcheck="false" placeholder="xi-…" />
           </div>
           <div class="preference-item license-actions">
-            <button type="button" id="raven-api-save-btn" class="preference-button primary">Save Raven API keys</button>
-            <button type="button" id="raven-api-test-llm-btn" class="preference-button">Test OpenAI key</button>
+            <button type="button" id="raven-api-save-btn" class="preference-button primary">Save Raven voice key</button>
             <button type="button" id="raven-api-test-tts-btn" class="preference-button">Test ElevenLabs key</button>
             <button type="button" id="raven-open-env-btn" class="preference-button" style="display:none">Open settings file (developer)…</button>
           </div>
@@ -1992,6 +2016,20 @@
               </div>
             </details>
             <details class="subathon-section" open>
+              <summary><strong>Set up from image or voice (AI)</strong></summary>
+              <p class="subathon-ai-intro">Drop a screenshot of your subathon rules, dictate them, or paste text. VirtualDeck will extract values and show a preview before anything is applied.</p>
+              <div id="subathon-ai-dropzone" class="subathon-ai-dropzone" tabindex="0" role="button" aria-label="Upload subathon rules image">
+                Drop an image here or click to upload
+              </div>
+              <input type="file" id="subathon-ai-file-input" accept="image/*" class="hidden" />
+              <textarea id="subathon-ai-text-input" class="subathon-ai-text-input" rows="3" placeholder="Or paste rules: 1 sub = 5 min, 100 bits = 2 min…"></textarea>
+              <div class="subathon-row" style="margin-top: 8px">
+                <button type="button" id="subathon-ai-text-btn" class="action-btn secondary">Extract from text</button>
+                <button type="button" id="subathon-ai-voice-btn" class="action-btn secondary">Dictate / describe…</button>
+              </div>
+              <p id="subathon-ai-status" class="subathon-ai-status" role="status"></p>
+            </details>
+            <details class="subathon-section" open>
               <summary><strong>Start duration &amp; time rewards (seconds)</strong></summary>
               <label for="subathon-start-hours">Default start length (hours)</label>
               <input type="number" id="subathon-start-hours" min="0" step="0.25" value="4" />
@@ -2135,6 +2173,39 @@
             </div>
           </aside>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ai-feature-confirm-modal" class="alert-widget hidden" role="dialog" aria-labelledby="ai-feature-confirm-title" aria-modal="true">
+    <div id="ai-feature-confirm-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content" style="max-width: 640px; max-height: 90vh; overflow: auto">
+      <div class="widget-header">
+        <h3 id="ai-feature-confirm-title">Confirm settings</h3>
+        <button id="ai-feature-confirm-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content">
+        <p id="ai-feature-confirm-notes" class="subathon-ai-status"></p>
+        <div id="ai-feature-confirm-fields" class="ai-feature-confirm-fields"></div>
+        <div class="preference-item license-actions" style="margin-top: 16px">
+          <button type="button" id="ai-feature-confirm-apply" class="preference-button primary">Apply to form</button>
+          <button type="button" id="ai-feature-confirm-cancel" class="preference-button">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ai-llm-guide-modal" class="alert-widget hidden" role="dialog" aria-labelledby="ai-llm-guide-title" aria-modal="true">
+    <div id="ai-llm-guide-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content" style="max-width: 520px">
+      <div class="widget-header">
+        <h3 id="ai-llm-guide-title">API key guide</h3>
+        <button id="ai-llm-guide-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content">
+        <p id="ai-llm-guide-subscription-note" class="ai-llm-guide-note"></p>
+        <div id="ai-llm-guide-steps"></div>
+        <p style="margin-top: 12px"><a id="ai-llm-guide-external-link" href="#" target="_blank" rel="noopener"></a></p>
       </div>
     </div>
   </div>
@@ -3349,6 +3420,8 @@
   <script src="alert-text-render.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
+  <script src="ai-provider-settings-ui.js"></script>
+  <script src="ai-feature-confirm-ui.js"></script>
   <script src="raven-setup-ui.js"></script>
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>
@@ -3362,6 +3435,7 @@
   <script src="hydration-panel.js"></script>
   <script src="subathon-format.js"></script>
   <script src="subathon-panel.js"></script>
+  <script src="subathon-ai-setup.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
 </body>

@@ -218,6 +218,15 @@ function getSetupStatus() {
 function updateApiKeys(updates = {}) {
   const dest = ensureEnvFile();
   const user = parseEnv(fs.readFileSync(dest, 'utf8'));
+  if (updates.llmProvider !== undefined) {
+    const { normalizeLlmProviderId, getLlmProvider } = require('./lib/ai-llm-providers');
+    const id = normalizeLlmProviderId(updates.llmProvider);
+    user.LLM_PROVIDER = getLlmProvider(id).envProvider;
+  }
+  if (updates.llmModel !== undefined) {
+    const v = String(updates.llmModel || '').trim();
+    if (v) user.LLM_MODEL = v;
+  }
   if (updates.llmApiKey !== undefined) {
     const v = String(updates.llmApiKey || '').trim();
     if (v) user.LLM_API_KEY = v;

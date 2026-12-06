@@ -2945,6 +2945,18 @@ ipcMain.handle('save-subathon-config', async (_event, config) => {
   }
 });
 
+ipcMain.handle('subathon-apply-ai-preview', async (_event, fields) => {
+  try {
+    const { previewFieldsToSubathonPatch } = require('./lib/subathon-ai-extract');
+    const patch = previewFieldsToSubathonPatch(fields || []);
+    const existing = subathonService.loadConfig();
+    const merged = { ...existing, ...patch };
+    return { success: true, patch, config: merged };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle('subathon-control', async (_event, payload) => {
   try {
     return await runSubathonControl(payload || {});
@@ -7271,7 +7283,101 @@ app.whenReady().then(() => {
     return securityManager.tokenPath;
   });
 
-  ipcMain.handle('raven-get-setup-status', async () => ravenHost.getSetupStatus());
+  ipcMain.handle('raven-get-setup-status', async () => {
+    const status = ravenHost.getSetupStatus();
+    if (aiConfigManager) {
+      const { getPublicLlmSettings } = require('./lib/ai-llm-settings');
+      status.llm = getPublicLlmSettings(aiConfigManager);
+    }
+    return status;
+  });
+
+  ipcMain.handle('ai-llm-get-settings', async () => {
+    if (!aiConfigManager) return { success: false, error: 'AI settings unavailable' };
+    const { getPublicLlmSettings } = require('./lib/ai-llm-settings');
+    const { listLlmProviders } = require('./lib/ai-llm-providers');
+    return {
+      success: true,
+      settings: getPublicLlmSettings(aiConfigManager),
+      providers: listLlmProviders(),
+      guides: require('./lib/ai-llm-guides').AI_LLM_API_KEY_GUIDES,
+    };
+  });
+
+  ipcMain.handle('ai-llm-save-settings', async (_event, payload) => {
+    try {
+      if (!aiConfigManager) return { success: false, error: 'AI settings unavailable' };
+      const { applyLlmSettings } = require('./lib/ai-llm-settings');
+      const { testLlmApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
+      const provider =
+        payload && payload.provider
+          ? normalizeLlmProviderId(payload.provider)
+          : normalizeLlmProviderId(ravenHost.readEnvValue('LLM_PROVIDER'));
+      const warnings = [];
+      if (payload && payload.apiKey && !(payload && payload.skipValidation)) {
+        const r = await testLlmApiKey(provider, payload.apiKey);
+        if (!r.ok && r.kind !== 'network' && r.kind !== 'no_credit') {
+          return { success: false, error: r.error };
+        }
+        if (!r.ok) warnings.push(r.error);
+      }
+      const applied = applyLlmSettings(aiConfigManager, {
+        provider: payload && payload.provider,
+        model: payload && payload.model,
+        apiKey: payload && payload.apiKey,
+      });
+      if (!applied.success) return applied;
+      let restart = { restarted: false, wasRunning: false, running: false };
+      const pro = licenseManager && licenseManager.canUseAiAssistant().allowed;
+      if (pro) {
+        restart = ravenHost.restartRavenIfRunning();
+      }
+      return { success: true, settings: applied.settings, restart, warnings };
+    } catch (err) {
+      return { success: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle('ai-llm-test-connection', async (_event, payload) => {
+    try {
+      if (!aiConfigManager) return { ok: false, error: 'AI settings unavailable' };
+      const { testLlmApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
+      const provider = normalizeLlmProviderId(
+        (payload && payload.provider) || ravenHost.readEnvValue('LLM_PROVIDER'),
+      );
+      let key = payload && payload.apiKey ? String(payload.apiKey).trim() : '';
+      if (!key) {
+        const { readLlmApiKey } = require('./lib/ai-llm-settings');
+        key = readLlmApiKey(aiConfigManager);
+      }
+      if (!key) return { ok: false, error: 'Enter an API key or save one first' };
+      return await testLlmApiKey(provider, key);
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle('ai-extract-subathon-rules', async (_event, payload) => {
+    try {
+      if (!aiConfigManager) return { ok: false, error: 'AI settings unavailable' };
+      const { extractSubathonRules } = require('./lib/subathon-ai-service');
+      const text = payload && payload.text ? String(payload.text) : '';
+      let imageDataUrl = payload && payload.imageDataUrl ? String(payload.imageDataUrl) : '';
+      if (imageDataUrl.length > 6_000_000) {
+        return { ok: false, error: 'Image is too large. Use a smaller screenshot.' };
+      }
+      if (!text.trim() && !imageDataUrl) {
+        return { ok: false, error: 'Provide an image or text description' };
+      }
+      return await extractSubathonRules(
+        { text: text.trim() || undefined, imageDataUrl: imageDataUrl || undefined, configManager: aiConfigManager },
+      );
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
 
   ipcMain.handle('raven-save-api-keys', async (_event, payload) => {
     try {
@@ -7279,18 +7385,24 @@ app.whenReady().then(() => {
         return { success: false, error: 'VirtualDeck Pro license required for Raven AI' };
       }
       const updates = {};
+      if (payload && payload.llmProvider) updates.llmProvider = payload.llmProvider;
+      if (payload && payload.llmModel) updates.llmModel = payload.llmModel;
       if (payload && payload.llmApiKey) updates.llmApiKey = payload.llmApiKey;
       if (payload && payload.ttsApiKey) updates.ttsApiKey = payload.ttsApiKey;
-      if (!updates.llmApiKey && !updates.ttsApiKey) {
-        return { success: false, error: 'Enter at least one API key to save' };
+      if (!updates.llmApiKey && !updates.ttsApiKey && !updates.llmProvider && !updates.llmModel) {
+        return { success: false, error: 'Enter at least one key or change to save' };
       }
       // Validate before saving so a typo never silently breaks Raven.
       // Network failures don't block saving (offline setup), but real rejections do.
-      const { testOpenAiApiKey, testElevenLabsApiKey } = require('./lib/raven-llm-test');
+      const { testLlmApiKey, testElevenLabsApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
       const warnings = [];
       if (!(payload && payload.skipValidation)) {
         if (updates.llmApiKey) {
-          const r = await testOpenAiApiKey(updates.llmApiKey);
+          const provider = normalizeLlmProviderId(
+            updates.llmProvider || ravenHost.readEnvValue('LLM_PROVIDER'),
+          );
+          const r = await testLlmApiKey(provider, updates.llmApiKey);
           if (!r.ok && r.kind !== 'network' && r.kind !== 'no_credit') return { success: false, field: 'llm', error: r.error };
           if (!r.ok) warnings.push(r.error);
         }
@@ -7426,10 +7538,11 @@ app.whenReady().then(() => {
 
   ipcMain.handle('raven-test-llm-key', async (_event, payload) => {
     try {
-      if (!licenseManager || !licenseManager.canUseAiAssistant().allowed) {
-        return { ok: false, error: 'VirtualDeck Pro license required' };
-      }
-      const { testOpenAiApiKey } = require('./lib/raven-llm-test');
+      const { testLlmApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
+      const provider = normalizeLlmProviderId(
+        (payload && payload.provider) || ravenHost.readEnvValue('LLM_PROVIDER'),
+      );
       let key = payload && payload.apiKey ? String(payload.apiKey).trim() : '';
       if (!key) {
         key = ravenHost.readEnvValue('LLM_API_KEY');
@@ -7437,7 +7550,7 @@ app.whenReady().then(() => {
           return { ok: false, error: 'Enter an API key or save one first' };
         }
       }
-      return await testOpenAiApiKey(key);
+      return await testLlmApiKey(provider, key);
     } catch (err) {
       return { ok: false, error: err && err.message ? err.message : String(err) };
     }
