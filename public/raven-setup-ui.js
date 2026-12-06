@@ -30,9 +30,20 @@
     const statusLine = document.getElementById('raven-api-status-line');
     const licensed = await getLicenseAi();
     if (section) {
-      section.style.display = licensed ? '' : 'none';
+      section.style.display = '';
     }
-    if (!licensed || !window.electronAPI || typeof window.electronAPI.ravenGetSetupStatus !== 'function') {
+    if (!licensed) {
+      if (statusLine) statusLine.textContent = '';
+      if (window.vdUpgradePrompt) {
+        await window.vdUpgradePrompt.renderInline(
+          window.vdUpgradePrompt.mergePreset('ravenPro', { mount: '#vd-upgrade-raven-mount' }),
+        );
+      }
+      return null;
+    }
+    const ravenMount = document.getElementById('vd-upgrade-raven-mount');
+    if (ravenMount) ravenMount.innerHTML = '';
+    if (!window.electronAPI || typeof window.electronAPI.ravenGetSetupStatus !== 'function') {
       if (statusLine) statusLine.textContent = '';
       return null;
     }
