@@ -252,10 +252,10 @@
     </div>
 
     <div id="sound-controls" class="sound-controls">
-      <button id="toggle-drag-mode" class="drag-toggle-btn" title="Toggle Drag Mode">
-        🔒 Lock
+      <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
+        Edit layout
       </button>
-      <span class="drag-status">Sound buttons are locked</span>
+      <span class="drag-status" id="drag-status-label">Deck is locked for streaming</span>
       <div id="christmas-neon-snow-control" class="christmas-neon-snow-control hidden" hidden aria-hidden="true">
         <label class="christmas-neon-snow-label" for="christmas-neon-snow-toggle">
           <input type="checkbox" id="christmas-neon-snow-toggle" checked />
@@ -1428,6 +1428,30 @@
           </p>
           <div id="socials-editor-list" class="socials-editor-list"></div>
           <button type="button" id="socials-add-row" class="preference-button" style="margin-top: 8px;">Add link</button>
+        </div>
+
+        <!-- On-screen deck grid -->
+        <div class="preferences-section" id="deck-grid-preferences-section">
+          <h3>Deck grid</h3>
+          <p class="preference-hint">
+            Match the on-screen button grid to a physical macro pad. Smaller grids paginate extra buttons — nothing is deleted.
+          </p>
+          <div class="preference-item">
+            <label for="deck-grid-preset">Layout preset</label>
+            <select id="deck-grid-preset" class="preference-input">
+              <option value="" disabled selected>Loading…</option>
+            </select>
+          </div>
+          <div id="deck-grid-custom-fields" class="preference-item deck-grid-custom-fields hidden">
+            <label for="deck-grid-rows">Rows</label>
+            <input type="number" id="deck-grid-rows" class="preference-input deck-grid-dimension-input" min="1" max="8" value="3" />
+            <label for="deck-grid-cols">Columns</label>
+            <input type="number" id="deck-grid-cols" class="preference-input deck-grid-dimension-input" min="2" max="10" value="4" />
+          </div>
+          <p id="deck-grid-overflow-message" class="deck-grid-overflow-message hidden" role="status"></p>
+          <div class="preference-item">
+            <button type="button" id="deck-grid-apply" class="preference-button">Apply grid layout</button>
+          </div>
         </div>
 
         <!-- Deck layout backup -->
@@ -3553,6 +3577,8 @@
   <script src="raven-setup-ui.js"></script>
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>
+  <script src="deck-grid-layout.js"></script>
+  <script src="deck-grid-layout-ui.js"></script>
   <script src="master-volume.js"></script>
   <script src="../lib/christmas-neon-snow.js"></script>
   <script src="script.js"></script>
