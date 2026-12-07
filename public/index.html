@@ -392,6 +392,14 @@
             <div class="option-note" style="font-size: 11px; color: #4fc3f7; margin-top: 4px;">Requires Pro AI + Raven running</div>
           </div>
         </button>
+        <button class="selection-option" data-type="raid-shoutout">
+          <div class="option-icon">🚀</div>
+          <div class="option-content">
+            <div class="option-title">Raid Shoutout</div>
+            <div class="option-description">Thank incoming raids with native shoutout + chat (AI optional, Pro)</div>
+            <div class="option-note" style="font-size: 11px; color: #4fc3f7; margin-top: 4px;">Long-press for raid list</div>
+          </div>
+        </button>
         <button class="selection-option" data-type="macro">
           <div class="option-icon">🎬</div>
           <div class="option-content">
@@ -551,6 +559,32 @@
           <small style="display: block; margin-top: 6px; color: var(--text-secondary, #888);">
             Placeholders: {user}, {username}, {message}, {reward}, {socials}, … — routed to the aiAudio overlay only.
           </small>
+        </div>
+        <div id="raid-shoutout-section" class="hidden">
+          <p id="raid-shoutout-scope-note" style="font-size:12px;color:#f59e0b;margin:0 0 8px"></p>
+          <label for="raid-shoutout-template">Chat message template:</label>
+          <textarea id="raid-shoutout-template" class="preference-input" rows="3" maxlength="500"></textarea>
+          <small style="display:block;margin:6px 0 10px;color:var(--text-secondary,#888)">Placeholders: {raider}, {viewers}, {game}, {title}</small>
+          <label><input type="checkbox" id="raid-shoutout-native" checked /> Send Twitch native shoutout (live only)</label><br />
+          <label><input type="checkbox" id="raid-shoutout-chat" checked /> Send chat message</label>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-color,#333)">
+            <label><input type="checkbox" id="raid-shoutout-use-ai" /> Pro: AI-written shoutout (preview, then post)</label>
+            <div id="raid-shoutout-ai-fields" style="display:none;margin-top:10px;padding-left:12px">
+              <label for="raid-shoutout-ai-theme">Theme:</label>
+              <select id="raid-shoutout-ai-theme" class="preference-input" style="width:100%;margin:4px 0 10px"></select>
+              <div id="raid-shoutout-ai-custom-wrap" style="display:none">
+                <label for="raid-shoutout-ai-custom">Custom style notes:</label>
+                <input type="text" id="raid-shoutout-ai-custom" class="preference-input" style="width:100%" maxlength="200" />
+              </div>
+              <label for="raid-shoutout-ai-length">Length:</label>
+              <select id="raid-shoutout-ai-length" class="preference-input" style="width:100%;margin-top:4px">
+                <option value="short">Short</option>
+                <option value="medium" selected>Medium</option>
+                <option value="long">Long</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" id="raid-shoutout-test-fake" class="form-button" style="margin-top:12px">Test with fake raid</button>
         </div>
         <div id="meld-scene-section" class="hidden">
           <label>Meld Studio scene:
@@ -3156,6 +3190,7 @@
   <script src="macro-button-picker.js"></script>
   <script src="macros-ui.js"></script>
   <script src="raid-favorites-ui.js"></script>
+  <script src="raid-shoutout-ui.js"></script>
   <script src="hydration-panel.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
