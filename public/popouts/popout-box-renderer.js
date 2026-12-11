@@ -11,8 +11,6 @@
   const ravenNodes = [];
   const MAX_FEED = 200;
   const MAX_RAVEN = 120;
-  let firedReminders = new Map();
-  let talkTracker = null;
   let demoStatsPinned = false;
 
   function escapeHtml(s) {
@@ -144,11 +142,25 @@
     );
   }
 
+  function skipReminder() {
+    if (api.talkingPointsSkip) return api.talkingPointsSkip();
+    return Promise.resolve();
+  }
+
+  function displayStreamerReminder(payload) {
+    const display = window.vdStreamerReminderDisplay;
+    const html = display
+      ? display.renderReminderHtml(payload)
+      : `<span class="popout-feed-reminder-badge">Streamer only</span> ${escapeHtml((payload && payload.body) || 'Reminder')}`;
+    appendFeedLine('reminder', html);
+    if (display && feedEl) {
+      const line = feedNodes[feedNodes.length - 1];
+      display.bindSkipButtons(line, () => skipReminder());
+    }
+  }
+
   function appendReminder(text) {
-    appendFeedLine(
-      'reminder',
-      `<span class="popout-feed-reminder-badge">Streamer only</span> ${escapeHtml(text || 'Reminder')}`,
-    );
+    displayStreamerReminder({ mode: 'talk', body: text || 'Reminder' });
   }
 
   function pushRaven(text, source) {
@@ -262,41 +274,6 @@
     await renderButtons();
   }
 
-  function checkIntervalReminders() {
-    if (!isOn('reminders')) return;
-    const items = customize('reminders').items || [];
-    const now = Date.now();
-    for (const item of items) {
-      if (!item || item.triggerType !== 'interval') continue;
-      const mins = Number(item.intervalMinutes) || 0;
-      if (mins <= 0) continue;
-      const key = item.id || item.text;
-      const last = firedReminders.get(key) || 0;
-      if (now - last >= mins * 60000) {
-        firedReminders.set(key, now);
-        appendReminder(item.text || 'Reminder');
-      }
-    }
-  }
-
-  function checkTalkingReminders() {
-    if (!isOn('reminders')) return;
-    const c = customize('reminders');
-    const items = c.items || [];
-    const minPct = c.minTalkPercent != null ? c.minTalkPercent : 8;
-    if (!talkTracker) talkTracker = createTalkTimeTracker((c.vadWindowMinutes || 5) * 60000);
-    if (!talkTracker.isBelowTalkThreshold(minPct)) return;
-    const now = Date.now();
-    for (const item of items) {
-      if (!item || item.triggerType !== 'talking') continue;
-      const key = item.id || item.text;
-      const last = firedReminders.get(key) || 0;
-      if (now - last < 120000) continue;
-      firedReminders.set(key, now);
-      appendReminder(item.text || 'Remember to talk!');
-    }
-  }
-
   function applyPinUi(pinned) {
     if (!pinBtn) return;
     const on = pinned !== false;
@@ -371,14 +348,11 @@
   api.onRavenReply((p) => {
     if (p && p.text) pushRaven(p.text, p.source);
   });
-  api.onMicSample((s) => {
-    if (!isOn('reminders')) return;
-    const c = customize('reminders');
-    const threshold = typeof c.vadThreshold === 'number' ? c.vadThreshold : 0.018;
-    if (!talkTracker) talkTracker = createTalkTimeTracker((c.vadWindowMinutes || 5) * 60000);
-    const active = typeof s.active === 'boolean' ? s.active : Number(s.rms) >= threshold;
-    talkTracker.addSample(s.rms, active, s.t);
-  });
+  if (typeof api.onStreamerReminder === 'function') {
+    api.onStreamerReminder((payload) => {
+      if (payload) displayStreamerReminder(payload);
+    });
+  }
   if (typeof api.onRefreshUi === 'function') {
     api.onRefreshUi(() => void renderButtons());
   }
@@ -391,8 +365,6 @@
 
   setInterval(() => {
     void renderStats();
-    checkIntervalReminders();
-    checkTalkingReminders();
   }, 5000);
 
   window.vdPopoutBox = { injectDemoFeed, appendChat, appendEvent, appendReminder, pushRaven, renderStats };

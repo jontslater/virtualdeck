@@ -256,4 +256,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   popoutsArrange: async () => ipcRenderer.invoke('popouts-arrange'),
   popoutsToggleDocked: async (docked) => ipcRenderer.invoke('popouts-toggle-docked', docked),
   popoutsSyncTheme: async () => ipcRenderer.invoke('popouts-sync-theme'),
+  onStreamerReminder: (callback) =>
+    ipcRenderer.on('popouts-streamer-reminder', (_event, payload) => callback(payload)),
+  talkingPointsSkip: async () => ipcRenderer.invoke('talking-points-skip'),
 });
