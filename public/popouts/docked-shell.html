@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="popout.css" />
+  <title>VirtualDeck Pop-out</title>
+  <script>
+    (function () {
+      try {
+        const t = localStorage.getItem('virtualdeck-theme-v1') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="popout-box-body">
+  <div id="root" class="popout-root popout-root--box popout-root--landscape">
+    <header class="popout-titlebar popout-box-titlebar">
+      <span class="popout-box-title">Pop-out</span>
+      <span class="spacer"></span>
+      <button type="button" id="btn-pin" class="popout-titlebar-btn popout-pin-btn" title="Pin on top" aria-pressed="true">📌</button>
+      <button type="button" id="btn-min" class="popout-titlebar-btn" title="Minimize">—</button>
+      <button type="button" id="btn-close" class="popout-titlebar-btn" title="Close">✕</button>
+    </header>
+    <div class="popout-box-surface">
+      <div id="box-stats-strip" class="popout-box-stats" aria-label="Stream stats"></div>
+      <div class="popout-box-main">
+        <aside id="box-raven" class="popout-box-raven" aria-label="Raven replies"></aside>
+        <div class="popout-box-stack">
+          <div id="box-feed" class="popout-box-feed" aria-label="Chat and alerts"></div>
+          <div id="box-buttons" class="popout-box-buttons" aria-label="Deck buttons"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="hotkey-display.js"></script>
+  <script src="deck-button-card.js"></script>
+  <script src="popout-theme.js"></script>
+  <script src="streamer-reminder-display.js"></script>
+  <script src="popout-box-renderer.js"></script>
+</body>
+</html>
