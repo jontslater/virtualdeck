@@ -3,6 +3,8 @@
 name: Windows test installer
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -36,14 +38,14 @@ jobs:
       - name: Checkout VirtualDeck at ref
         uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
 
       - name: Checkout AITuber (Raven source)
         id: aituber_test
         uses: actions/checkout@v5
         with:
           repository: jontslater/AITuber
-          ref: ${{ inputs.aituber_ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.aituber_ref || 'main' }}
           path: vendor/AITuber
           token: ${{ secrets.AITUBER_CHECKOUT_TOKEN || secrets.GITHUB_TOKEN }}
 
@@ -54,7 +56,7 @@ jobs:
             echo "AITuber checkout failed: vendor/AITuber/.git missing"
             exit 1
           fi
-          echo "AITuber requested ref: ${{ inputs.aituber_ref }}"
+          echo "AITuber requested ref: ${{ github.event_name == 'workflow_dispatch' && inputs.aituber_ref || 'main' }}"
           echo "AITuber ref: $(cd vendor/AITuber && git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached)"
           echo "AITuber checkout OK at $(cd vendor/AITuber && git rev-parse --short HEAD)"
           if [ -n "${{ secrets.AITUBER_CHECKOUT_TOKEN }}" ]; then
@@ -97,7 +99,7 @@ jobs:
           retention-days: 14
 
       - name: Upload draft prerelease (optional)
-        if: inputs.upload_draft_prerelease == true
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_draft_prerelease == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.0-test.${{ github.run_number }}
