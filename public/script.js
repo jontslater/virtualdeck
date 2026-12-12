@@ -4209,6 +4209,31 @@ window.electronAPI.onTwitchEventSub(async (eventData) => {
       // Don't process this as a regular channel-points alert
       return;
     }
+
+    const counterMatchFn =
+      window.vdCounterReward && window.vdCounterReward.isCounterRewardRedemption;
+    if (counterMatchFn && window.electronAPI && window.electronAPI.countersTrigger) {
+      await ensureCountersDataLoaded();
+      for (const counter of countersRuntimeData.counters || []) {
+        if (!counterMatchFn(eventData.event, counter)) continue;
+        const triggerResult = await window.electronAPI.countersTrigger({
+          counterId: counter.id,
+          user_id: eventData.event.user_id,
+          user_name: eventData.event.user_name || eventData.event.user_login,
+          display_name:
+            eventData.event.display_name ||
+            eventData.event.user_name ||
+            eventData.event.user_login,
+        });
+        if (triggerResult && triggerResult.data) {
+          countersRuntimeData = triggerResult.data;
+        }
+        if (triggerResult && triggerResult.ok && triggerResult.message) {
+          await sendTwitchChatMessage(triggerResult.message);
+        }
+        return;
+      }
+    }
   }
   
   // Handle first-chat walk-on events
@@ -7501,6 +7526,10 @@ document.addEventListener('DOMContentLoaded', () => {
   setupHydrationSettings();
   setupAlertWidget();
   initDailyCheckinSystem();
+  initCountersRuntime().catch((err) => console.error('Counters init failed:', err));
+  if (window.vdVariablePicker && window.vdVariablePicker.initDefaultPickers) {
+    window.vdVariablePicker.initDefaultPickers();
+  }
   wireDeckLayoutBackupRestoreButtons();
   // initialize left app menu
   if (typeof setupLeftAppMenu === 'function') {
@@ -14240,6 +14269,29 @@ function hideOverlayWidget() {
 // ===============================
 // Daily Check-In System
 // ===============================
+
+let countersRuntimeData = { counters: [], cooldowns: { global: {}, perUser: {} } };
+let countersDataLoadPromise = null;
+
+async function ensureCountersDataLoaded() {
+  if (countersDataLoadPromise) return countersDataLoadPromise;
+  countersDataLoadPromise = (async () => {
+    if (window.electronAPI && window.electronAPI.loadCounters) {
+      const data = await window.electronAPI.loadCounters();
+      if (data) countersRuntimeData = data;
+    }
+  })();
+  return countersDataLoadPromise;
+}
+
+async function initCountersRuntime() {
+  await ensureCountersDataLoaded();
+  if (window.electronAPI && window.electronAPI.onCountersUpdated) {
+    window.electronAPI.onCountersUpdated((data) => {
+      if (data) countersRuntimeData = data;
+    });
+  }
+}
 
 // In-memory storage for check-ins (will be persisted to file)
 let dailyCheckinData = {

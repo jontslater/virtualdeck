@@ -24,6 +24,7 @@
     'twitch-alert-widget': 'closeTwitchAlertWidget',
     'alert-widget': 'hideAlertWidget',
     'hydration-panel-modal': 'closeHydrationPanel',
+    'counters-panel-modal': 'closeCountersPanel',
     'se-widget-panel-modal': 'closeSeWidgetPanel',
     'overlay-widget': 'hideOverlayWidget',
     'placeholders-guide-modal': 'closePlaceholdersGuide',
