@@ -25,7 +25,9 @@
     'alert-widget': 'hideAlertWidget',
     'hydration-panel-modal': 'closeHydrationPanel',
     'se-widget-panel-modal': 'closeSeWidgetPanel',
-    'overlay-widget': 'hideOverlayWidget'
+    'overlay-widget': 'hideOverlayWidget',
+    'placeholders-guide-modal': 'closePlaceholdersGuide',
+    'commands-guide-modal': 'closeCommandsGuide'
   };
   var CONTAINER_SELECTOR = '[id$="-modal"], .modal, .overlay-widget, .alert-widget, #twitch-alert-widget';
 
