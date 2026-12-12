@@ -2259,9 +2259,7 @@ async function loadButtons() {
   `;
   addCard.onclick = () => {
     if (window.vdLicense && !window.vdLicense.canAddButton()) {
-      window.vdLicense.showUpsell(
-        `Free plan includes ${window.vdLicense.getCachedDeckEntitlements()?.maxActiveButtons || 15} active buttons. Upgrade in Preferences → License for unlimited buttons and Raven AI.`,
-      );
+      window.vdLicense.showUpsell(null, 'buttonBlocked');
       return;
     }
     // Show selection modal
@@ -2397,7 +2395,7 @@ async function loadButtons() {
         if (isDragMode) return;
         if (card._vdJustDragged) return;
         if (window.vdLicense && button.id && window.vdLicense.isButtonLocked(button.id)) {
-          window.vdLicense.showUpsell();
+          window.vdLicense.showUpsell(null, 'buttonLocked');
           return;
         }
         // Read fresh soundData from the DOM so edits/reorders take effect
@@ -2439,6 +2437,10 @@ async function loadButtons() {
   // Re-enable drag mode if it was active
   if (isDragMode) {
     enableDragMode();
+  }
+
+  if (window.vdLicense && typeof window.vdLicense.refreshUpgradeBanners === 'function') {
+    window.vdLicense.refreshUpgradeBanners().catch(() => {});
   }
 }
 
@@ -5706,7 +5708,7 @@ window.editButtonByEl = async (btnEl) => {
     if (!card) return;
     const bid = card.dataset.buttonId;
     if (window.vdLicense && bid && window.vdLicense.isButtonLocked(bid)) {
-      window.vdLicense.showUpsell();
+      window.vdLicense.showUpsell(null, 'buttonLocked');
       return;
     }
     const config = await window.electronAPI.getConfig();
@@ -6130,10 +6132,7 @@ async function quickAddDroppedDeckFile(file) {
     return { ok: false, reason: 'no_path' };
   }
   if (window.vdLicense && typeof window.vdLicense.canAddButton === 'function' && !window.vdLicense.canAddButton()) {
-    const max = window.vdLicense.getCachedDeckEntitlements()?.maxActiveButtons || 15;
-    window.vdLicense.showUpsell(
-      `Free plan includes ${max} active buttons. Upgrade in Preferences → License for unlimited buttons and Raven AI.`,
-    );
+    window.vdLicense.showUpsell(null, 'buttonBlocked');
     return { ok: false, reason: 'limit' };
   }
   const classify = (window.vdDeckDrop && window.vdDeckDrop.classifyDroppedFileName)
@@ -7745,18 +7744,13 @@ function setupOverlayWidget() {
     (async () => {
       if (!window.electronAPI || typeof window.electronAPI.licenseGetStatus !== 'function') return;
       const status = await window.electronAPI.licenseGetStatus();
-      if (status && !status.aiAssistant) {
-        const panel = document.getElementById('ai-management-panel');
-        if (panel && !document.getElementById('ai-license-upsell')) {
-          const note = document.createElement('div');
-          note.id = 'ai-license-upsell';
-          note.style.cssText =
-            'margin-bottom:12px;padding:12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-tertiary);font-size:12px;line-height:1.45;';
-          note.innerHTML =
-            '<strong>VirtualDeck Pro required.</strong> Raven AI and voice assistant features need a one-time license. ' +
-            'Open <strong>Preferences → License</strong> to activate your key (BYOK for OpenAI / ElevenLabs).';
-          panel.prepend(note);
-        }
+      if (status && !status.aiAssistant && window.vdUpgradePrompt) {
+        await window.vdUpgradePrompt.renderInline(
+          window.vdUpgradePrompt.mergePreset('aiPro', { mount: '#vd-upgrade-ai-mount' }),
+        );
+      } else if (window.vdUpgradePrompt) {
+        const mount = document.getElementById('vd-upgrade-ai-mount');
+        if (mount) mount.innerHTML = '';
       }
     })();
     
@@ -14509,6 +14503,9 @@ async function runDeckLayoutRestore(sourceMessageEl) {
     if (sourceMessageEl) sourceMessageEl.textContent = msg;
     else if (window.notificationManager) window.notificationManager.show(msg, 'success');
     await applyRestoredDeckLayout(result);
+    if (window.vdLicense && typeof window.vdLicense.refreshUpgradeBanners === 'function') {
+      await window.vdLicense.refreshUpgradeBanners();
+    }
   } else if (result && result.canceled) {
     if (sourceMessageEl) sourceMessageEl.textContent = '';
   } else if (sourceMessageEl) {
@@ -15218,6 +15215,15 @@ function setupLeftAppMenu() {
     toolsRavenStart.addEventListener('click', async (e) => {
       e.stopPropagation();
       closeToolsMenu();
+      if (window.electronAPI.licenseGetStatus) {
+        const lic = await window.electronAPI.licenseGetStatus();
+        if (lic && !lic.aiAssistant) {
+          if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+            window.vdLicense.showUpsell(null, 'ravenPro');
+          }
+          return;
+        }
+      }
       await window.electronAPI.ravenStart();
       window.dispatchEvent(new Event('vd-raven-refresh-connection'));
       setTimeout(() => window.dispatchEvent(new Event('vd-raven-refresh-connection')), 2500);
@@ -18120,10 +18126,7 @@ function setupButtonTypeSelection() {
     macroOption.addEventListener('click', () => {
       selectionModal.classList.add('hidden');
       if (window.vdLicense && typeof window.vdLicense.canAddMacro === 'function' && !window.vdLicense.canAddMacro()) {
-        const max = window.vdLicense.getCachedDeckEntitlements()?.maxActiveMacros || 5;
-        window.vdLicense.showUpsell(
-          `Free plan includes up to ${max} macros. Upgrade in Preferences → License for unlimited macros and Raven AI.`,
-        );
+        window.vdLicense.showUpsell(null, 'macroBlocked');
         return;
       }
       if (typeof window.createNewMacro === 'function') {

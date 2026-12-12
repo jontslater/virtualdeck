@@ -44,11 +44,10 @@ function ensureCanCreateMacro() {
     (window.vdLicense.getCachedDeckEntitlements() &&
       window.vdLicense.getCachedDeckEntitlements().maxActiveMacros) ||
     5;
-  const msg = `Free plan includes up to ${max} macros. Upgrade in Preferences → License for unlimited macros and Raven AI.`;
   if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
-    window.vdLicense.showUpsell(msg);
+    window.vdLicense.showUpsell(null, 'macroBlocked');
   } else {
-    showCustomAlert(msg);
+    showCustomAlert(`Free plan includes up to ${max} macros. Upgrade to Pro for unlimited macros.`);
   }
   return false;
 }
@@ -294,6 +293,9 @@ async function openMacrosManager() {
   await syncMacroEntitlementsFromDeck();
   await loadMacrosList();
   updateMacroUsageLabel();
+  if (window.vdUpgradePrompt && typeof window.vdUpgradePrompt.syncMacroCapBanner === 'function') {
+    await window.vdUpgradePrompt.syncMacroCapBanner();
+  }
   modal.classList.remove('hidden');
 }
 
@@ -432,7 +434,7 @@ function createMacroCard(macro) {
   } else {
     runBtn.addEventListener('click', () => {
       if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
-        window.vdLicense.showUpsell();
+        window.vdLicense.showUpsell(null, 'macroLocked');
       }
     });
   }
@@ -474,7 +476,7 @@ function createNewMacro() {
 async function editMacro(macroId) {
   if (isMacroLocked(macroId)) {
     if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
-      window.vdLicense.showUpsell();
+      window.vdLicense.showUpsell(null, 'macroLocked');
     }
     return;
   }
@@ -773,7 +775,8 @@ async function saveMacro() {
       const msg = result.message || result.error || result.errors?.join(', ');
       if (result.reason === 'macro_cap' || result.reason === 'locked_macro') {
         if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
-          window.vdLicense.showUpsell(msg);
+          const preset = result.reason === 'locked_macro' ? 'macroLocked' : 'macroBlocked';
+          window.vdLicense.showUpsell(msg, preset);
         } else {
           showCustomAlert(msg);
         }
