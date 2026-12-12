@@ -1912,6 +1912,27 @@ body.vd-dragging .sound-card.draggable:hover {
   max-width: 90vw;
   max-height: 80vh;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 12px;
+  box-sizing: border-box;
+}
+
+.preferences-modal-content .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: -12px -20px 12px -20px;
+  padding: 12px 20px 10px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  flex-shrink: 0;
+}
+
+.preferences-modal-content .modal-header h2 {
+  margin: 0;
+  line-height: 1.25;
+  overflow: visible;
+  white-space: normal;
 }
 
 /* What's New modal */
@@ -2560,6 +2581,66 @@ body.vd-dragging .sound-card.draggable:hover {
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--border-color, #444);
+}
+
+.popouts-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+  margin-top: 8px;
+}
+
+.popouts-manager-placeholder {
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+#popouts-manager-section h3 {
+  margin-bottom: 4px;
+}
+
+.popouts-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-tertiary, rgba(15, 52, 96, 0.35));
+  border: 1px solid var(--border-primary, rgba(255, 255, 255, 0.08));
+}
+
+.popouts-manager-row.dragging {
+  opacity: 0.65;
+}
+
+.popouts-drag-handle {
+  cursor: grab;
+  user-select: none;
+  color: var(--text-tertiary);
+  font-size: 14px;
+}
+
+.popouts-toggle-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.popouts-customize-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 12000;
+  align-items: center;
+  justify-content: center;
+}
+
+.popouts-customize-overlay:not(.hidden) {
+  display: flex;
 }
 
 .title-bar {
