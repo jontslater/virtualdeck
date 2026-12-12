@@ -283,4 +283,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   seWidgetOpenHelp: async () => ipcRenderer.invoke('se-widget-open-help'),
   onSeWidgetStateChanged: (callback) =>
     ipcRenderer.on('se-widget-state-changed', (_event, data) => callback(data)),
+  getSubathonConfig: async () => ipcRenderer.invoke('get-subathon-config'),
+  saveSubathonConfig: async (config) => ipcRenderer.invoke('save-subathon-config', config),
+  subathonControl: async (payload) => ipcRenderer.invoke('subathon-control', payload || {}),
+  getSubathonUrl: async () => ipcRenderer.invoke('get-subathon-url'),
+  testSubathon: async () => ipcRenderer.invoke('test-subathon'),
+  onSubathonStateChanged: (callback) => ipcRenderer.on('subathon-state-changed', (_event, data) => callback(data)),
 });

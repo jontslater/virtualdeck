@@ -120,6 +120,7 @@ const {
 } = require('./lib/whats-new/load');
 const { createHydrationService } = require('./lib/hydration-service');
 const { createSeWidgetService } = require('./lib/se-widget-service');
+const { createSubathonService } = require('./lib/subathon-service');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -401,6 +402,12 @@ try {
   seWidgetService = null;
 }
 let hydrationStreamLiveState = null;
+const subathonConfigPath = path.join(userDataPath, 'subathon-config.json');
+const subathonService = createSubathonService(subathonConfigPath);
+
+function getMainWindow() {
+  return win;
+}
 
 function notifySeWidgetRenderer() {
   if (!seWidgetService || !win || win.isDestroyed()) return;
@@ -418,6 +425,14 @@ function forwardTwitchToSeWidget(type, ev) {
     notifySeWidgetRenderer();
   } catch (e) {
     console.warn('[SE Widget] twitch forward failed', e.message || e);
+  }
+}
+
+function applySubathonToEventSub(type, eventData) {
+  try {
+    subathonService.tryHandleEventSub(overlayClients, getMainWindow, type, eventData);
+  } catch (err) {
+    console.warn('[Subathon] EventSub handler failed:', err.message || err);
   }
 }
 const aiEventsLogPath = path.join(userDataPath, 'ai-events.log');
@@ -1384,6 +1399,50 @@ function startOverlayServer() {
         });
         res.end(data);
       });
+    } else if (url.pathname === '/subathon') {
+      const subathonPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'index.html');
+      fs.readFile(subathonPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, X-VD-Auth, Authorization',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/subathon-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/subathon-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
     } else if (req.url.startsWith('/overlay/') || req.url.startsWith('/overlay?')) {
       // Handle custom overlays - /overlay/name or /overlay?name=name
       let overlayName = 'default';
@@ -1631,6 +1690,17 @@ function startOverlayServer() {
         console.warn('Failed to send SE widget init:', seErr.message || seErr);
       }
     }
+
+    try {
+      const sConfig = subathonService.loadConfig();
+      const sPayload = {
+        type: 'subathonUpdate',
+        data: subathonService.buildBroadcast(sConfig),
+      };
+      ws.send(JSON.stringify(sPayload));
+    } catch (subathonErr) {
+      console.warn('Failed to send subathon state on connect:', subathonErr.message || subathonErr);
+    }
     
     ws.on('message', (message) => {
       try {
@@ -1733,6 +1803,11 @@ function startOverlayServer() {
         
         // Store the actual port used for reference
         overlayServerPort = port;
+        try {
+          subathonService.resumeAfterBoot(overlayClients, getMainWindow);
+        } catch (subathonBootErr) {
+          console.warn('[Subathon] resume on overlay start failed:', subathonBootErr.message || subathonBootErr);
+        }
       }
     });
   }
@@ -1779,6 +1854,7 @@ async function startJarvisServer() {
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
+      runSubathonControl,
       executeSpeakTtsFn: createExecuteSpeakTtsFn({
         config: currentProfile,
         twitchUserName,
@@ -3310,6 +3386,92 @@ ipcMain.handle('se-widget-open-help', async () => {
       success: false,
       error: err && err.message ? err.message : String(err),
     };
+  }
+});
+
+// ============================================================
+// SUBATHON TIMER IPC HANDLERS
+// ============================================================
+
+async function runSubathonControl(payload) {
+  const action = payload && payload.action ? String(payload.action) : '';
+  const seconds = payload && payload.seconds != null ? Number(payload.seconds) : undefined;
+  switch (action) {
+    case 'start':
+      return subathonService.startTimer(overlayClients, getMainWindow, {
+        durationMs: payload && payload.durationMs,
+        useCurrentRemaining: !!(payload && payload.useCurrentRemaining),
+      });
+    case 'pause':
+      return subathonService.pauseTimer(overlayClients, getMainWindow);
+    case 'resume':
+      return subathonService.resumeTimer(overlayClients, getMainWindow);
+    case 'toggle-pause':
+      return subathonService.togglePause(overlayClients, getMainWindow);
+    case 'add-time':
+      return subathonService.adjustTime(overlayClients, getMainWindow, seconds || 60, (payload && payload.source) || 'deck');
+    case 'remove-time':
+      return subathonService.adjustTime(overlayClients, getMainWindow, -(seconds || 60), (payload && payload.source) || 'deck');
+    case 'reset':
+      return subathonService.resetTimer(overlayClients, getMainWindow, {
+        durationMs: payload && payload.durationMs,
+      });
+    case 'set-multiplier':
+      return subathonService.setMultiplier(
+        overlayClients,
+        getMainWindow,
+        payload && payload.multiplier,
+        payload && payload.durationMinutes,
+      );
+    case 'simulate-event': {
+      const type = (payload && payload.eventType) || 'channel.subscribe';
+      const event = (payload && payload.event) || { tier: '1000', cumulative_months: 1 };
+      applySubathonToEventSub(type, event);
+      return { success: true, config: subathonService.loadConfig() };
+    }
+    default:
+      return { success: false, error: `Unknown subathon action: ${action}` };
+  }
+}
+
+ipcMain.handle('get-subathon-config', async () => subathonService.loadConfig());
+
+ipcMain.handle('save-subathon-config', async (_event, config) => {
+  try {
+    const existing = subathonService.loadConfig();
+    const merged = subathonService.saveConfig({ ...existing, ...config });
+    subathonService.broadcast(overlayClients, merged);
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('subathon-state-changed', subathonService.buildBroadcast(merged));
+    }
+    return { success: true, config: merged };
+  } catch (error) {
+    console.error('Error saving subathon config:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('subathon-control', async (_event, payload) => {
+  try {
+    return await runSubathonControl(payload || {});
+  } catch (error) {
+    console.error('Subathon control failed:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('get-subathon-url', async () => {
+  const port = overlayServerPort || 8080;
+  return subathonService.getSubathonUrl(port);
+});
+
+ipcMain.handle('test-subathon', async () => {
+  try {
+    const config = subathonService.loadConfig();
+    subathonService.broadcast(overlayClients, config);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 
@@ -6573,6 +6735,7 @@ async function pollFollowers() {
             user_name: f.user_name,
             user_id: f.user_id,
           });
+          applySubathonToEventSub('poll.follow', f);
           try {
             appendAiEventsLogLine({
               id: `follow_${f.user_id}_${f.followed_at}`,
@@ -7209,6 +7372,7 @@ function startTwitchEventSub({ username, oauth, clientId}) {
           hydrationService.tryHandleRedemption(overlayClients, eventData, { win });
         }
         forwardTwitchToSeWidget(type, eventData);
+        applySubathonToEventSub(type, eventData);
       }
     });
     eventSubWs.on('error', (err) => {
@@ -7258,8 +7422,11 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
-      forwardTwitchToSeWidget(evt.type || 'test', evt.event || {});
+      const type = evt.type || 'test';
+      const eventPayload = evt.event || {};
+      win.webContents.send('twitch-eventsub', { type, event: eventPayload });
+      forwardTwitchToSeWidget(type, eventPayload);
+      applySubathonToEventSub(type, eventPayload);
     }
   }
 });
@@ -7286,8 +7453,11 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
-      forwardTwitchToSeWidget(evt.type || 'test', evt.event || {});
+      const type = evt.type || 'test';
+      const eventPayload = evt.event || {};
+      win.webContents.send('twitch-eventsub', { type, event: eventPayload });
+      forwardTwitchToSeWidget(type, eventPayload);
+      applySubathonToEventSub(type, eventPayload);
     }
   }
   return { success: true };
@@ -8324,6 +8494,7 @@ app.whenReady().then(() => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  try { subathonService.shutdown(); } catch (e) {}
   try { ravenHost.stopRaven(); } catch (e) {}
 });
 
@@ -8510,6 +8681,7 @@ function updateJarvisContext() {
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
+      runSubathonControl,
       executeSpeakTtsFn: createExecuteSpeakTtsFn({
         config: currentProfile,
         twitchUserName,
