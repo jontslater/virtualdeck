@@ -157,6 +157,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onDeckLayoutRestored: (callback) =>
     ipcRenderer.on('deck-layout-restored', (_event, payload) => callback(payload)),
   sendTwitchChatMessage: async (message) => ipcRenderer.invoke('sendTwitchChatMessage', message),
+  loadCounters: async () => ipcRenderer.invoke('loadCounters'),
+  saveCounters: async (data) => ipcRenderer.invoke('saveCounters', data),
+  countersTrigger: async (payload) => ipcRenderer.invoke('counters-trigger', payload),
+  onCountersUpdated: (callback) =>
+    ipcRenderer.on('counters-updated', (_event, data) => callback(data)),
   // Bug Report (legacy — opens in-app feedback)
   reportBug: async () => ipcRenderer.invoke('open-feedback'),
   onOpenFeedbackModal: (callback) =>

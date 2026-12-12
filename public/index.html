@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="AddEditButtonForm.css" />
   <link rel="stylesheet" href="hydration-panel.css" />
+  <link rel="stylesheet" href="counters-panel.css" />
+  <link rel="stylesheet" href="variable-picker.css" />
   <!-- Google Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <!-- Google Fonts: Roboto (UI) + Roboto Mono (monospace) + Custom Alert Fonts -->
@@ -63,6 +65,7 @@
         <div class="menu-dropdown-content">
           <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
           <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
+          <button id="menu-tools-counters" class="menu-dropdown-item" role="menuitem">Counters…</button>
           <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
           <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
           <div class="menu-divider"></div>
@@ -1935,6 +1938,75 @@
     </div>
   </div>
 
+  <!-- Chat Counters panel -->
+  <div id="counters-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="counters-panel-title" aria-modal="true">
+    <div id="counters-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content" style="max-width: 920px; width: min(96vw, 920px);">
+      <div class="widget-header">
+        <h3 id="counters-panel-title">🔢 Chat Counters</h3>
+        <button id="counters-panel-close" class="close-btn" type="button" title="Close Counters">✕</button>
+      </div>
+      <div class="widget-content counters-scroll">
+        <p class="counters-intro">
+          Track how often chat does something (e.g. <code>!scream</code>). Viewers trigger increments; mods can use
+          <code>!command reset</code>, <code>!command set 5</code>, or <code>!command -1</code>. Counts persist across restarts.
+        </p>
+        <div class="counters-toolbar">
+          <button type="button" id="counters-add-btn" class="action-btn secondary">Add counter</button>
+          <button type="button" id="counters-save-btn" class="action-btn primary">Save counters</button>
+        </div>
+        <div id="counters-list" class="counters-list"></div>
+        <div id="counters-editor" class="counter-card" style="margin-top: 12px;">
+          <div class="counter-card-head">
+            <h4>Edit counter</h4>
+            <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="counters-edit-enabled" checked /> Enabled
+            </label>
+          </div>
+          <label for="counters-edit-name">Name</label>
+          <input type="text" id="counters-edit-name" placeholder="Scream counter" />
+          <div class="counter-row-2">
+            <div>
+              <label for="counters-edit-command">Chat command</label>
+              <input type="text" id="counters-edit-command" placeholder="!scream" />
+            </div>
+            <div>
+              <label for="counters-edit-count">Current count</label>
+              <input type="number" id="counters-edit-count" min="0" step="1" value="0" />
+            </div>
+          </div>
+          <label for="counters-edit-reward-select">Channel point reward (optional)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="counters-edit-reward-select" style="flex:1;">
+              <option value="">-- Optional channel point reward --</option>
+            </select>
+            <button type="button" id="counters-load-rewards-btn" class="action-btn secondary">Load</button>
+          </div>
+          <span id="counters-rewards-status" style="font-size:11px;color:var(--text-secondary);"></span>
+          <input type="hidden" id="counters-edit-reward-id" value="" />
+          <label for="counters-edit-reward-name">Reward name (fallback)</label>
+          <input type="text" id="counters-edit-reward-name" placeholder="Scream redeem" />
+          <div class="counter-row-2">
+            <div>
+              <label for="counters-edit-user-cooldown">Per-user cooldown (seconds)</label>
+              <input type="number" id="counters-edit-user-cooldown" min="0" step="1" value="0" />
+            </div>
+            <div>
+              <label for="counters-edit-global-cooldown">Global cooldown (seconds)</label>
+              <input type="number" id="counters-edit-global-cooldown" min="0" step="1" value="0" />
+            </div>
+          </div>
+          <label for="counters-message-template">Chat response template</label>
+          <textarea id="counters-message-template" rows="3" placeholder="{streamer} has screamed {count} times.">{streamer} has screamed {count} times. Maybe you could calm down.</textarea>
+          <div class="counter-actions">
+            <button type="button" id="counters-reset-count-btn" class="action-btn secondary">Set count to 0 (UI)</button>
+            <button type="button" id="counters-delete-btn" class="action-btn danger">Delete counter</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Raid Favorites Modal -->
   <div id="raid-favorites-modal" class="hidden">
     <div class="modal-content preferences-modal-content raid-favorites-modal">
@@ -3129,6 +3201,7 @@
   <script src="vd-console.js"></script>
   <script src="vd-packaged-ui.js"></script>
   <script src="daily-checkin-reward.js"></script>
+  <script src="counter-reward.js"></script>
   <script src="alert-placeholders.js"></script>
   <script src="channel-points-alert-reward.js"></script>
   <script src="channel-rewards-ui.js"></script>
@@ -3156,7 +3229,9 @@
   <script src="macro-button-picker.js"></script>
   <script src="macros-ui.js"></script>
   <script src="raid-favorites-ui.js"></script>
+  <script src="variable-picker.js"></script>
   <script src="hydration-panel.js"></script>
+  <script src="counters-panel.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
 </body>
