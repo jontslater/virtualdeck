@@ -2534,6 +2534,13 @@ async function loadButtons() {
           '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#ff6f00"/><text x="24" y="30" font-size="12" text-anchor="middle" fill="white">🔥</text></svg>',
         );
       appIconAlt = 'Replay Watch Streak';
+    } else if (button.type === 'raid-shoutout') {
+      appIconSrc =
+        'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#9146FF"/><text x="24" y="28" font-size="9" text-anchor="middle" fill="white">Raid</text><text x="24" y="38" font-size="8" text-anchor="middle" fill="#e9d5ff">SO</text></svg>',
+        );
+      appIconAlt = 'Raid Shoutout';
     } else if (button.type === 'app') {
       let iconData = await window.electronAPI.getAppIcon(button.src);
       if (generation !== loadButtonsGeneration) return;
@@ -2554,6 +2561,9 @@ async function loadButtons() {
     if (appIconSrc) insertAppIconIntoCard(card, appIconSrc, appIconAlt);
     if (window.vdLicense && typeof window.vdLicense.applyLockedStylesToCard === 'function') {
       window.vdLicense.applyLockedStylesToCard(card, button);
+    }
+    if (button.type === 'raid-shoutout' && window.vdRaidShoutout && window.vdRaidShoutout.attachLongPress) {
+      window.vdRaidShoutout.attachLongPress(card, button);
     }
     card.addEventListener('click', (e) => {
       if (!e.target.classList.contains('edit-button') && !e.target.classList.contains('delete-x-button')) {
@@ -4675,6 +4685,12 @@ async function handleTrigger(button) {
           })
           .catch((err) => console.error('Replay watch streak failed:', err));
       }
+    } else if (button.type === 'raid-shoutout') {
+      if (window.vdRaidShoutout && window.vdRaidShoutout.triggerRaidShoutout) {
+        window.vdRaidShoutout.triggerRaidShoutout(button).catch((err) => console.error('Raid shoutout failed:', err));
+      } else {
+        console.warn('vdRaidShoutout not loaded');
+      }
     } else if (button.type === "multi-media") {
     // Handle multi-media button trigger
     await handleMultiMediaTrigger(button);
@@ -5284,6 +5300,24 @@ document.getElementById('settings-form').onsubmit = async (e) => {
     return;
   }
 
+  if (type === 'raid-shoutout') {
+    const rs = window.vdRaidShoutout && window.vdRaidShoutout.readRaidShoutoutForm
+      ? window.vdRaidShoutout.readRaidShoutoutForm()
+      : {};
+    window.electronAPI.addMedia({
+      label,
+      type: 'raid-shoutout',
+      ...rs,
+      hotkey: completeHotkey,
+      editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
+      chatCommand: chatCommand,
+    });
+    window.electronAPI.refreshHotkeys();
+    document.getElementById('settings-modal').classList.add('hidden');
+    if (window.electronAPI.enableHotkeys) window.electronAPI.enableHotkeys();
+    return;
+  }
+
   if (type === 'meld-scene') {
     if (window.__meldSceneSubmitInProgress) return;
     window.__meldSceneSubmitInProgress = true;
@@ -5659,6 +5693,7 @@ window.editButton = async (index) => {
     audioFileSection.style.display = 'none';
     appFileSection.style.display = 'none';
     hideRunAdSection();
+    if (window.vdRaidShoutout && window.vdRaidShoutout.hideRaidShoutoutSection) window.vdRaidShoutout.hideRaidShoutoutSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     showSpeakTtsSection(btn);
     fileInput.required = false;
@@ -5669,9 +5704,21 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     hideRunAdSection();
     hideSpeakTtsSection();
+    if (window.vdRaidShoutout && window.vdRaidShoutout.hideRaidShoutoutSection) window.vdRaidShoutout.hideRaidShoutoutSection();
     hideSubathonControlSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     showSubathonControlSection(btn);
+    fileInput.required = false;
+    appFileInput.required = false;
+  } else if (btn.type === 'raid-shoutout') {
+    if (typeInputEl) typeInputEl.value = 'raid-shoutout';
+    audioFileSection.style.display = 'none';
+    appFileSection.style.display = 'none';
+    hideRunAdSection();
+    hideSpeakTtsSection();
+    hideSubathonControlSection();
+    if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
+    if (window.vdRaidShoutout && window.vdRaidShoutout.showRaidShoutoutSection) window.vdRaidShoutout.showRaidShoutoutSection(btn);
     fileInput.required = false;
     appFileInput.required = false;
   } else if (btn.type === 'meld-scene') {
@@ -5819,6 +5866,7 @@ window.editButton = async (index) => {
             : btn.type === 'post-socials' ? 'Post Socials'
               : btn.type === 'run-ad' ? 'Run Ad'
                 : btn.type === 'speak-tts' ? 'Speak (TTS)'
+                  : btn.type === 'raid-shoutout' ? 'Raid Shoutout'
                   : 'App';
   document.querySelector('#settings-modal h2').textContent = `Edit ${typeLabel}: ${buttonName}`;
   // Handle multi-media buttons differently
@@ -18240,6 +18288,7 @@ function setupButtonTypeSelection() {
   const runAdOption = document.querySelector('[data-type="run-ad"]');
   const speakTtsOption = document.querySelector('[data-type="speak-tts"]');
   const replayWatchStreakOption = document.querySelector('[data-type="replay-watch-streak"]');
+  const raidShoutoutOption = document.querySelector('[data-type="raid-shoutout"]');
   const logHydrationOption = document.querySelector('[data-type="log-hydration"]');
   const subathonControlOption = document.querySelector('[data-type="subathon-control"]');
   const macroOption = document.querySelector('[data-type="macro"]');
@@ -18302,6 +18351,15 @@ function setupButtonTypeSelection() {
     replayWatchStreakOption.addEventListener('click', () => {
       selectionModal.classList.add('hidden');
       openReplayWatchStreakForm();
+    });
+  }
+
+  if (raidShoutoutOption) {
+    raidShoutoutOption.addEventListener('click', () => {
+      selectionModal.classList.add('hidden');
+      if (window.vdRaidShoutout && window.vdRaidShoutout.openRaidShoutoutForm) {
+        window.vdRaidShoutout.openRaidShoutoutForm();
+      }
     });
   }
 

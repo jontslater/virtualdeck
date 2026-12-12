@@ -32,6 +32,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   speakTtsDeck: async (opts) => ipcRenderer.invoke('speak-tts-deck', opts || {}),
   startTwitchCommercial: async (opts) => ipcRenderer.invoke('start-twitch-commercial', opts || {}),
   checkTwitchCommercialScope: async () => ipcRenderer.invoke('check-twitch-commercial-scope'),
+  checkTwitchRaidShoutoutScope: async () => ipcRenderer.invoke('check-twitch-raid-shoutout-scope'),
+  raidShoutoutGetState: async () => ipcRenderer.invoke('raid-shoutout-get-state'),
+  raidShoutoutFakeRaid: async () => ipcRenderer.invoke('raid-shoutout-fake-raid'),
+  raidShoutoutTrigger: async (opts) => ipcRenderer.invoke('raid-shoutout-trigger', opts || {}),
+  onRaidShoutoutState: (callback) => ipcRenderer.on('raid-shoutout-state', (_event, data) => callback(data)),
+  onRaidShoutoutPreview: (callback) => ipcRenderer.on('raid-shoutout-preview', (_event, data) => callback(data)),
+  onRaidShoutoutToast: (callback) => ipcRenderer.on('raid-shoutout-toast', (_event, data) => callback(data)),
   listMacroDeckButtons: async () => ipcRenderer.invoke('list-macro-deck-buttons'),
   // Media file storage for multi-media buttons
   saveMediaFile: async (mediaData) => ipcRenderer.invoke('save-media-file', mediaData),

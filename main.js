@@ -53,6 +53,8 @@ const {
 } = require('./lib/twitch-clips');
 const { formatSocialsLine, normalizeSocials, splitChatMessages, TWITCH_CHAT_MAX_LEN } = require('./lib/socials');
 const { TwitchCommercialClient } = require('./lib/twitch-commercial');
+const { createRaidShoutoutService } = require('./lib/raid-shoutout-service');
+const { scopesIncludeRaidShoutout } = require('./lib/twitch-oauth-scopes');
 const {
   buildDeckButtonCatalog,
   normalizeMacroTriggerButtonSteps,
@@ -2713,6 +2715,34 @@ ipcMain.on('add-media', (event, data) => {
       return;
     }
 
+    if (data.type === 'raid-shoutout') {
+      const existing = typeof data.editingIndex === 'number' ? config.buttons[data.editingIndex] : null;
+      const newButton = {
+        id: (existing && existing.id) || nextUniqueButtonId(config.buttons),
+        label: data.label,
+        name: data.label,
+        type: 'raid-shoutout',
+        src: '',
+        raidShoutoutTemplate: data.raidShoutoutTemplate ? String(data.raidShoutoutTemplate).trim() : undefined,
+        nativeShoutout: data.nativeShoutout !== false,
+        chatMessage: data.chatMessage !== false,
+        useAiShoutout: !!data.useAiShoutout,
+        aiTheme: data.aiTheme || 'hype',
+        aiCustomStyle: data.aiCustomStyle ? String(data.aiCustomStyle).trim() : '',
+        aiLength: data.aiLength || 'medium',
+        hotkey: data.hotkey || undefined,
+        chatCommand: data.chatCommand || undefined,
+      };
+      if (typeof data.editingIndex === 'number') {
+        config.buttons[data.editingIndex] = newButton;
+      } else {
+        config.buttons.push(newButton);
+      }
+      saveProfile(currentActiveProfile, config);
+      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      return;
+    }
+
     // Validate required data
     if (!data.originalPath) {
       console.error('Error: originalPath is missing from add-media data:', data);
@@ -3956,6 +3986,70 @@ ipcMain.handle('check-twitch-commercial-scope', async () => {
       scopes: scope.scopes || [],
       authorizeUrl: scope.hasCommercialScope ? null : buildTwitchAuthorizeUrl({ forceVerify: true }),
     };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('check-twitch-raid-shoutout-scope', async () => {
+  try {
+    const svc = getRaidShoutoutService();
+    const scope = await svc.validateScopes();
+    return {
+      success: !!scope.ok,
+      hasShoutoutScope: !!scope.hasShoutoutScope,
+      hasWriteChatScope: !!scope.hasWriteChatScope,
+      hasRaidShoutoutScopes: scopesIncludeRaidShoutout(scope.scopes),
+      scopes: scope.scopes || [],
+      authorizeUrl:
+        scope.hasShoutoutScope && scope.hasWriteChatScope ? null : buildTwitchAuthorizeUrl({ forceVerify: true }),
+    };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('raid-shoutout-get-state', async () => {
+  try {
+    const svc = getRaidShoutoutService();
+    return { success: true, state: svc.getState() };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('raid-shoutout-fake-raid', async () => {
+  try {
+    const svc = getRaidShoutoutService();
+    const entry = svc.addFakeRaid();
+    return { success: true, entry };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('raid-shoutout-trigger', async (_event, payload = {}) => {
+  try {
+    const buttonId = payload.buttonId || 'deck';
+    const profile = loadProfile(currentActiveProfile);
+    let buttonConfig = payload.buttonConfig;
+    if (!buttonConfig && payload.buttonIndex != null) {
+      const idx = Number(payload.buttonIndex);
+      buttonConfig = profile.buttons && profile.buttons[idx];
+    }
+    const svc = getRaidShoutoutService();
+    const out = await svc.trigger(buttonId, buttonConfig || {}, {
+      action: payload.action || 'press',
+      targetLogin: payload.targetLogin,
+      shoutOutAll: !!payload.shoutOutAll,
+    });
+    if (out.needsPro && win && !win.isDestroyed()) {
+      win.webContents.send('license-upsell', {
+        reason: 'raid_shoutout_ai',
+        message: out.error || 'VirtualDeck Pro unlocks AI raid shoutouts.',
+      });
+    }
+    return { success: !!out.ok, ...out };
   } catch (err) {
     return { success: false, error: err.message || String(err) };
   }
@@ -6653,6 +6747,56 @@ async function sayInTwitchChat(text) {
   }
 }
 
+let raidShoutoutService = null;
+function getRaidShoutoutService() {
+  if (raidShoutoutService) return raidShoutoutService;
+  raidShoutoutService = createRaidShoutoutService({
+    fetchFn: fetch,
+    getClientId: helixClientId,
+    getAccessToken: helixAccessToken,
+    getBroadcasterId: async () => {
+      if (!twitchUserId) await getUserId();
+      return twitchUserId;
+    },
+    getModeratorId: async () => {
+      if (!twitchUserId) await getUserId();
+      return twitchUserId;
+    },
+    sayInTwitchChat,
+    licenseGate: () => (licenseManager ? licenseManager.canUseAiAssistant() : { allowed: false, message: 'VirtualDeck Pro required' }),
+    getLlmApiKey: () => (ravenHost && typeof ravenHost.readEnvValue === 'function' ? ravenHost.readEnvValue('LLM_API_KEY') : ''),
+    getLlmModel: () => (ravenHost && typeof ravenHost.readEnvValue === 'function' ? ravenHost.readEnvValue('LLM_MODEL') : 'gpt-4o-mini'),
+    onStateChange: (state) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('raid-shoutout-state', state);
+      }
+    },
+    onPreview: (payload) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('raid-shoutout-preview', payload);
+      }
+    },
+    onToast: (message) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('raid-shoutout-toast', { message: String(message || '') });
+      }
+    },
+  });
+  return raidShoutoutService;
+}
+
+function handleIncomingRaidEventSub(type, eventData) {
+  if (type !== 'channel.raid' || !eventData || !twitchUserId) return;
+  const toId = String(eventData.to_broadcaster_user_id || '');
+  if (toId !== String(twitchUserId)) return;
+  try {
+    const svc = getRaidShoutoutService();
+    svc.recordIncomingRaid(eventData);
+  } catch (err) {
+    console.warn('[Raid Shoutout] Failed to record incoming raid:', err);
+  }
+}
+
 let commercialHelixClient = null;
 function createCommercialHelixClient() {
   if (commercialHelixClient) return commercialHelixClient;
@@ -7473,6 +7617,7 @@ function startTwitchEventSub({ username, oauth, clientId}) {
         console.log(`[EventSub] ${type}:`, eventData);
         appendAiEventSubToLog(type, eventData, msg.metadata && msg.metadata.message_id);
         handleRaidEventSubNotification(type, eventData);
+        handleIncomingRaidEventSub(type, eventData);
         if (type === 'channel.channel_points_custom_reward_redemption.add') {
           hydrationService.tryHandleRedemption(overlayClients, eventData, { win });
         }
