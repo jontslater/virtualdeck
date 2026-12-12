@@ -31,4 +31,6 @@ contextBridge.exposeInMainWorld('popoutAPI', {
   minimize: () => ipcRenderer.send('popout-window-minimize'),
   closeSelf: () => ipcRenderer.send('popout-window-close'),
   setDockPinned: (pinned) => ipcRenderer.invoke('popouts-set-dock-pinned', pinned),
+  onStreamerReminder: (cb) => ipcRenderer.on('popouts-streamer-reminder', (_e, p) => cb(p)),
+  talkingPointsSkip: () => ipcRenderer.invoke('talking-points-skip'),
 });

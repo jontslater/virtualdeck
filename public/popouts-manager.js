@@ -2,6 +2,18 @@
  * Main-window Pop-out Manager UI (Preferences section).
  */
 (function () {
+  const FACT_CATEGORY_OPTIONS = [
+    ['gaming', 'Gaming history'],
+    ['science', 'Science'],
+    ['space', 'Space'],
+    ['animals', 'Animals'],
+    ['history', 'History'],
+    ['food', 'Food'],
+    ['movies_tv', 'Movies & TV'],
+    ['sports', 'Sports'],
+    ['weird', 'Weird & fun facts'],
+  ];
+
   const LABELS = {
     buttons: 'Buttons',
     chat: 'Twitch Chat',
@@ -170,6 +182,14 @@
       );
     }
     if (entry.id === 'reminders') {
+      const mode = c.reminderMode === 'talking_points' ? 'talking_points' : 'talk';
+      const categories = Array.isArray(c.categories) ? c.categories : FACT_CATEGORY_OPTIONS.map((x) => x[0]);
+      const catBoxes = FACT_CATEGORY_OPTIONS.map(
+        ([id, label]) =>
+          `<label style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:12px;">
+            <input type="checkbox" class="tp-cat" value="${id}" ${categories.includes(id) ? 'checked' : ''}/> ${label}
+          </label>`,
+      ).join('');
       const items = c.items || [];
       const rows = items
         .map(
@@ -187,7 +207,26 @@
         .join('');
       return (
         common +
-        `<p style="font-size:12px;color:var(--text-secondary)">Talking triggers use local mic RMS (no cloud). When talk-time % over the last window is below threshold, the reminder shows.</p>
+        `<div class="preference-item">
+          <label for="pc-reminder-mode">Reminder mode</label>
+          <select id="pc-reminder-mode" class="preference-input">
+            <option value="talk" ${mode === 'talk' ? 'selected' : ''}>Remind me to talk (free)</option>
+            <option value="talking_points" ${mode === 'talking_points' ? 'selected' : ''} data-pro-option="1">Give me something to talk about (Pro)</option>
+          </select>
+          <p id="pc-reminder-mode-hint" style="font-size:12px;color:var(--text-secondary);margin:6px 0 0"></p>
+        </div>
+        <div id="talking-points-params" class="${mode === 'talking_points' ? '' : 'hidden'}">
+          <div class="preference-item"><label><input type="checkbox" id="pc-game-facts" ${c.gameFactsEnabled !== false ? 'checked' : ''}/> Game facts (uses current Twitch category when live)</label></div>
+          <div class="preference-item"><span style="font-size:12px">Fallback categories</span><div style="margin-top:6px;line-height:1.6">${catBoxes}</div></div>
+          <div class="preference-item"><label>Custom topic <input class="preference-input" id="pc-custom-topic" value="${c.customTopic || ''}" placeholder="Optional"/></label></div>
+          <div class="preference-item"><label><input type="checkbox" id="pc-family-friendly" ${c.familyFriendly !== false ? 'checked' : ''}/> Family-friendly filter</label></div>
+          <div class="preference-item"><label>Fact length
+            <select id="pc-fact-len" class="preference-input"><option value="short" ${c.factLength !== 'medium' ? 'selected' : ''}>Short</option><option value="medium" ${c.factLength === 'medium' ? 'selected' : ''}>Medium</option></select>
+          </label></div>
+          <div class="preference-item"><label><input type="checkbox" id="pc-no-repeat" ${c.noRepeatInSession !== false ? 'checked' : ''}/> No repeats this session</label></div>
+          <p style="font-size:12px;color:var(--text-secondary)">Talking points use your Raven LLM key when configured, otherwise the offline fact pack. Never sent to Twitch chat.</p>
+        </div>
+        <p style="font-size:12px;color:var(--text-secondary)">Talking triggers use local mic RMS (no cloud). When talk-time % over the last window is below threshold, the reminder shows.</p>
          <div class="preference-item"><label>VAD window (minutes) <input type="number" id="pc-vad-win" value="${c.vadWindowMinutes || 5}"/></label></div>
          <div class="preference-item"><label>Min talk % <input type="number" id="pc-vad-pct" value="${c.minTalkPercent ?? 8}"/></label></div>
          <div class="preference-item"><label>RMS threshold <input type="number" step="0.001" id="pc-vad-th" value="${c.vadThreshold ?? 0.018}"/></label></div>
@@ -211,7 +250,47 @@
     return common;
   }
 
+  async function bindReminderModeUi(entry) {
+    const modeSel = el('pc-reminder-mode');
+    const params = el('talking-points-params');
+    const hint = el('pc-reminder-mode-hint');
+    if (!modeSel) return;
+    let pro = false;
+    try {
+      if (window.electronAPI && window.electronAPI.licenseGetStatus) {
+        const st = await window.electronAPI.licenseGetStatus();
+        pro = !!(st && st.aiAssistant);
+      }
+    } catch {
+      pro = false;
+    }
+    const proOpt = modeSel.querySelector('[data-pro-option]');
+    if (proOpt && !pro) {
+      proOpt.disabled = true;
+      if (hint) {
+        hint.textContent = 'Talking points require VirtualDeck Pro.';
+      }
+      if (modeSel.value === 'talking_points') modeSel.value = 'talk';
+    } else if (hint) {
+      hint.textContent = '';
+    }
+    const sync = () => {
+      const talking = modeSel.value === 'talking_points';
+      if (params) params.classList.toggle('hidden', !talking);
+      if (!pro && talking) {
+        modeSel.value = 'talk';
+        if (window.vdLicense && window.vdLicense.showUpsell) {
+          window.vdLicense.showUpsell('Talking points are part of VirtualDeck Pro.');
+        }
+        if (params) params.classList.add('hidden');
+      }
+    };
+    modeSel.onchange = sync;
+    sync();
+  }
+
   function bindCustomizeHandlers(entry) {
+    if (entry.id === 'reminders') void bindReminderModeUi(entry);
     const addBtn = el('reminder-add');
     if (addBtn) {
       addBtn.onclick = () => {
@@ -273,6 +352,14 @@
       c.subathonEndIso = g('pc-sub-end')?.value || '';
     }
     if (entry.id === 'reminders') {
+      c.reminderMode = g('pc-reminder-mode')?.value === 'talking_points' ? 'talking_points' : 'talk';
+      c.gameFactsEnabled = !!g('pc-game-facts')?.checked;
+      c.categories = [];
+      document.querySelectorAll('.tp-cat:checked').forEach((cb) => c.categories.push(cb.value));
+      c.customTopic = g('pc-custom-topic')?.value?.trim() || '';
+      c.familyFriendly = !!g('pc-family-friendly')?.checked;
+      c.factLength = g('pc-fact-len')?.value === 'medium' ? 'medium' : 'short';
+      c.noRepeatInSession = !!g('pc-no-repeat')?.checked;
       c.vadWindowMinutes = Number(g('pc-vad-win')?.value) || 5;
       c.minTalkPercent = Number(g('pc-vad-pct')?.value) || 8;
       c.vadThreshold = Number(g('pc-vad-th')?.value) || 0.018;

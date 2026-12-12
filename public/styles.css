@@ -5193,6 +5193,21 @@ input[type="color"]::-webkit-color-swatch {
   position: relative; /* Enable absolute positioning for resize handle */
 }
 
+.streamer-reminder-dashboard {
+  margin: 6px 8px 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 35%, var(--border-primary));
+  background: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-tertiary));
+  color: var(--text-primary);
+}
+
+.streamer-reminder-dashboard.hidden {
+  display: none !important;
+}
+
 #twitch-chat-container.hidden {
   display: none !important;
 }

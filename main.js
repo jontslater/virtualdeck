@@ -128,6 +128,8 @@ const { enrichButtonForPopout } = require('./lib/popouts/deck-button-enrich');
 const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
 const { createTrayManager } = require('./lib/tray-manager');
 const { createRavenReplyBridge } = require('./lib/popouts/raven-reply-bridge');
+const { createStreamerReminderService } = require('./lib/popouts/streamer-reminder-service');
+const https = require('https');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -1103,6 +1105,7 @@ async function checkStreamAndResetHydration() {
     const sessTransition = streamSessionTracker.setStreamLive(isLive);
     if (sessTransition.transitioned === 'live') {
       broadcastToAllRenderers('stream-session-reset', streamSessionTracker.snapshot());
+      if (streamerReminderService) streamerReminderService.clearSession();
     }
 
     if (transition.shouldReset) {
@@ -1189,6 +1192,7 @@ let isQuitting = false;
 let popoutManager = null;
 let trayManager = null;
 let ravenReplyBridge = null;
+let streamerReminderService = null;
 const streamSessionTracker = createStreamSessionTracker();
 
 function broadcastToAllRenderers(channel, payload) {
@@ -4910,6 +4914,28 @@ ipcMain.handle('is-stream-live', async () => {
   }
 });
 
+async function queryStreamGameNameHelix() {
+  try {
+    if (!twitchUserId) await getUserId();
+    if (!twitchClientId || !twitchToken) return '';
+
+    const resp = await fetch(`https://api.twitch.tv/helix/streams?user_id=${encodeURIComponent(twitchUserId)}`, {
+      headers: {
+        'Client-ID': twitchClientId,
+        Authorization: `Bearer ${twitchToken}`,
+      },
+    });
+    const data = await resp.json();
+    if (data.data && data.data.length > 0) {
+      return data.data[0].game_name || '';
+    }
+    return '';
+  } catch (err) {
+    console.error('Error fetching stream category:', err);
+    return '';
+  }
+}
+
 async function queryViewerCountHelix() {
   try {
     if (!twitchUserId) await getUserId();
@@ -7868,6 +7894,26 @@ app.whenReady().then(() => {
     console.log('[AI Audio] Command watcher not started (VirtualDeck Pro license required)');
   }
   createWindow();
+  streamerReminderService = createStreamerReminderService({
+    getConfig: () => (popoutManager ? popoutManager.getConfig() : null),
+    broadcast: (channel, payload) => {
+      if (popoutManager) popoutManager.broadcast(channel, payload);
+    },
+    getMainWindow: () => win,
+    canUseAiAssistant: () =>
+      licenseManager ? licenseManager.canUseAiAssistant() : { allowed: false },
+    readLlmEnv: () => ({
+      provider: ravenHost.readEnvValue('LLM_PROVIDER') || 'openai',
+      apiKey: ravenHost.readEnvValue('LLM_API_KEY'),
+      model:
+        ravenHost.readEnvValue('LLM_MODEL') ||
+        ravenHost.readEnvValue('LLM_MODEL_FAST') ||
+        '',
+    }),
+    getStreamGameName: () => queryStreamGameNameHelix(),
+    httpsRequest: https.request,
+    fetch: global.fetch,
+  });
   popoutManager = createPopoutManager({
     app,
     BrowserWindow,
@@ -7906,6 +7952,10 @@ app.whenReady().then(() => {
       const pages = profile.pages && Array.isArray(profile.pages) ? profile.pages.length : 1;
       return { buttons, pages };
     },
+    onMicSample: (sample) => {
+      if (streamerReminderService) streamerReminderService.onMicSample(sample);
+    },
+    streamerReminderService,
   });
   trayManager = createTrayManager({
     app,
