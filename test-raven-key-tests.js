@@ -1,7 +1,14 @@
 'use strict';
 const assert = require('assert');
 const { EventEmitter } = require('events');
-const { testOpenAiApiKey, testElevenLabsApiKey } = require('./lib/raven-llm-test');
+const {
+  testOpenAiApiKey,
+  testElevenLabsApiKey,
+  testAnthropicApiKey,
+  testXaiApiKey,
+  testTogetherApiKey,
+  testLlmApiKey,
+} = require('./lib/raven-llm-test');
 
 function fakeRequest(status, body, seen) {
   return (options, cb) => {
@@ -51,6 +58,20 @@ function failingRequest() {
   assert.strictEqual(r.ok, true); assert.ok(r.warning);
   r = await testElevenLabsApiKey('xi-x', { request: failingRequest() });
   assert.strictEqual(r.kind, 'network');
+
+  const seenA = [];
+  assert.strictEqual((await testAnthropicApiKey('sk-ant', { request: fakeRequest(200, '{}', seenA) })).ok, true);
+  assert.strictEqual(seenA[0].hostname, 'api.anthropic.com');
+
+  const seenX = [];
+  assert.strictEqual((await testXaiApiKey('xai-k', { request: fakeRequest(200, '{}', seenX) })).ok, true);
+  assert.strictEqual(seenX[0].hostname, 'api.x.ai');
+
+  const seenT = [];
+  assert.strictEqual((await testTogetherApiKey('tg-k', { request: fakeRequest(200, '{}', seenT) })).ok, true);
+  assert.strictEqual(seenT[0].hostname, 'api.together.xyz');
+
+  assert.strictEqual((await testLlmApiKey('anthropic', 'sk-ant', { request: fakeRequest(200, '{}') })).ok, true);
 
   console.log('test-raven-key-tests: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

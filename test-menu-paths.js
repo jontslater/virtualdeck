@@ -36,8 +36,9 @@ assert.ok(html.includes('vd-packaged-ui.js'), 'packaged UI bootstrap');
 assert.ok(html.includes('id="overlay-ai-control-panel"'), 'overlay AI panel id for packaged hide');
 assert.ok(html.includes('id="overlay-vtuber-controls"'), 'overlay VTuber section id for packaged hide');
 
-assert.ok(!html.includes('LLM_PROVIDER'), 'Raven preferences must not mention LLM_PROVIDER');
-assert.ok(html.includes('OpenAI only'), 'Raven preferences OpenAI-only copy');
+assert.ok(html.includes('ai-llm-provider-select'), 'shared AI provider picker');
+assert.ok(html.includes('AI provider (LLM)'), 'shared LLM preferences heading');
+assert.ok(html.includes('subscription'), 'API key guides mention subscription ≠ API key');
 assert.ok(html.includes('silent'), 'Raven preferences ElevenLabs silent copy');
 
 for (const id of policy.PACKAGED_HIDDEN_ELEMENT_IDS) {

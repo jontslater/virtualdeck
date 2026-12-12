@@ -249,6 +249,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   licenseDeactivate: async () => ipcRenderer.invoke('license-deactivate'),
   licenseRevalidate: async () => ipcRenderer.invoke('license-revalidate'),
   licenseOpenPurchaseUrl: async () => ipcRenderer.invoke('license-open-purchase-url'),
+  openExternalUrl: async (url) => ipcRenderer.invoke('open-external-url', url),
   onLicenseStatusChanged: (callback) => ipcRenderer.on('license-status-changed', (_event, status) => callback(status)),
   onLicenseUpsell: (callback) => ipcRenderer.on('license-upsell', (_event, payload) => callback(payload)),
   ravenGetSetupStatus: async () => ipcRenderer.invoke('raven-get-setup-status'),
@@ -289,4 +290,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSubathonUrl: async () => ipcRenderer.invoke('get-subathon-url'),
   testSubathon: async () => ipcRenderer.invoke('test-subathon'),
   onSubathonStateChanged: (callback) => ipcRenderer.on('subathon-state-changed', (_event, data) => callback(data)),
+  aiLlmGetSettings: async () => ipcRenderer.invoke('ai-llm-get-settings'),
+  aiLlmSaveSettings: async (payload) => ipcRenderer.invoke('ai-llm-save-settings', payload || {}),
+  aiLlmTestConnection: async (payload) => ipcRenderer.invoke('ai-llm-test-connection', payload || {}),
+  aiExtractSubathonRules: async (payload) => ipcRenderer.invoke('ai-extract-subathon-rules', payload || {}),
+  subathonApplyAiPreview: async (fields) => ipcRenderer.invoke('subathon-apply-ai-preview', fields || []),
 });
