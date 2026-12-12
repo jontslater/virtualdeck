@@ -83,6 +83,11 @@ const { sanitizeFeedbackPayload, postFeedbackPayload } = require('./lib/feedback
 const { FEEDBACK_PROMPT_DELAY_MS } = require('./lib/feedback/constants');
 const { isFeedbackEndpointConfigured } = require('./lib/feedback/config');
 const { createHydrationService } = require('./lib/hydration-service');
+const {
+  normalizeCountersData,
+  handleCounterChatMessage,
+  incrementCounter,
+} = require('./lib/counters');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -345,6 +350,7 @@ const defaultSoundsDir = path.join(__dirname, 'public', 'assets', 'sounds');
 const defaultSkinsDir = path.join(__dirname, 'skins');
 const tcConfigPath = path.join(userDataPath, 'tc_config.json');
 const dailyCheckinsPath = path.join(userDataPath, 'checkins.json');
+const countersPath = path.join(userDataPath, 'counters.json');
 const hydrationConfigPath = path.join(userDataPath, 'hydration-config.json');
 const hydrationService = createHydrationService(hydrationConfigPath);
 let hydrationStreamLiveState = null;
@@ -3882,6 +3888,83 @@ ipcMain.handle('sendTwitchChatMessage', async (event, message) => {
 });
 
 // ===============================
+// Chat counters
+// ===============================
+
+function loadCountersDataSync() {
+  try {
+    if (fs.existsSync(countersPath)) {
+      const parsed = JSON.parse(fs.readFileSync(countersPath, 'utf-8'));
+      return normalizeCountersData(parsed);
+    }
+  } catch (err) {
+    console.error('Error loading counters:', err);
+  }
+  return normalizeCountersData(null);
+}
+
+function saveCountersDataSync(data) {
+  try {
+    const normalized = normalizeCountersData(data);
+    fs.writeFileSync(countersPath, JSON.stringify(normalized, null, 2));
+    if (win && win.webContents) {
+      win.webContents.send('counters-updated', normalized);
+    }
+    return normalized;
+  } catch (err) {
+    console.error('Error saving counters:', err);
+    return null;
+  }
+}
+
+function isCounterModOrStreamer(tags, username) {
+  if (tags && tags.mod) return true;
+  const badges = (tags && tags.badges) || {};
+  if (badges.broadcaster || badges['broadcaster']) return true;
+  const u = String(username || '').toLowerCase();
+  if (twitchUserName && u === String(twitchUserName).toLowerCase()) return true;
+  return false;
+}
+
+ipcMain.handle('loadCounters', async () => loadCountersDataSync());
+
+ipcMain.handle('saveCounters', async (_event, data) => {
+  const saved = saveCountersDataSync(data);
+  return !!saved;
+});
+
+ipcMain.handle('counters-trigger', async (_event, payload) => {
+  try {
+    const body = payload && typeof payload === 'object' ? payload : {};
+    const counterId = body.counterId ? String(body.counterId) : '';
+    if (!counterId) return { ok: false, reason: 'missing_counter' };
+
+    const data = loadCountersDataSync();
+    const userKey = body.user_id || body.userKey || body.user_name || 'anonymous';
+    const userDisplay = body.display_name || body.user_name || body.userKey || 'viewer';
+    const result = incrementCounter(data, counterId, {
+      userKey: String(userKey),
+      userDisplay: String(userDisplay),
+      streamer: twitchUserName || '',
+    });
+
+    if (result.ok) {
+      const saved = saveCountersDataSync(data);
+      return {
+        ok: true,
+        message: result.message,
+        counter: result.counter,
+        data: saved,
+      };
+    }
+    return { ok: false, reason: result.reason, counter: result.counter, data };
+  } catch (err) {
+    console.error('counters-trigger error:', err);
+    return { ok: false, reason: 'error' };
+  }
+});
+
+// ===============================
 // End Daily Check-In IPC Handlers
 // ===============================
 
@@ -5412,6 +5495,25 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
         }
         
         return;
+      }
+
+      try {
+        const countersData = loadCountersDataSync();
+        const counterResult = handleCounterChatMessage(countersData, message, {
+          isAuthorized: isCounterModOrStreamer(tags, username),
+          userKey: uname,
+          userDisplay: displayName,
+          streamer: twitchUserName || username,
+        });
+        if (counterResult.handled) {
+          saveCountersDataSync(countersData);
+          if (counterResult.ok && counterResult.message && counterResult.action === 'increment') {
+            void sayInTwitchChat(counterResult.message);
+          }
+          return;
+        }
+      } catch (counterErr) {
+        console.error('Counter chat command error:', counterErr);
       }
 
       // !clip — Twitch Helix clip + chat link (any viewer; cooldown applies)
