@@ -5413,17 +5413,6 @@ ipcMain.handle('open-whats-new', async () => {
   }
 });
 
-ipcMain.handle('open-watch-streak-alerts', async () => {
-  try {
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('open-watch-streak-alerts');
-    }
-    return { ok: true };
-  } catch (error) {
-    return { ok: false, error: error && error.message };
-  }
-});
-
 // Legacy alias + menu bridge: open in-app feedback (no external form).
 ipcMain.handle('report-bug', async () => {
   try {
@@ -8905,22 +8894,6 @@ app.whenReady().then(() => {
       return { success: false, error: 'License manager not initialized' };
     }
     return licenseManager.revalidate();
-  });
-
-  ipcMain.handle('open-external-url', async (_event, url) => {
-    try {
-      const parsed = new URL(String(url || '').trim());
-      if (parsed.protocol !== 'https:') {
-        return { success: false, error: 'Only HTTPS URLs are allowed' };
-      }
-      await shell.openExternal(parsed.href);
-      return { success: true };
-    } catch (err) {
-      return {
-        success: false,
-        error: err && err.message ? err.message : String(err),
-      };
-    }
   });
 
   ipcMain.handle('license-open-purchase-url', async () => {
