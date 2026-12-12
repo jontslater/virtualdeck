@@ -5,6 +5,9 @@ name: Windows test installer
 on:
   pull_request:
     branches: [main]
+  push:
+    branches:
+      - 'test/**'
   workflow_dispatch:
     inputs:
       ref:
@@ -99,13 +102,15 @@ jobs:
           retention-days: 14
 
       - name: Upload draft prerelease (optional)
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_draft_prerelease == true
+        if: >-
+          github.event_name == 'push' ||
+          (github.event_name == 'workflow_dispatch' && inputs.upload_draft_prerelease == true)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.0-test.${{ github.run_number }}
           name: VirtualDeck v1.2.0-test.${{ github.run_number }} (test build)
           body: |
-            **Test installer** built from ref `${{ inputs.ref }}` (workflow run ${{ github.run_id }}).
+            **Test installer** built from ref `${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref_name }}` (workflow run ${{ github.run_id }}).
             Draft prerelease — not `latest`; electron-updater will not offer this build.
             Includes Lemon Squeezy licensing (store 501850) and Twitch Device OAuth client.
           draft: true
