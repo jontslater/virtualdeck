@@ -107,10 +107,30 @@
     return { cardSize, displayRows: rows };
   }
 
+  let syncInProgress = false;
+
+  function isAutoDeckLayout() {
+    const deck = window.vdDeckGrid;
+    const layoutApi = window.vdDeckGridLayout;
+    if (!deck || !layoutApi || typeof deck.getLayout !== 'function') return false;
+    return !layoutApi.isFixedDeckGrid(deck.getLayout());
+  }
+
   function syncDeckChatLayout() {
     const grid = document.getElementById('sound-grid');
     const chat = document.getElementById('twitch-chat-container');
     if (!grid || !chat || chat.classList.contains('hidden')) return;
+    if (!window.__vdProfileDeckGridLoaded) return;
+    if (syncInProgress) return;
+    syncInProgress = true;
+    try {
+    if (isAutoDeckLayout()) {
+      grid.style.width = '';
+      grid.style.maxWidth = '';
+      if (typeof window.computePagination === 'function') {
+        window.computePagination();
+      }
+    }
 
     const { cols, rows: layoutRows } = activeGridDimensions();
     const { displayRows } = fitCardAndRows(cols, layoutRows);
@@ -135,6 +155,7 @@
       const messages = document.getElementById('twitch-chat-messages');
       if (messages) {
         messages.style.maxHeight = `${Math.max(chatH - headerH, 160)}px`;
+        messages.style.minHeight = `${Math.max(chatH - headerH, 160)}px`;
       }
     }
 
@@ -162,6 +183,9 @@
       }
       if (typeof window.computePagination === 'function') window.computePagination();
       if (typeof window.renderCurrentPage === 'function') window.renderCurrentPage();
+    }
+    } finally {
+      syncInProgress = false;
     }
   }
 

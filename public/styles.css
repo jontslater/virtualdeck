@@ -619,6 +619,15 @@ html[data-theme], body[data-theme] {
 }
 
 /* Sound Controls */
+.sound-controls-layout-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-width: min(100%, 320px);
+}
+
 .sound-controls {
   display: flex;
   flex-wrap: wrap;

@@ -279,27 +279,29 @@
     </div>
 
     <div id="sound-controls" class="sound-controls">
-      <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
-        Edit layout
-      </button>
-      <button
-        type="button"
-        id="talk-reminders-toolbar-toggle"
-        class="talk-reminders-toolbar-btn"
-        aria-pressed="false"
-        title="Talk reminders are off — click to turn on"
-      >
-        Talk reminders
-      </button>
-      <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
-        <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
-        <select id="deck-grid-preset" class="deck-grid-toolbar-select preference-input" title="Deck columns and rows">
-          <option value="" disabled selected>Loading…</option>
-        </select>
-        <div id="deck-grid-custom-fields" class="deck-grid-custom-inline deck-grid-custom-fields hidden" aria-label="Custom grid size">
-          <input type="number" id="deck-grid-cols" class="deck-grid-dimension-input preference-input" min="2" max="10" value="4" title="Columns" aria-label="Columns" />
-          <span class="deck-grid-dim-sep" aria-hidden="true">×</span>
-          <input type="number" id="deck-grid-rows" class="deck-grid-dimension-input preference-input" min="1" max="8" value="3" title="Rows" aria-label="Rows" />
+      <div class="sound-controls-layout-group" aria-label="Deck layout controls">
+        <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
+          Edit layout
+        </button>
+        <button
+          type="button"
+          id="talk-reminders-toolbar-toggle"
+          class="talk-reminders-toolbar-btn"
+          aria-pressed="false"
+          title="Talk reminders are off — click to turn on"
+        >
+          Talk reminders
+        </button>
+        <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
+          <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
+          <select id="deck-grid-preset" class="deck-grid-toolbar-select preference-input" title="Deck columns and rows">
+            <option value="" disabled selected>Loading…</option>
+          </select>
+          <div id="deck-grid-custom-fields" class="deck-grid-custom-inline deck-grid-custom-fields hidden" aria-label="Custom grid size">
+            <input type="number" id="deck-grid-cols" class="deck-grid-dimension-input preference-input" min="2" max="10" value="4" title="Columns" aria-label="Columns" />
+            <span class="deck-grid-dim-sep" aria-hidden="true">×</span>
+            <input type="number" id="deck-grid-rows" class="deck-grid-dimension-input preference-input" min="1" max="8" value="3" title="Rows" aria-label="Rows" />
+          </div>
         </div>
       </div>
       <p id="deck-grid-overflow-message" class="deck-grid-overflow-message deck-grid-overflow-inline hidden" role="status"></p>

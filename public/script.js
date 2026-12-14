@@ -717,6 +717,9 @@ class ProfileManager {
           await window.themeSystem.applyTheme('dark');
           console.log('✅ Default theme applied: dark');
         }
+        if (window.vdDeckGrid && typeof window.vdDeckGrid.loadFromProfile === 'function') {
+          window.vdDeckGrid.loadFromProfile({});
+        }
       }
       
       console.log('✅ Profile settings loaded for:', this.currentProfile);
@@ -2013,8 +2016,10 @@ function initializeChatDisplay() {
   const chatMessagesContainer = document.getElementById('twitch-chat-messages');
   const resizeHandle = document.getElementById('chat-resize-handle');
   
-  // Start with chat collapsed (not hidden)
-  if (chatContainer) {
+  if (chatContainer && !chatContainer.classList.contains('hidden')) {
+    chatContainer.classList.remove('collapsed');
+    if (toggleBtn) toggleBtn.textContent = '−';
+  } else if (chatContainer) {
     chatContainer.classList.add('collapsed');
   }
   
@@ -2688,8 +2693,15 @@ function computePagination() {
       const chatRect = chatEl.getBoundingClientRect();
       chatReserve = chatRect.width >= 40 ? chatRect.width + 28 : 300;
     }
-    const fallbackWidth = Math.max(200, window.innerWidth - chatReserve - 80);
-    const gridWidth = gridRect.width >= 40 ? gridRect.width : fallbackWidth;
+    const mainRow = document.querySelector('.main-content');
+    const rowWidth =
+      mainRow && mainRow.getBoundingClientRect().width > 120
+        ? mainRow.getBoundingClientRect().width
+        : Math.max(200, window.innerWidth - 80);
+    const fallbackWidth = Math.max(200, rowWidth - chatReserve);
+    const minAutoWidth = cardW * 3 + gap * 2;
+    const gridWidth =
+      gridRect.width >= minAutoWidth ? gridRect.width : fallbackWidth;
     const cols = Math.max(2, Math.floor((gridWidth + gap) / (cardW + gap)));
     const budget =
       typeof window.vdGetDeckVerticalBudget === 'function' ? window.vdGetDeckVerticalBudget() : null;

@@ -1,6 +1,6 @@
 (function () {
   const L = () => window.vdDeckGridLayout;
-  let currentLayout = { mode: 'auto', presetId: 'auto', rows: null, cols: null };
+  let currentLayout = L().normalizeDeckGridLayout({ mode: 'preset', presetId: '4x3' });
 
   function getLayout() {
     return L().normalizeDeckGridLayout(currentLayout);
@@ -83,6 +83,7 @@
     applyToGrid();
     updateOverflowMessage();
     syncPreferencesForm();
+    window.__vdProfileDeckGridLoaded = true;
     if (typeof window.vdScheduleDeckChatSync === 'function') {
       window.vdScheduleDeckChatSync();
     }
