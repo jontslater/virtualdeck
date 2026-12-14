@@ -65,6 +65,7 @@
       <button id="menu-tools-btn" class="menu-button" aria-expanded="false" aria-controls="menu-tools-dropdown">Tools</button>
       <div id="menu-tools-dropdown" class="menu-dropdown menu-dropdown--tools menu-dropdown--anchored hidden" role="menu" aria-label="Tools menu">
         <div class="menu-dropdown-content menu-dropdown-content--tools">
+          <button id="menu-tools-talk-reminders" class="menu-dropdown-item menu-dropdown-item--featured" role="menuitem">Talk Reminders…</button>
           <details class="menu-tools-section" open>
             <summary class="menu-tools-section-title">Widgets</summary>
             <div class="menu-tools-section-body">
@@ -280,6 +281,15 @@
     <div id="sound-controls" class="sound-controls">
       <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
         Edit layout
+      </button>
+      <button
+        type="button"
+        id="talk-reminders-toolbar-toggle"
+        class="talk-reminders-toolbar-btn"
+        aria-pressed="false"
+        title="Talk reminders are off — click to turn on"
+      >
+        Talk reminders
       </button>
       <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
         <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
@@ -3873,6 +3883,7 @@
   <script src="deck-drop-utils.js"></script>
   <script src="deck-grid-layout.js"></script>
   <script src="deck-grid-layout-ui.js"></script>
+  <script src="talk-reminders-ui.js"></script>
   <script src="deck-chat-sync.js"></script>
   <script src="master-volume.js"></script>
   <script src="../lib/christmas-neon-snow.js"></script>
