@@ -7,10 +7,10 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import crypto from 'crypto';
 import { _electron as electron } from 'playwright';
 
 const require = createRequire(import.meta.url);
+const crypto = require('crypto');
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const outDir = '/opt/cursor/artifacts';
