@@ -15026,6 +15026,24 @@ function setupLeftAppMenu() {
     });
   }
 
+  const toolsTalkPrompts = document.getElementById('menu-tools-talk-prompts');
+  if (toolsTalkPrompts) {
+    toolsTalkPrompts.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeToolsMenu();
+      if (typeof openPreferencesModal === 'function') {
+        openPreferencesModal();
+        setTimeout(() => {
+          const section = document.getElementById('popouts-manager-section');
+          if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
+            window.vdPopoutsManager.refreshWhenPreferencesOpen();
+          }
+        }, 150);
+      }
+    });
+  }
+
   const toolsCheckinsBackup = document.getElementById('menu-tools-checkins-backup');
   const toolsCheckinsRestore = document.getElementById('menu-tools-checkins-restore');
   if (toolsCheckinsBackup && window.electronAPI && window.electronAPI.backupDailyCheckins) {
