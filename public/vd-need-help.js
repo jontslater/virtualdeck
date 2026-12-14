@@ -15,19 +15,31 @@
     window.open(target, '_blank', 'noopener,noreferrer');
   }
 
-  function bindNeedHelpLink(elementId, url) {
+  function bindNeedHelpGuide(elementId, guideId) {
     const el = document.getElementById(elementId);
     if (!el) return;
+    if (!el.getAttribute('data-help-guide')) {
+      el.setAttribute('data-help-guide', guideId);
+    }
     el.addEventListener('click', (e) => {
       e.preventDefault();
-      openHelpUrl(url);
+      e.stopPropagation();
+      if (window.VDHelpLinks && window.VDHelpLinks.openHelpGuide) {
+        void window.VDHelpLinks.openHelpGuide(guideId);
+        return;
+      }
+      openHelpUrl(`https://virtualdeck.app/help/${guideId}`);
     });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    bindNeedHelpLink('ai-llm-need-help-link', 'https://virtualdeck.app/help/ai-api-key');
-    bindNeedHelpLink('subathon-need-help-link', 'https://virtualdeck.app/help/subathon-timer');
-    bindNeedHelpLink('subathon-ai-api-key-help-link', 'https://virtualdeck.app/help/ai-api-key');
+    bindNeedHelpGuide('ai-llm-need-help-link', 'raven-ai-keys');
+    bindNeedHelpGuide('subathon-need-help-link', 'subathon-timer');
+    bindNeedHelpGuide('subathon-ai-api-key-help-link', 'raven-ai-keys');
+    bindNeedHelpGuide('se-widget-help-link', 'custom-goal-widget');
+    if (window.VDHelpLinks && window.VDHelpLinks.wireNeedHelpElements) {
+      window.VDHelpLinks.wireNeedHelpElements(document);
+    }
   });
 
   window.vdNeedHelp = { openHelpUrl, bindNeedHelpLink };

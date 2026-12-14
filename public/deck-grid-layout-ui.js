@@ -22,6 +22,10 @@
     if (options.persist !== false && typeof window.saveButtonOrder === 'function') {
       window.saveButtonOrder();
     }
+    syncPreferencesForm();
+    if (typeof window.vdScheduleDeckChatSync === 'function') {
+      window.vdScheduleDeckChatSync();
+    }
   }
 
   function applyToGrid() {
@@ -62,14 +66,22 @@
     }
   }
 
-  function loadFromProfile(uiSettings) {
+  function migrateDeckGridLayout(uiSettings) {
     if (uiSettings && uiSettings.deckGridLayout) {
-      currentLayout = L().normalizeDeckGridLayout(uiSettings.deckGridLayout);
-    } else {
-      currentLayout = { mode: 'auto', presetId: 'auto', rows: null, cols: null };
+      return L().normalizeDeckGridLayout(uiSettings.deckGridLayout);
     }
+    // Older profiles without grid settings: default to 4×3 so the deck fills width.
+    return L().normalizeDeckGridLayout({ mode: 'preset', presetId: '4x3' });
+  }
+
+  function loadFromProfile(uiSettings) {
+    currentLayout = migrateDeckGridLayout(uiSettings);
     applyToGrid();
     updateOverflowMessage();
+    syncPreferencesForm();
+    if (typeof window.vdScheduleDeckChatSync === 'function') {
+      window.vdScheduleDeckChatSync();
+    }
   }
 
   function readLayoutForSave() {
@@ -128,7 +140,7 @@
 
   function initializeDeckGridPreferences() {
     const presetSelect = document.getElementById('deck-grid-preset');
-    const applyBtn = document.getElementById('deck-grid-apply');
+    const applyBtn = document.getElementById('deck-grid-apply'); // optional (toolbar applies on change)
     const customWrap = document.getElementById('deck-grid-custom-fields');
 
     if (presetSelect && presetSelect.options.length <= 1) {
@@ -140,19 +152,33 @@
       });
     }
 
+    const onPresetChange = () => {
+      if (customWrap) {
+        customWrap.classList.toggle('hidden', presetSelect.value !== 'custom');
+      }
+      updateOverflowMessage();
+      if (presetSelect && presetSelect.value !== 'custom') {
+        setLayout(readLayoutFromPreferencesForm());
+      }
+    };
+
     if (presetSelect) {
-      presetSelect.addEventListener('change', () => {
-        if (customWrap) {
-          customWrap.classList.toggle('hidden', presetSelect.value !== 'custom');
-        }
-        updateOverflowMessage();
-      });
+      presetSelect.addEventListener('change', onPresetChange);
     }
+
+    const onCustomDimChange = () => {
+      if (presetSelect && presetSelect.value === 'custom') {
+        setLayout(readLayoutFromPreferencesForm());
+      }
+    };
+    const rowsInput = document.getElementById('deck-grid-rows');
+    const colsInput = document.getElementById('deck-grid-cols');
+    if (rowsInput) rowsInput.addEventListener('change', onCustomDimChange);
+    if (colsInput) colsInput.addEventListener('change', onCustomDimChange);
 
     if (applyBtn) {
       applyBtn.addEventListener('click', () => {
         setLayout(readLayoutFromPreferencesForm());
-        syncPreferencesForm();
         if (window.notificationManager) {
           window.notificationManager.show('Deck grid layout updated', 'success');
         }

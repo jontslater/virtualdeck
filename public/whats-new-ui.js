@@ -205,11 +205,32 @@
 
   window.closeWhatsNewModal = closeWhatsNewModal;
 
+  function buildFallbackRelease(data) {
+    const version = (data && data.appVersion) || (data && data.resolvedVersion) || '';
+    return {
+      version,
+      headline: version ? `VirtualDeck ${version}` : "What's new",
+      intro: 'Thanks for updating! See Help → Setup Guides for walkthroughs of new tools.',
+      features: [
+        {
+          id: 'talk-prompts-entry',
+          title: 'Talk prompts and random facts',
+          body: 'Under Tools → Raven AI → Talk Prompts and Random Facts, configure streamer-only reminders and Pro “Did you know…” talking points (never sent to Twitch chat).',
+        },
+        {
+          id: 'deck-grid-toolbar',
+          title: 'Deck grid next to Edit layout',
+          body: 'Pick columns and rows from the Grid control on the dashboard layout bar. Chat docks beside the grid and resizes with your layout.',
+        },
+      ],
+    };
+  }
+
   async function openWhatsNewModal(source, release) {
     openSource = source === 'prompt' ? 'prompt' : 'menu';
     const modal = $('whats-new-modal');
     if (!modal) return;
-    if (release) renderRelease(release);
+    renderRelease(release || buildFallbackRelease({ appVersion: window.__vdAppVersion }));
     modal.classList.remove('hidden');
     const disable = api('disableHotkeys');
     if (disable) disable();
@@ -284,8 +305,11 @@
       const getRelease = api('whatsNewGetRelease');
       if (getRelease) {
         void getRelease().then((data) => {
-          if (data && data.release) openWhatsNewModal('menu', data.release);
+          if (data && data.appVersion) window.__vdAppVersion = data.appVersion;
+          openWhatsNewModal('menu', (data && data.release) || buildFallbackRelease(data || {}));
         });
+      } else {
+        openWhatsNewModal('menu', buildFallbackRelease({}));
       }
       const helpDropdown = $('menu-help-dropdown');
       const helpMenuBtn = $('menu-help-btn');

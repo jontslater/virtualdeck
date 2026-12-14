@@ -8,7 +8,7 @@ const { isDiscordWebhookUrl, sendDiscordWebhookTest } = require('./lib/discord-w
 
 const catalog = loadSetupGuidesCatalog();
 const guideIds = listGuideIds(catalog);
-assert.strictEqual(guideIds.length, 13);
+assert.strictEqual(guideIds.length, 15);
 
 const discord = getGuideById(catalog, 'discord-webhook-url');
 assert.ok(discord);
@@ -26,7 +26,8 @@ assert.strictEqual(isAllowedHelpUrl('https://evil.com/help/foo'), false);
 
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 assert.ok(html.includes('menu-help-guides'), 'Help menu lists Setup Guides');
-assert.ok(!html.includes('setup-guide-modal'), 'no in-app guide modal');
+assert.ok(html.includes('setup-guides-modal'), 'in-app setup guides modal');
+assert.ok(html.includes('setup-guides-viewer.js'), 'setup guides viewer script');
 assert.ok(html.includes('data-help-guide="discord-webhook-url"'), 'discord Need help link');
 assert.ok(html.includes('Need help?'), 'Need help label');
 assert.ok(html.includes('discord-webhook-test-btn'), 'discord webhook test button');

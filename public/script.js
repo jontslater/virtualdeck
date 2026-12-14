@@ -1491,6 +1491,9 @@ function initializeDragAndDrop() {
       soundGrid.classList.remove('drag-mode');
       disableDragMode();
     }
+    if (typeof window.vdScheduleDeckChatSync === 'function') {
+      window.vdScheduleDeckChatSync();
+    }
   });
 }
 
@@ -2066,6 +2069,9 @@ function initializeChatDisplay() {
     toggleBtn.addEventListener('click', () => {
       chatContainer.classList.toggle('collapsed');
       toggleBtn.textContent = chatContainer.classList.contains('collapsed') ? '+' : '−';
+      if (typeof window.vdScheduleDeckChatSync === 'function') {
+        window.vdScheduleDeckChatSync();
+      }
     });
   }
   
@@ -2672,8 +2678,15 @@ function computePagination() {
     paginationCols = n.cols;
     paginationRows = n.rows;
   } else {
-    const gridWidth = gridRect.width >= 40 ? gridRect.width : Math.max(100, window.innerWidth - 80);
-    const cols = Math.max(1, Math.floor((gridWidth + gap) / (cardW + gap)));
+    const chatEl = document.getElementById('twitch-chat-container');
+    let chatReserve = 0;
+    if (chatEl && !chatEl.classList.contains('hidden')) {
+      const chatRect = chatEl.getBoundingClientRect();
+      chatReserve = chatRect.width >= 40 ? chatRect.width + 28 : 300;
+    }
+    const fallbackWidth = Math.max(200, window.innerWidth - chatReserve - 80);
+    const gridWidth = gridRect.width >= 40 ? gridRect.width : fallbackWidth;
+    const cols = Math.max(2, Math.floor((gridWidth + gap) / (cardW + gap)));
     const pag = document.getElementById('pagination-controls');
     const pagRect = pag ? pag.getBoundingClientRect() : { height: 0 };
     const reservedBottom = (pagRect.height || 48) + 32;
@@ -2689,6 +2702,11 @@ function computePagination() {
   if (currentPage >= totalPages) currentPage = totalPages - 1;
   if (currentPage < 0) currentPage = 0;
   updatePaginationIndicator();
+  window.paginationCols = paginationCols;
+  window.paginationRows = paginationRows;
+  if (typeof window.vdScheduleDeckChatSync === 'function') {
+    window.vdScheduleDeckChatSync();
+  }
 }
 
 function renderCurrentPage() {
@@ -2719,6 +2737,9 @@ function renderCurrentPage() {
   writeSavedDeckPage(currentPage);
   // ensure bottom padding accounts for pagination bar height after render
   updateBottomPaddingForPagination();
+  if (typeof window.vdScheduleDeckChatSync === 'function') {
+    window.vdScheduleDeckChatSync();
+  }
 }
 
 function updatePaginationIndicator() {
@@ -15193,12 +15214,41 @@ function setupLeftAppMenu() {
     }
   });
 
-  // Central outside-click handler: close all menus when clicking outside the menu area
-  document.addEventListener('click', (e) => {
-    const anyMenuContains = [menuBtn, menuDropdown, /* view/edit/help refs may be undefined yet */].some(el => el && el.contains(e.target));
-    // If any of the known elements contain the click, do nothing (individual handlers stopPropagation where needed)
-    if (!anyMenuContains) closeOtherMenus(null);
+  function closeAllAppMenus() {
+    const pairs = [
+      ['menu-file-btn', 'menu-file-dropdown'],
+      ['menu-edit-btn', 'menu-edit-dropdown'],
+      ['menu-view-btn', 'menu-view-dropdown'],
+      ['menu-tools-btn', 'menu-tools-dropdown'],
+      ['menu-help-btn', 'menu-help-dropdown'],
+    ];
+    pairs.forEach(([btnId, ddId]) => {
+      const btn = document.getElementById(btnId);
+      const dd = document.getElementById(ddId);
+      if (dd) dd.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  window.closeAllAppMenus = closeAllAppMenus;
+
+  document.querySelectorAll('.menu-dropdown').forEach((dropdown) => {
+    dropdown.addEventListener('click', (e) => {
+      if (e.target === dropdown) closeAllAppMenus();
+    });
   });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllAppMenus();
+  });
+
+  const appMenuNav = document.getElementById('app-menu-left');
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (appMenuNav && !appMenuNav.contains(e.target)) closeAllAppMenus();
+    },
+    true,
+  );
 
   if (quitBtn) {
     quitBtn.addEventListener('click', (e) => {
@@ -15545,6 +15595,24 @@ function setupLeftAppMenu() {
       e.stopPropagation();
       closeToolsMenu();
       window.electronAPI.ravenOpenEnvFile();
+    });
+  }
+
+  const toolsTalkPrompts = document.getElementById('menu-tools-talk-prompts');
+  if (toolsTalkPrompts) {
+    toolsTalkPrompts.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeToolsMenu();
+      if (typeof openPreferencesModal === 'function') {
+        openPreferencesModal();
+        setTimeout(() => {
+          const section = document.getElementById('popouts-manager-section');
+          if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
+            window.vdPopoutsManager.refreshWhenPreferencesOpen();
+          }
+        }, 150);
+      }
     });
   }
 

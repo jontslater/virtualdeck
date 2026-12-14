@@ -19,6 +19,7 @@
     'ai-audio-modal': 'closeAiAudioModal',
     'feedback-modal': 'closeFeedbackModal',
     'whats-new-modal': 'closeWhatsNewModal',
+    'setup-guides-modal': 'closeSetupGuidesModal',
     'settings-modal': 'closeSettingsModal',
     'multi-media-modal': 'closeMultiMediaModal',
     'twitch-alert-widget': 'closeTwitchAlertWidget',

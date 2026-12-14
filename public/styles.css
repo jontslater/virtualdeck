@@ -87,6 +87,149 @@ body {
   display: none !important; 
 }
 
+/* Tools menu: anchored panel (scrollable, fits 1080p) */
+#menu-tools.menu-item {
+  position: relative;
+}
+.menu-dropdown--tools.menu-dropdown--anchored {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(380px, 92vw);
+  height: auto;
+  max-height: min(72vh, calc(100vh - 56px));
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  align-items: stretch;
+  justify-content: flex-start;
+  z-index: 10012;
+}
+.menu-dropdown--tools.menu-dropdown--anchored:not(.hidden) {
+  display: block;
+}
+.menu-dropdown-content--tools {
+  max-height: min(72vh, calc(100vh - 56px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.menu-tools-section {
+  border-bottom: 1px solid var(--border-primary);
+}
+.menu-tools-section:last-child {
+  border-bottom: none;
+}
+.menu-tools-section-title {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  user-select: none;
+}
+.menu-tools-section-title::-webkit-details-marker {
+  display: none;
+}
+.menu-tools-section-body {
+  padding-bottom: 4px;
+}
+.menu-tools-section:not([open]) .menu-tools-section-body {
+  display: none;
+}
+
+.deck-grid-toolbar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.deck-grid-toolbar-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.deck-grid-toolbar-select {
+  min-width: 140px;
+  max-width: 220px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.deck-grid-custom-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.deck-grid-custom-inline.hidden {
+  display: none;
+}
+.deck-grid-dim-sep {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.deck-grid-dimension-input {
+  width: 52px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.deck-grid-overflow-inline {
+  margin: 0;
+  flex: 1 1 100%;
+  text-align: left;
+  max-width: 100%;
+}
+
+.setup-guides-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.setup-guides-modal-overlay.hidden {
+  display: none !important;
+}
+.setup-guides-modal-panel {
+  width: min(560px, 96vw);
+  max-height: min(80vh, 720px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.setup-guides-modal-body {
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.setup-guides-steps {
+  padding-left: 1.25rem;
+}
+.setup-guides-notes {
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.setup-guides-figure img {
+  max-width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--border-primary);
+}
+
 /* Content wrapper inside menu dropdown */
 .menu-dropdown-content {
   min-width: 220px;
@@ -431,12 +574,14 @@ html[data-theme], body[data-theme] {
 
 .main-content {
   display: flex;
+  flex-wrap: nowrap;
   gap: 20px;
   width: 100%;
   height: auto;
   margin: 8px 0 12px 0;
   min-height: 200px;
   align-items: flex-start;
+  justify-content: center;
   overflow: visible; /* Allow hovered cards to lift without being clipped */
 }
 
@@ -447,13 +592,9 @@ html[data-theme], body[data-theme] {
     align-items: stretch;
     gap: 12px;
   }
-  /* On narrow screens switch to a wrapping flex layout to avoid grid overlap */
   #sound-grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: var(--card-gap);
-    align-items: flex-start;
+    display: grid;
+    justify-content: center;
   }
   #twitch-chat-container, #twitch-stats-container, #recent-activity-container {
     width: 100%;
@@ -464,6 +605,7 @@ html[data-theme], body[data-theme] {
 /* Sound Controls */
 .sound-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
@@ -1448,7 +1590,9 @@ body.vd-dragging .sound-card.draggable:hover {
 
 #sound-grid.deck-grid-fixed {
   justify-content: center;
+  grid-auto-flow: row;
   grid-template-columns: repeat(var(--deck-grid-cols, 4), var(--card-size));
+  grid-auto-rows: minmax(var(--card-size), auto);
 }
 
 .drag-toggle-btn[aria-pressed="true"] {

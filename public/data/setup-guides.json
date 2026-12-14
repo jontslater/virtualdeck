@@ -222,6 +222,40 @@
       ]
     },
     {
+      "id": "custom-goal-widget",
+      "category": "Widgets",
+      "title": "Custom goal widget (StreamElements import)",
+      "summary": "Import a StreamElements-style goal overlay zip and map fields to Twitch stats.",
+      "steps": [
+        { "text": "Open Tools → Custom Goal Widget." },
+        { "text": "Click Import zip and choose your widget package." },
+        { "text": "Map each widget field to the Twitch stat or counter you want on stream." },
+        { "text": "Copy the browser source URL and add it in OBS at 1920×1080." },
+        { "text": "Click Save and use the live preview to confirm numbers update." }
+      ],
+      "notes": [
+        "VirtualDeck must stay running while you stream so localhost can serve the widget."
+      ],
+      "anchorButtonIds": ["menu-tools-se-widget", "se-widget-help-link"]
+    },
+    {
+      "id": "subathon-timer",
+      "category": "Widgets",
+      "title": "Subathon timer overlay",
+      "summary": "Run a countdown on stream with Twitch EventSub time extensions.",
+      "steps": [
+        { "text": "Open Tools → Subathon Timer." },
+        { "text": "Set your starting duration and Twitch connection if prompted." },
+        { "text": "Copy the overlay URL and add it as an OBS Browser Source (1920×1080)." },
+        { "text": "Configure bits, subs, and tips to add time using the panel options." },
+        { "text": "Use the live preview in the panel to check layout before going live." }
+      ],
+      "notes": [
+        "Some AI-assisted setup features require VirtualDeck Pro and a configured Raven LLM key."
+      ],
+      "anchorButtonIds": ["menu-tools-subathon", "subathon-need-help-link"]
+    },
+    {
       "id": "raven-ai-keys",
       "category": "Raven AI",
       "title": "Raven AI API keys (Pro)",

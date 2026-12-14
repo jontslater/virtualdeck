@@ -1,0 +1,32 @@
+{
+  "version": "1.2.9",
+  "headline": "Combined test build fixes",
+  "intro": "Jonathan's integration test pass: dashboard grid, menus, help, talk prompts, and chat docking.",
+  "features": [
+    {
+      "id": "deck-grid-toolbar",
+      "title": "Deck grid on the layout bar",
+      "body": "Choose columns and rows from the Grid control beside Edit layout. Legacy profiles migrate to a 4×3 grid without wiping button order."
+    },
+    {
+      "id": "chat-dock-sync",
+      "title": "Twitch Chat docks with the grid",
+      "body": "Chat height and deck width stay in sync when you change the grid, edit layout, or resize the window—no overlap or awkward gaps."
+    },
+    {
+      "id": "talk-prompts-menu",
+      "title": "Talk Prompts and Random Facts",
+      "body": "Tools → Raven AI → Talk Prompts and Random Facts opens Reminders and Pro talking points (never sent to Twitch chat)."
+    },
+    {
+      "id": "in-app-setup-guides",
+      "title": "Need help? opens in-app guides",
+      "body": "Contextual Need help? links open bundled setup guides instead of broken website pages."
+    },
+    {
+      "id": "tools-menu-compact",
+      "title": "Compact Tools menu",
+      "body": "Collapsible Widgets, Raven AI, Backup, App, and Themes sections with scrolling so everything fits at 1080p."
+    }
+  ]
+}

@@ -261,6 +261,10 @@
   }
 
   async function openHelp() {
+    if (window.VDHelpLinks && window.VDHelpLinks.openHelpGuide) {
+      await window.VDHelpLinks.openHelpGuide('custom-goal-widget');
+      return;
+    }
     if (!api('seWidgetOpenHelp')) return;
     const result = await api('seWidgetOpenHelp')();
     if (result && result.success === false && result.error) {

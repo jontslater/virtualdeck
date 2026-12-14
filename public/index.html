@@ -63,34 +63,55 @@
     </div>
     <div class="menu-item" id="menu-tools" aria-haspopup="true">
       <button id="menu-tools-btn" class="menu-button" aria-expanded="false" aria-controls="menu-tools-dropdown">Tools</button>
-      <div id="menu-tools-dropdown" class="menu-dropdown hidden" role="menu" aria-label="Tools menu">
-        <div class="menu-dropdown-content">
-          <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
-          <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
-          <button id="menu-tools-counters" class="menu-dropdown-item" role="menuitem">Counters…</button>
-          <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem">Custom Goal Widget…</button>
-          <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
-          <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
-          <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
-          <button id="menu-tools-watch-streak" class="menu-dropdown-item" role="menuitem">Watch Streak (Alert Widget)…</button>
-          <div class="menu-divider"></div>
-          <div class="menu-dropdown-section-label" style="padding: 6px 12px 4px; font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em;">Raven AI</div>
-          <button id="menu-tools-raven-start" class="menu-dropdown-item" role="menuitem">Start Raven AI</button>
-          <button id="menu-tools-raven-stop" class="menu-dropdown-item" role="menuitem">Stop Raven AI</button>
-          <button id="menu-tools-raven-restart" class="menu-dropdown-item" role="menuitem">Restart Raven AI</button>
-          <button id="menu-tools-raven-settings" class="menu-dropdown-item" role="menuitem">Open Raven settings…</button>
-          <div class="menu-divider"></div>
-          <button id="menu-tools-deck-backup" class="menu-dropdown-item" role="menuitem">Back up deck layout…</button>
-          <button id="menu-tools-deck-restore" class="menu-dropdown-item" role="menuitem">Restore deck layout…</button>
-          <button id="menu-tools-checkins-backup" class="menu-dropdown-item" role="menuitem">Back up check-ins…</button>
-          <button id="menu-tools-checkins-restore" class="menu-dropdown-item" role="menuitem">Restore check-ins…</button>
-          <div class="menu-divider"></div>
-          <button id="menu-tools-devtools" class="menu-dropdown-item" role="menuitem">Developer Tools</button>
-          <button id="menu-tools-reload" class="menu-dropdown-item" role="menuitem">Reload Application</button>
-          <div class="menu-divider"></div>
-          <div id="menu-tools-themes" class="menu-dropdown-section">
-            <div id="menu-tools-themes-container"></div>
-          </div>
+      <div id="menu-tools-dropdown" class="menu-dropdown menu-dropdown--tools menu-dropdown--anchored hidden" role="menu" aria-label="Tools menu">
+        <div class="menu-dropdown-content menu-dropdown-content--tools">
+          <details class="menu-tools-section" open>
+            <summary class="menu-tools-section-title">Widgets</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
+              <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
+              <button id="menu-tools-counters" class="menu-dropdown-item" role="menuitem">Counters…</button>
+              <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem">Custom Goal Widget…</button>
+              <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
+              <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
+              <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
+              <button id="menu-tools-watch-streak" class="menu-dropdown-item" role="menuitem">Watch Streak (Alert Widget)…</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">Raven AI</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-talk-prompts" class="menu-dropdown-item" role="menuitem">Talk Prompts and Random Facts…</button>
+              <button id="menu-tools-raven-start" class="menu-dropdown-item" role="menuitem">Start Raven AI</button>
+              <button id="menu-tools-raven-stop" class="menu-dropdown-item" role="menuitem">Stop Raven AI</button>
+              <button id="menu-tools-raven-restart" class="menu-dropdown-item" role="menuitem">Restart Raven AI</button>
+              <button id="menu-tools-raven-settings" class="menu-dropdown-item" role="menuitem">Open Raven settings…</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">Backup</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-deck-backup" class="menu-dropdown-item" role="menuitem">Back up deck layout…</button>
+              <button id="menu-tools-deck-restore" class="menu-dropdown-item" role="menuitem">Restore deck layout…</button>
+              <button id="menu-tools-checkins-backup" class="menu-dropdown-item" role="menuitem">Back up check-ins…</button>
+              <button id="menu-tools-checkins-restore" class="menu-dropdown-item" role="menuitem">Restore check-ins…</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">App</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-devtools" class="menu-dropdown-item" role="menuitem">Developer Tools</button>
+              <button id="menu-tools-reload" class="menu-dropdown-item" role="menuitem">Reload Application</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">Themes</summary>
+            <div class="menu-tools-section-body">
+              <div id="menu-tools-themes" class="menu-dropdown-section">
+                <div id="menu-tools-themes-container"></div>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </div>
@@ -260,6 +281,18 @@
       <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
         Edit layout
       </button>
+      <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
+        <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
+        <select id="deck-grid-preset" class="deck-grid-toolbar-select preference-input" title="Deck columns and rows">
+          <option value="" disabled selected>Loading…</option>
+        </select>
+        <div id="deck-grid-custom-fields" class="deck-grid-custom-inline deck-grid-custom-fields hidden" aria-label="Custom grid size">
+          <input type="number" id="deck-grid-cols" class="deck-grid-dimension-input preference-input" min="2" max="10" value="4" title="Columns" aria-label="Columns" />
+          <span class="deck-grid-dim-sep" aria-hidden="true">×</span>
+          <input type="number" id="deck-grid-rows" class="deck-grid-dimension-input preference-input" min="1" max="8" value="3" title="Rows" aria-label="Rows" />
+        </div>
+      </div>
+      <p id="deck-grid-overflow-message" class="deck-grid-overflow-message deck-grid-overflow-inline hidden" role="status"></p>
       <span class="drag-status" id="drag-status-label">Deck is locked for streaming</span>
       <div id="christmas-neon-snow-control" class="christmas-neon-snow-control hidden" hidden aria-hidden="true">
         <label class="christmas-neon-snow-label" for="christmas-neon-snow-toggle">
@@ -1476,28 +1509,13 @@
           <button type="button" id="socials-add-row" class="preference-button" style="margin-top: 8px;">Add link</button>
         </div>
 
-        <!-- On-screen deck grid -->
+        <!-- On-screen deck grid (controls live on dashboard layout bar) -->
         <div class="preferences-section" id="deck-grid-preferences-section">
           <h3>Deck grid</h3>
           <p class="preference-hint">
-            Match the on-screen button grid to a physical macro pad. Smaller grids paginate extra buttons — nothing is deleted.
+            Use the <strong>Grid</strong> control next to <strong>Edit layout</strong> on the dashboard to pick columns and rows.
+            Smaller grids paginate extra buttons — nothing is deleted.
           </p>
-          <div class="preference-item">
-            <label for="deck-grid-preset">Layout preset</label>
-            <select id="deck-grid-preset" class="preference-input">
-              <option value="" disabled selected>Loading…</option>
-            </select>
-          </div>
-          <div id="deck-grid-custom-fields" class="preference-item deck-grid-custom-fields hidden">
-            <label for="deck-grid-rows">Rows</label>
-            <input type="number" id="deck-grid-rows" class="preference-input deck-grid-dimension-input" min="1" max="8" value="3" />
-            <label for="deck-grid-cols">Columns</label>
-            <input type="number" id="deck-grid-cols" class="preference-input deck-grid-dimension-input" min="2" max="10" value="4" />
-          </div>
-          <p id="deck-grid-overflow-message" class="deck-grid-overflow-message hidden" role="status"></p>
-          <div class="preference-item">
-            <button type="button" id="deck-grid-apply" class="preference-button">Apply grid layout</button>
-          </div>
         </div>
 
         <!-- Deck layout backup -->
@@ -3810,6 +3828,16 @@
     </div>
   </div>
 
+  <div id="setup-guides-modal" class="hidden setup-guides-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="setup-guides-modal-title">
+    <div class="setup-guides-modal-panel">
+      <div class="modal-header">
+        <h2 id="setup-guides-modal-title">Setup guide</h2>
+        <button type="button" id="setup-guides-modal-close" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div id="setup-guides-modal-body" class="setup-guides-modal-body"></div>
+    </div>
+  </div>
+
   <script src="dialog-shim.js"></script>
   <script src="vd-console.js"></script>
   <script src="vd-packaged-ui.js"></script>
@@ -3835,6 +3863,7 @@
   <script src="feedback-ui.js"></script>
   <script src="whats-new-ui.js"></script>
   <script src="help-links.js"></script>
+  <script src="setup-guides-viewer.js"></script>
   <script src="setup-help-ui.js"></script>
   <script src="vd-need-help.js"></script>
   <script src="ai-provider-settings-ui.js"></script>
@@ -3844,6 +3873,7 @@
   <script src="deck-drop-utils.js"></script>
   <script src="deck-grid-layout.js"></script>
   <script src="deck-grid-layout-ui.js"></script>
+  <script src="deck-chat-sync.js"></script>
   <script src="master-volume.js"></script>
   <script src="../lib/christmas-neon-snow.js"></script>
   <script src="popouts-manager.js"></script>
