@@ -2673,10 +2673,14 @@ function computePagination() {
       ? window.vdDeckGridLayout.fixedSlotsPerPage(window.vdDeckGrid.getLayout())
       : null;
   if (fixedSlots != null) {
-    itemsPerPage = Math.max(1, fixedSlots);
     const n = window.vdDeckGridLayout.normalizeDeckGridLayout(window.vdDeckGrid.getLayout());
     paginationCols = n.cols;
-    paginationRows = n.rows;
+    const capRows =
+      typeof window.__vdViewportMaxRows === 'number' && window.__vdViewportMaxRows > 0
+        ? Math.min(n.rows, window.__vdViewportMaxRows)
+        : n.rows;
+    paginationRows = capRows;
+    itemsPerPage = Math.max(1, n.cols * capRows);
   } else {
     const chatEl = document.getElementById('twitch-chat-container');
     let chatReserve = 0;
@@ -2687,11 +2691,15 @@ function computePagination() {
     const fallbackWidth = Math.max(200, window.innerWidth - chatReserve - 80);
     const gridWidth = gridRect.width >= 40 ? gridRect.width : fallbackWidth;
     const cols = Math.max(2, Math.floor((gridWidth + gap) / (cardW + gap)));
+    const budget =
+      typeof window.vdGetDeckVerticalBudget === 'function' ? window.vdGetDeckVerticalBudget() : null;
     const pag = document.getElementById('pagination-controls');
     const pagRect = pag ? pag.getBoundingClientRect() : { height: 0 };
     const reservedBottom = (pagRect.height || 48) + 32;
     const gridTop = gridRect.top > 0 ? gridRect.top : 120;
-    const availableHeight = Math.max(cardH, (window.innerHeight - gridTop) - reservedBottom);
+    const availableHeight = budget
+      ? budget.availableH
+      : Math.max(cardH, (window.innerHeight - gridTop) - reservedBottom);
     const rows = Math.max(1, Math.floor((availableHeight + gap) / (cardH + gap)));
     paginationCols = cols;
     paginationRows = rows;
@@ -15611,7 +15619,10 @@ function setupLeftAppMenu() {
           if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
             window.vdPopoutsManager.refreshWhenPreferencesOpen();
           }
-        }, 150);
+          if (window.vdPopoutsManager && typeof window.vdPopoutsManager.openCustomize === 'function') {
+            window.vdPopoutsManager.openCustomize('reminders');
+          }
+        }, 200);
       }
     });
   }

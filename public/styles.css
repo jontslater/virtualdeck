@@ -574,7 +574,7 @@ html[data-theme], body[data-theme] {
 
 .main-content {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 20px;
   width: 100%;
   height: auto;
@@ -583,6 +583,22 @@ html[data-theme], body[data-theme] {
   align-items: flex-start;
   justify-content: center;
   overflow: visible; /* Allow hovered cards to lift without being clipped */
+}
+
+.main-content > #vd-upgrade-button-cap-mount {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 4px;
+}
+
+.main-content > #vd-upgrade-button-cap-mount:empty {
+  display: none;
+}
+
+.main-content > #sound-grid,
+.main-content > #twitch-chat-container {
+  flex: 0 0 auto;
 }
 
 /* Responsive behavior: stack secondary panes under the grid on narrow viewports */
@@ -1592,7 +1608,12 @@ body.vd-dragging .sound-card.draggable:hover {
   justify-content: center;
   grid-auto-flow: row;
   grid-template-columns: repeat(var(--deck-grid-cols, 4), var(--card-size));
-  grid-auto-rows: minmax(var(--card-size), auto);
+  grid-auto-rows: var(--card-size);
+}
+
+#sound-grid.deck-grid-fixed .sound-card {
+  height: var(--card-size);
+  max-height: var(--card-size);
 }
 
 .drag-toggle-btn[aria-pressed="true"] {

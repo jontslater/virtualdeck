@@ -64,7 +64,8 @@
     const title = $('whats-new-modal-title');
     const intro = $('whats-new-intro');
     const list = $('whats-new-feature-list');
-    if (!release || !list) return;
+    if (!list) return;
+    if (!release) return;
     const version = release.version || '';
     if (title) title.textContent = version ? `What's new in ${version}` : "What's new";
     if (intro) {
@@ -184,6 +185,12 @@
     }
   }
 
+  function ensureModalOnBody(modal) {
+    if (modal && modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
+  }
+
   function closeWhatsNewModal(markSeen) {
     const modal = $('whats-new-modal');
     if (modal) modal.classList.add('hidden');
@@ -231,6 +238,7 @@
     const modal = $('whats-new-modal');
     if (!modal) return;
     renderRelease(release || buildFallbackRelease({ appVersion: window.__vdAppVersion }));
+    ensureModalOnBody(modal);
     modal.classList.remove('hidden');
     const disable = api('disableHotkeys');
     if (disable) disable();

@@ -1,0 +1,17 @@
+{
+  "version": "1.2.10",
+  "headline": "Dashboard layout fit and QA polish",
+  "intro": "Deck and chat center under the stats bar, scale to fit 768px tall windows, and clearer in-app help.",
+  "features": [
+    {
+      "id": "deck-viewport-fit",
+      "title": "Deck fits above bottom panels",
+      "body": "On 1366×768 and similar layouts, card size and rows per page adjust so the grid stays above the profile panel, pagination, and banners."
+    },
+    {
+      "id": "deck-centered",
+      "title": "Centered deck + chat",
+      "body": "The button grid and Twitch chat row align with the stats and layout bar instead of sitting off to one side."
+    }
+  ]
+}

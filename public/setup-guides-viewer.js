@@ -76,6 +76,12 @@
     }
   }
 
+  function ensureModalOnBody(modal) {
+    if (modal && modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
+  }
+
   function closeSetupGuidesModal() {
     const modal = $('setup-guides-modal');
     if (modal) modal.classList.add('hidden');
@@ -94,6 +100,7 @@
         return false;
       }
       renderGuide(guide);
+      ensureModalOnBody(modal);
       modal.classList.remove('hidden');
       const disable = window.electronAPI && window.electronAPI.disableHotkeys;
       if (disable) disable();

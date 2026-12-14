@@ -34,10 +34,14 @@
     const n = getLayout();
     grid.classList.toggle('deck-grid-fixed', L().isFixedDeckGrid(n));
     if (L().isFixedDeckGrid(n)) {
+      const cap =
+        typeof window.__vdViewportMaxRows === 'number' && window.__vdViewportMaxRows > 0
+          ? Math.min(n.rows, window.__vdViewportMaxRows)
+          : n.rows;
       grid.style.setProperty('--deck-grid-cols', String(n.cols));
       grid.style.gridTemplateColumns = `repeat(${n.cols}, var(--card-size))`;
-      grid.style.gridTemplateRows = `repeat(${n.rows}, minmax(var(--card-size), auto))`;
-      grid.dataset.gridRows = String(n.rows);
+      grid.style.gridTemplateRows = `repeat(${cap}, var(--card-size))`;
+      grid.dataset.gridRows = String(cap);
       grid.dataset.gridCols = String(n.cols);
     } else {
       grid.style.gridTemplateColumns = '';
