@@ -5978,3 +5978,49 @@ body.resizing-chat * {
 .macro-test-results .ok { color: #4caf50; }
 .macro-test-results .fail { color: #ff6b6b; }
 .macro-hotkey-badge { font-family: monospace; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary); }
+
+.setup-guides-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.setup-guides-modal-overlay.hidden {
+  display: none !important;
+}
+.setup-guides-modal-panel {
+  width: min(560px, 96vw);
+  max-height: min(80vh, 720px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.setup-guides-modal-body {
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.setup-guides-steps {
+  padding-left: 1.25rem;
+}
+.setup-guides-notes {
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.setup-guides-figure img {
+  max-width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--border-primary);
+}

@@ -37,11 +37,20 @@
     return { success: true };
   }
 
-  function openHelpGuide(guideId) {
-    return openHelpUrl(helpGuideUrl(guideId));
+  async function openHelpGuide(guideId) {
+    const id = String(guideId || '').trim();
+    if (window.VDSetupGuidesViewer && typeof window.VDSetupGuidesViewer.openSetupGuide === 'function') {
+      const opened = await window.VDSetupGuidesViewer.openSetupGuide(id);
+      if (opened) return { success: true, inApp: true };
+    }
+    return openHelpUrl(helpGuideUrl(id));
   }
 
-  function openHelpHome() {
+  async function openHelpHome() {
+    if (window.VDSetupGuidesViewer && typeof window.VDSetupGuidesViewer.openSetupGuidesHome === 'function') {
+      const opened = await window.VDSetupGuidesViewer.openSetupGuidesHome();
+      if (opened) return { success: true, inApp: true };
+    }
     return openHelpUrl(HELP_INDEX_URL);
   }
 
@@ -57,7 +66,7 @@
     btn.className = opts.className || 'vd-need-help-link';
     btn.textContent = opts.label || 'Need help?';
     btn.setAttribute('data-help-guide', String(guideId || '').trim());
-    btn.title = 'Open setup guide in your browser';
+    btn.title = 'Open in-app setup guide';
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
