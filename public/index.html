@@ -250,6 +250,18 @@
       <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
         Edit layout
       </button>
+      <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
+        <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
+        <select id="deck-grid-preset" class="deck-grid-toolbar-select preference-input" title="Deck columns and rows">
+          <option value="" disabled selected>Loading…</option>
+        </select>
+        <div id="deck-grid-custom-fields" class="deck-grid-custom-inline deck-grid-custom-fields hidden" aria-label="Custom grid size">
+          <input type="number" id="deck-grid-cols" class="deck-grid-dimension-input preference-input" min="2" max="10" value="4" title="Columns" aria-label="Columns" />
+          <span class="deck-grid-dim-sep" aria-hidden="true">×</span>
+          <input type="number" id="deck-grid-rows" class="deck-grid-dimension-input preference-input" min="1" max="8" value="3" title="Rows" aria-label="Rows" />
+        </div>
+      </div>
+      <p id="deck-grid-overflow-message" class="deck-grid-overflow-message deck-grid-overflow-inline hidden" role="status"></p>
       <span class="drag-status" id="drag-status-label">Deck is locked for streaming</span>
       <div class="master-volume-control" id="master-volume-control">
         <button type="button" id="master-volume-mute" class="master-volume-mute-btn" aria-label="Mute all soundboard playback" aria-pressed="false" title="Mute master volume (M). Double-click sets slider to 0%.">🔊</button>
@@ -1396,24 +1408,9 @@
         <div class="preferences-section" id="deck-grid-preferences-section">
           <h3>Deck grid</h3>
           <p class="preference-hint">
-            Match the on-screen button grid to a physical macro pad. Smaller grids paginate extra buttons — nothing is deleted.
+            Use the <strong>Grid</strong> control next to <strong>Edit layout</strong> on the dashboard.
+            Smaller grids paginate extra buttons — nothing is deleted.
           </p>
-          <div class="preference-item">
-            <label for="deck-grid-preset">Layout preset</label>
-            <select id="deck-grid-preset" class="preference-input">
-              <option value="" disabled selected>Loading…</option>
-            </select>
-          </div>
-          <div id="deck-grid-custom-fields" class="preference-item deck-grid-custom-fields hidden">
-            <label for="deck-grid-rows">Rows</label>
-            <input type="number" id="deck-grid-rows" class="preference-input deck-grid-dimension-input" min="1" max="8" value="3" />
-            <label for="deck-grid-cols">Columns</label>
-            <input type="number" id="deck-grid-cols" class="preference-input deck-grid-dimension-input" min="2" max="10" value="4" />
-          </div>
-          <p id="deck-grid-overflow-message" class="deck-grid-overflow-message hidden" role="status"></p>
-          <div class="preference-item">
-            <button type="button" id="deck-grid-apply" class="preference-button">Apply grid layout</button>
-          </div>
         </div>
 
         <!-- Deck layout backup -->
@@ -3175,6 +3172,7 @@
   <script src="deck-drop-utils.js"></script>
   <script src="deck-grid-layout.js"></script>
   <script src="deck-grid-layout-ui.js"></script>
+  <script src="deck-chat-sync.js"></script>
   <script src="master-volume.js"></script>
   <script src="script.js"></script>
   <script src="macro-hotkeys.js"></script>

@@ -674,6 +674,10 @@ class ProfileManager {
         } else {
           console.warn('⚠️ ThemeSystem not available yet');
         }
+
+        if (window.themeSystem?.applyProfileChristmasNeonSnow) {
+          window.themeSystem.applyProfileChristmasNeonSnow(profile.uiSettings.christmasNeonSnow);
+        }
         
         // View-menu prefs in localStorage win over the profile copy.
         // Applying the profile on top used to hide Twitch Statistics after
@@ -786,6 +790,7 @@ class ProfileManager {
             : { mode: 'auto', presetId: 'auto' },
         masterVolume: window.masterVolume ? window.masterVolume.getPercent() : 100,
         masterVolumeMuted: window.masterVolume ? window.masterVolume.isMuted() : false,
+        christmasNeonSnow: window.themeSystem ? window.themeSystem.christmasNeonSnowEnabled : true,
       };
       
       console.log('💾 Saving profile settings...');
@@ -1486,6 +1491,9 @@ function initializeDragAndDrop() {
       soundGrid.classList.remove('drag-mode');
       disableDragMode();
     }
+    if (typeof window.vdScheduleDeckChatSync === 'function') {
+      window.vdScheduleDeckChatSync();
+    }
   });
 }
 
@@ -2061,6 +2069,9 @@ function initializeChatDisplay() {
     toggleBtn.addEventListener('click', () => {
       chatContainer.classList.toggle('collapsed');
       toggleBtn.textContent = chatContainer.classList.contains('collapsed') ? '+' : '−';
+      if (typeof window.vdScheduleDeckChatSync === 'function') {
+        window.vdScheduleDeckChatSync();
+      }
     });
   }
   
@@ -2420,9 +2431,7 @@ async function loadButtons() {
   `;
   addCard.onclick = () => {
     if (window.vdLicense && !window.vdLicense.canAddButton()) {
-      window.vdLicense.showUpsell(
-        `Free plan includes ${window.vdLicense.getCachedDeckEntitlements()?.maxActiveButtons || 15} active buttons. Upgrade in Preferences → License for unlimited buttons and Raven AI.`,
-      );
+      window.vdLicense.showUpsell(null, 'buttonBlocked');
       return;
     }
     // Show selection modal
@@ -2524,6 +2533,20 @@ async function loadButtons() {
           '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#7c4dff"/><text x="24" y="30" font-size="10" text-anchor="middle" fill="white">TTS</text></svg>',
         );
       appIconAlt = 'Speak TTS';
+    } else if (button.type === 'replay-watch-streak') {
+      appIconSrc =
+        'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#ff6f00"/><text x="24" y="30" font-size="12" text-anchor="middle" fill="white">🔥</text></svg>',
+        );
+      appIconAlt = 'Replay Watch Streak';
+    } else if (button.type === 'raid-shoutout') {
+      appIconSrc =
+        'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#9146FF"/><text x="24" y="28" font-size="9" text-anchor="middle" fill="white">Raid</text><text x="24" y="38" font-size="8" text-anchor="middle" fill="#e9d5ff">SO</text></svg>',
+        );
+      appIconAlt = 'Raid Shoutout';
     } else if (button.type === 'app') {
       let iconData = await window.electronAPI.getAppIcon(button.src);
       if (generation !== loadButtonsGeneration) return;
@@ -2537,7 +2560,7 @@ async function loadButtons() {
     card.innerHTML = `
       <button class="edit-button" onclick="editButtonByEl(this)">Edit</button>
       <button class="delete-x-button" onclick="deleteButtonByEl(this)" title="Delete">&times;</button>
-      <div class="sound-type">${button.type === 'meld-scene' ? 'Meld' : button.type === 'twitch-clip' ? 'Clip' : button.type === 'post-socials' ? 'Socials' : button.type === 'run-ad' ? 'Ad' : button.type === 'speak-tts' ? 'TTS' : button.type}</div>
+      <div class="sound-type">${button.type === 'meld-scene' ? 'Meld' : button.type === 'twitch-clip' ? 'Clip' : button.type === 'post-socials' ? 'Socials' : button.type === 'run-ad' ? 'Ad' : button.type === 'speak-tts' ? 'TTS' : button.type === 'replay-watch-streak' ? 'Streak' : button.type}</div>
       <div class="sound-name">${button.name || button.label || button.sceneName || 'Unnamed'}</div>
       <div class="sound-hotkey">${button.pathMissing ? 'Missing file — open Edit to re-pick' : (button.hotkey || 'No hotkey')}</div>
     `;
@@ -2545,13 +2568,16 @@ async function loadButtons() {
     if (window.vdLicense && typeof window.vdLicense.applyLockedStylesToCard === 'function') {
       window.vdLicense.applyLockedStylesToCard(card, button);
     }
+    if (button.type === 'raid-shoutout' && window.vdRaidShoutout && window.vdRaidShoutout.attachLongPress) {
+      window.vdRaidShoutout.attachLongPress(card, button);
+    }
     card.addEventListener('click', (e) => {
       if (!e.target.classList.contains('edit-button') && !e.target.classList.contains('delete-x-button')) {
         // Suppress trigger if in drag mode or the card was just dragged
         if (isDragMode) return;
         if (card._vdJustDragged) return;
         if (window.vdLicense && button.id && window.vdLicense.isButtonLocked(button.id)) {
-          window.vdLicense.showUpsell();
+          window.vdLicense.showUpsell(null, 'buttonLocked');
           return;
         }
         // Read fresh soundData from the DOM so edits/reorders take effect
@@ -2601,6 +2627,9 @@ async function loadButtons() {
       window.vdDeckGrid.updateOverflowMessage();
     }
   }
+  if (window.vdLicense && typeof window.vdLicense.refreshUpgradeBanners === 'function') {
+    window.vdLicense.refreshUpgradeBanners().catch(() => {});
+  }
 }
 
 // Helper function to find and navigate to multi-media buttons
@@ -2649,8 +2678,15 @@ function computePagination() {
     paginationCols = n.cols;
     paginationRows = n.rows;
   } else {
-    const gridWidth = gridRect.width >= 40 ? gridRect.width : Math.max(100, window.innerWidth - 80);
-    const cols = Math.max(1, Math.floor((gridWidth + gap) / (cardW + gap)));
+    const chatEl = document.getElementById('twitch-chat-container');
+    let chatReserve = 0;
+    if (chatEl && !chatEl.classList.contains('hidden')) {
+      const chatRect = chatEl.getBoundingClientRect();
+      chatReserve = chatRect.width >= 40 ? chatRect.width + 28 : 300;
+    }
+    const fallbackWidth = Math.max(200, window.innerWidth - chatReserve - 80);
+    const gridWidth = gridRect.width >= 40 ? gridRect.width : fallbackWidth;
+    const cols = Math.max(2, Math.floor((gridWidth + gap) / (cardW + gap)));
     const pag = document.getElementById('pagination-controls');
     const pagRect = pag ? pag.getBoundingClientRect() : { height: 0 };
     const reservedBottom = (pagRect.height || 48) + 32;
@@ -2666,6 +2702,11 @@ function computePagination() {
   if (currentPage >= totalPages) currentPage = totalPages - 1;
   if (currentPage < 0) currentPage = 0;
   updatePaginationIndicator();
+  window.paginationCols = paginationCols;
+  window.paginationRows = paginationRows;
+  if (typeof window.vdScheduleDeckChatSync === 'function') {
+    window.vdScheduleDeckChatSync();
+  }
 }
 
 function renderCurrentPage() {
@@ -2696,6 +2737,9 @@ function renderCurrentPage() {
   writeSavedDeckPage(currentPage);
   // ensure bottom padding accounts for pagination bar height after render
   updateBottomPaddingForPagination();
+  if (typeof window.vdScheduleDeckChatSync === 'function') {
+    window.vdScheduleDeckChatSync();
+  }
 }
 
 function updatePaginationIndicator() {
@@ -4186,6 +4230,31 @@ window.electronAPI.onTwitchEventSub(async (eventData) => {
       // Don't process this as a regular channel-points alert
       return;
     }
+
+    const counterMatchFn =
+      window.vdCounterReward && window.vdCounterReward.isCounterRewardRedemption;
+    if (counterMatchFn && window.electronAPI && window.electronAPI.countersTrigger) {
+      await ensureCountersDataLoaded();
+      for (const counter of countersRuntimeData.counters || []) {
+        if (!counterMatchFn(eventData.event, counter)) continue;
+        const triggerResult = await window.electronAPI.countersTrigger({
+          counterId: counter.id,
+          user_id: eventData.event.user_id,
+          user_name: eventData.event.user_name || eventData.event.user_login,
+          display_name:
+            eventData.event.display_name ||
+            eventData.event.user_name ||
+            eventData.event.user_login,
+        });
+        if (triggerResult && triggerResult.data) {
+          countersRuntimeData = triggerResult.data;
+        }
+        if (triggerResult && triggerResult.ok && triggerResult.message) {
+          await sendTwitchChatMessage(triggerResult.message);
+        }
+        return;
+      }
+    }
   }
   
   // Handle first-chat walk-on events
@@ -4628,6 +4697,15 @@ async function handleTrigger(button) {
       if (window.electronAPI && window.electronAPI.updateHydrationProgress) {
         window.electronAPI.updateHydrationProgress().catch((err) => console.error('Log drink failed:', err));
       }
+    } else if (button.type === 'subathon-control') {
+      if (window.electronAPI && window.electronAPI.subathonControl) {
+        const action = button.subathonAction || 'toggle-pause';
+        const payload = { action, source: 'button' };
+        if (action === 'add-time' || action === 'remove-time') {
+          payload.seconds = Number(button.subathonSeconds) || 60;
+        }
+        window.electronAPI.subathonControl(payload).catch((err) => console.error('Subathon control failed:', err));
+      }
     } else if (button.type === 'speak-tts') {
       if (window.electronAPI && window.electronAPI.speakTtsDeck) {
         window.electronAPI
@@ -4643,6 +4721,21 @@ async function handleTrigger(button) {
           .catch((err) => console.error('Speak TTS failed:', err));
       } else {
         console.warn('speakTtsDeck API not available');
+      }
+    } else if (button.type === 'replay-watch-streak') {
+      if (window.electronAPI?.replayLastWatchStreakAlert) {
+        window.electronAPI
+          .replayLastWatchStreakAlert()
+          .then((r) => {
+            if (r && !r.success && r.error) console.warn('Replay watch streak:', r.error);
+          })
+          .catch((err) => console.error('Replay watch streak failed:', err));
+      }
+    } else if (button.type === 'raid-shoutout') {
+      if (window.vdRaidShoutout && window.vdRaidShoutout.triggerRaidShoutout) {
+        window.vdRaidShoutout.triggerRaidShoutout(button).catch((err) => console.error('Raid shoutout failed:', err));
+      } else {
+        console.warn('vdRaidShoutout not loaded');
       }
     } else if (button.type === "multi-media") {
     // Handle multi-media button trigger
@@ -5191,10 +5284,42 @@ document.getElementById('settings-form').onsubmit = async (e) => {
     return;
   }
 
+  if (type === 'replay-watch-streak') {
+    window.electronAPI.addMedia({
+      label,
+      type: 'replay-watch-streak',
+      hotkey: completeHotkey,
+      editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
+      chatCommand: chatCommand,
+    });
+    window.electronAPI.refreshHotkeys();
+    document.getElementById('settings-modal').classList.add('hidden');
+    if (window.electronAPI.enableHotkeys) window.electronAPI.enableHotkeys();
+    return;
+  }
+
   if (type === 'log-hydration') {
     window.electronAPI.addMedia({
       label,
       type: 'log-hydration',
+      hotkey: completeHotkey,
+      editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
+      chatCommand: chatCommand,
+    });
+    window.electronAPI.refreshHotkeys();
+    document.getElementById('settings-modal').classList.add('hidden');
+    if (window.electronAPI.enableHotkeys) window.electronAPI.enableHotkeys();
+    return;
+  }
+
+  if (type === 'subathon-control') {
+    const actionEl = document.getElementById('subathon-action-select');
+    const secEl = document.getElementById('subathon-adjust-seconds');
+    window.electronAPI.addMedia({
+      label,
+      type: 'subathon-control',
+      subathonAction: actionEl ? actionEl.value : 'toggle-pause',
+      subathonSeconds: secEl ? Number(secEl.value) : 60,
       hotkey: completeHotkey,
       editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
       chatCommand: chatCommand,
@@ -5211,6 +5336,24 @@ document.getElementById('settings-form').onsubmit = async (e) => {
       label,
       type: 'speak-tts',
       speakText: speakEl ? speakEl.value.trim() : '',
+      hotkey: completeHotkey,
+      editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
+      chatCommand: chatCommand,
+    });
+    window.electronAPI.refreshHotkeys();
+    document.getElementById('settings-modal').classList.add('hidden');
+    if (window.electronAPI.enableHotkeys) window.electronAPI.enableHotkeys();
+    return;
+  }
+
+  if (type === 'raid-shoutout') {
+    const rs = window.vdRaidShoutout && window.vdRaidShoutout.readRaidShoutoutForm
+      ? window.vdRaidShoutout.readRaidShoutoutForm()
+      : {};
+    window.electronAPI.addMedia({
+      label,
+      type: 'raid-shoutout',
+      ...rs,
       hotkey: completeHotkey,
       editingIndex: isEditing ? parseInt(form.dataset.editingIndex, 10) : undefined,
       chatCommand: chatCommand,
@@ -5567,6 +5710,7 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     hideRunAdSection();
     hideSpeakTtsSection();
+  hideSubathonControlSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     fileInput.required = false;
     appFileInput.required = false;
@@ -5576,6 +5720,7 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     hideRunAdSection();
     hideSpeakTtsSection();
+  hideSubathonControlSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     fileInput.required = false;
     appFileInput.required = false;
@@ -5585,6 +5730,7 @@ window.editButton = async (index) => {
     appFileSection.style.display = 'none';
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     hideSpeakTtsSection();
+  hideSubathonControlSection();
     showRunAdSection(btn);
     fileInput.required = false;
     appFileInput.required = false;
@@ -5593,8 +5739,32 @@ window.editButton = async (index) => {
     audioFileSection.style.display = 'none';
     appFileSection.style.display = 'none';
     hideRunAdSection();
+    if (window.vdRaidShoutout && window.vdRaidShoutout.hideRaidShoutoutSection) window.vdRaidShoutout.hideRaidShoutoutSection();
     if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
     showSpeakTtsSection(btn);
+    fileInput.required = false;
+    appFileInput.required = false;
+  } else if (btn.type === 'subathon-control') {
+    if (typeInputEl) typeInputEl.value = 'subathon-control';
+    audioFileSection.style.display = 'none';
+    appFileSection.style.display = 'none';
+    hideRunAdSection();
+    hideSpeakTtsSection();
+    if (window.vdRaidShoutout && window.vdRaidShoutout.hideRaidShoutoutSection) window.vdRaidShoutout.hideRaidShoutoutSection();
+    hideSubathonControlSection();
+    if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
+    showSubathonControlSection(btn);
+    fileInput.required = false;
+    appFileInput.required = false;
+  } else if (btn.type === 'raid-shoutout') {
+    if (typeInputEl) typeInputEl.value = 'raid-shoutout';
+    audioFileSection.style.display = 'none';
+    appFileSection.style.display = 'none';
+    hideRunAdSection();
+    hideSpeakTtsSection();
+    hideSubathonControlSection();
+    if (meldSceneSectionEdit) { meldSceneSectionEdit.classList.add('hidden'); meldSceneSectionEdit.style.display = 'none'; }
+    if (window.vdRaidShoutout && window.vdRaidShoutout.showRaidShoutoutSection) window.vdRaidShoutout.showRaidShoutoutSection(btn);
     fileInput.required = false;
     appFileInput.required = false;
   } else if (btn.type === 'meld-scene') {
@@ -5742,6 +5912,7 @@ window.editButton = async (index) => {
             : btn.type === 'post-socials' ? 'Post Socials'
               : btn.type === 'run-ad' ? 'Run Ad'
                 : btn.type === 'speak-tts' ? 'Speak (TTS)'
+                  : btn.type === 'raid-shoutout' ? 'Raid Shoutout'
                   : 'App';
   document.querySelector('#settings-modal h2').textContent = `Edit ${typeLabel}: ${buttonName}`;
   // Handle multi-media buttons differently
@@ -5820,7 +5991,7 @@ window.editButtonByEl = async (btnEl) => {
     if (!card) return;
     const bid = card.dataset.buttonId;
     if (window.vdLicense && bid && window.vdLicense.isButtonLocked(bid)) {
-      window.vdLicense.showUpsell();
+      window.vdLicense.showUpsell(null, 'buttonLocked');
       return;
     }
     const config = await window.electronAPI.getConfig();
@@ -6244,10 +6415,7 @@ async function quickAddDroppedDeckFile(file) {
     return { ok: false, reason: 'no_path' };
   }
   if (window.vdLicense && typeof window.vdLicense.canAddButton === 'function' && !window.vdLicense.canAddButton()) {
-    const max = window.vdLicense.getCachedDeckEntitlements()?.maxActiveButtons || 15;
-    window.vdLicense.showUpsell(
-      `Free plan includes ${max} active buttons. Upgrade in Preferences → License for unlimited buttons and Raven AI.`,
-    );
+    window.vdLicense.showUpsell(null, 'buttonBlocked');
     return { ok: false, reason: 'limit' };
   }
   const classify = (window.vdDeckDrop && window.vdDeckDrop.classifyDroppedFileName)
@@ -6554,13 +6722,135 @@ class ThemeManager {
     this.availableSkins = [];
     this.storageKey = 'virtualdeck-theme-v1'; // Versioned key to avoid conflicts
     this.skinStorageKey = 'virtualdeck-current-skin-v1';
+    this.christmasNeonSnowEnabled = true;
     this.init().catch(console.error);
+  }
+
+  getChristmasNeonSnowApi() {
+    return globalThis.vdChristmasNeonSnow || null;
+  }
+
+  async loadChristmasNeonSnowPreference() {
+    const api = this.getChristmasNeonSnowApi();
+    const normalize = api
+      ? api.normalizeChristmasNeonSnowEnabled.bind(api)
+      : (value) => value !== false && value !== 'false' && value !== 0;
+
+    let fromProfile = null;
+    if (window.electronAPI?.getConfig) {
+      try {
+        const config = await window.electronAPI.getConfig();
+        if (config?.uiSettings && config.uiSettings.christmasNeonSnow !== undefined) {
+          fromProfile = config.uiSettings.christmasNeonSnow;
+        }
+      } catch (_e) {
+        /* fallback below */
+      }
+    }
+
+    if (fromProfile !== null && fromProfile !== undefined) {
+      this.christmasNeonSnowEnabled = normalize(fromProfile);
+      return;
+    }
+
+    const fromStorage = api ? api.readLocalStorageSnowEnabled() : null;
+    if (fromStorage !== null) {
+      this.christmasNeonSnowEnabled = fromStorage;
+      return;
+    }
+
+    this.christmasNeonSnowEnabled = true;
+  }
+
+  applyProfileChristmasNeonSnow(value) {
+    const api = this.getChristmasNeonSnowApi();
+    const normalize = api
+      ? api.normalizeChristmasNeonSnowEnabled.bind(api)
+      : (v) => v !== false;
+    this.christmasNeonSnowEnabled = normalize(value);
+    this.syncChristmasNeonSnowUi();
+  }
+
+  setupChristmasNeonSnowToggle() {
+    const checkbox = document.getElementById('christmas-neon-snow-toggle');
+    if (!checkbox || checkbox.dataset.vdSnowBound === '1') {
+      return;
+    }
+    checkbox.dataset.vdSnowBound = '1';
+    checkbox.addEventListener('change', () => {
+      this.setChristmasNeonSnowEnabled(checkbox.checked, { persist: true });
+    });
+    this.syncChristmasNeonSnowUi();
+  }
+
+  setChristmasNeonSnowEnabled(enabled, { persist = false } = {}) {
+    this.christmasNeonSnowEnabled = !!enabled;
+    this.syncChristmasNeonSnowUi();
+    if (persist) {
+      this.saveChristmasNeonSnow(this.christmasNeonSnowEnabled);
+    }
+  }
+
+  saveChristmasNeonSnow(enabled) {
+    const api = this.getChristmasNeonSnowApi();
+    const storageKey = api ? api.STORAGE_KEY : 'virtualdeck-christmas-neon-snow-v1';
+    try {
+      localStorage.setItem(storageKey, enabled ? 'true' : 'false');
+    } catch (_e) {
+      /* non-fatal */
+    }
+
+    if (window.electronAPI?.updateConfig) {
+      window.electronAPI.updateConfig({ christmasNeonSnow: enabled }).catch((err) => {
+        console.error('Failed to save Christmas Neon snow preference:', err);
+      });
+    }
+
+    if (window.profileManager?.saveCurrentSettings) {
+      window.profileManager.saveCurrentSettings().catch((err) => {
+        console.error('Failed to save profile after snow toggle:', err);
+      });
+    }
+  }
+
+  syncChristmasNeonSnowUi(themeName = this.currentTheme) {
+    const api = this.getChristmasNeonSnowApi();
+    const showToggle = api
+      ? api.shouldShowSnowToggle(themeName)
+      : themeName === 'christmas-neon';
+    const snowOff = api
+      ? api.shouldApplySnowOffClass(themeName, this.christmasNeonSnowEnabled)
+      : themeName === 'christmas-neon' && !this.christmasNeonSnowEnabled;
+    const offClass = api ? api.SNOW_OFF_HTML_CLASS : 'vd-christmas-neon-snow-off';
+
+    const control = document.getElementById('christmas-neon-snow-control');
+    const checkbox = document.getElementById('christmas-neon-snow-toggle');
+
+    if (control) {
+      if (showToggle) {
+        control.classList.remove('hidden');
+        control.hidden = false;
+        control.setAttribute('aria-hidden', 'false');
+      } else {
+        control.classList.add('hidden');
+        control.hidden = true;
+        control.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    if (checkbox) {
+      checkbox.checked = this.christmasNeonSnowEnabled;
+    }
+
+    document.documentElement.classList.toggle(offClass, snowOff);
   }
 
   async init() {
     await this.loadAvailableSkins();
     await this.loadSavedTheme();
+    await this.loadChristmasNeonSnowPreference();
     this.setupEventListeners();
+    this.setupChristmasNeonSnowToggle();
     
     // DON'T apply theme here - let ProfileManager handle it
     // This prevents the theme from being set before the profile loads
@@ -6614,6 +6904,7 @@ class ThemeManager {
     // Listen for theme changes from the menu bar
     if (window.electronAPI?.onThemeChange) {
       window.electronAPI.onThemeChange((themeName) => {
+        if (!themeName || themeName === this.currentTheme) return;
         this.setTheme(themeName);
       });
     }
@@ -6655,11 +6946,14 @@ class ThemeManager {
       return false;
     }
 
+    const unchanged = this.currentTheme === themeName;
     this.currentTheme = themeName;
     await this.applyTheme(themeName);
-    this.saveTheme(themeName);
+    if (!unchanged || force) {
+      this.saveTheme(themeName);
+    }
 
-    if (window.electronAPI?.syncTheme) {
+    if ((!unchanged || force) && window.electronAPI?.syncTheme) {
       window.electronAPI.syncTheme(themeName);
     }
 
@@ -6711,6 +7005,8 @@ class ThemeManager {
     // Force a style recalculation without visual flash
     // This triggers a reflow without causing visible flickering
     void document.documentElement.offsetHeight;
+
+    this.syncChristmasNeonSnowUi(themeName);
   }
 
 
@@ -7251,6 +7547,10 @@ document.addEventListener('DOMContentLoaded', () => {
   setupHydrationSettings();
   setupAlertWidget();
   initDailyCheckinSystem();
+  initCountersRuntime().catch((err) => console.error('Counters init failed:', err));
+  if (window.vdVariablePicker && window.vdVariablePicker.initDefaultPickers) {
+    window.vdVariablePicker.initDefaultPickers();
+  }
   wireDeckLayoutBackupRestoreButtons();
   // initialize left app menu
   if (typeof setupLeftAppMenu === 'function') {
@@ -7739,18 +8039,13 @@ function setupOverlayWidget() {
     (async () => {
       if (!window.electronAPI || typeof window.electronAPI.licenseGetStatus !== 'function') return;
       const status = await window.electronAPI.licenseGetStatus();
-      if (status && !status.aiAssistant) {
-        const panel = document.getElementById('ai-management-panel');
-        if (panel && !document.getElementById('ai-license-upsell')) {
-          const note = document.createElement('div');
-          note.id = 'ai-license-upsell';
-          note.style.cssText =
-            'margin-bottom:12px;padding:12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-tertiary);font-size:12px;line-height:1.45;';
-          note.innerHTML =
-            '<strong>VirtualDeck Pro required.</strong> Raven AI and voice assistant features need a one-time license. ' +
-            'Open <strong>Preferences → License</strong> to activate your key (BYOK for OpenAI / ElevenLabs).';
-          panel.prepend(note);
-        }
+      if (status && !status.aiAssistant && window.vdUpgradePrompt) {
+        await window.vdUpgradePrompt.renderInline(
+          window.vdUpgradePrompt.mergePreset('aiPro', { mount: '#vd-upgrade-ai-mount' }),
+        );
+      } else if (window.vdUpgradePrompt) {
+        const mount = document.getElementById('vd-upgrade-ai-mount');
+        if (mount) mount.innerHTML = '';
       }
     })();
     
@@ -11282,6 +11577,7 @@ function setupAlertTypeFilter() {
         'bits': 'Bits',
         'ban': 'Ban',
         'daily-checkin': 'Daily Checkin',
+        'watch-streak': 'Watch Streak',
         'first-chat-walkon': 'Walk On (First Chat)'
       };
       
@@ -11302,6 +11598,7 @@ function setupAlertTypeFilter() {
       'ban': 'Ban',
       'channel-points': 'Channel Point Redemption',
       'daily-checkin': 'Daily Checkin',
+      'watch-streak': 'Watch Streak',
       'first-chat-walkon': 'Walk On (First Chat)'
     };
     selectedAlertTypeName.textContent = typeNames[selectedType] || selectedType;
@@ -11380,6 +11677,7 @@ function setupAlertWidget() {
       bits: 'Bits',
       'channel-points': 'Channel Point Redemption',
       'daily-checkin': 'Daily Checkin',
+      'watch-streak': 'Watch Streak',
       'first-chat-walkon': 'Walk On (First Chat)',
     };
     return typeNames[alertType] || alertType;
@@ -11572,6 +11870,13 @@ function setupAlertWidget() {
       if (channelPointsSettings) {
         channelPointsSettings.style.display = selectedType === 'channel-points' ? 'block' : 'none';
       }
+
+      if (typeof window.updateWatchStreakAlertTypeVisibility === 'function') {
+        window.updateWatchStreakAlertTypeVisibility();
+        if (selectedType === 'watch-streak' && typeof window.loadWatchStreakSettingsUi === 'function') {
+          window.loadWatchStreakSettingsUi();
+        }
+      }
       
       // Update alert list to show only matching alerts
       updateAlertList();
@@ -11588,7 +11893,8 @@ function setupAlertWidget() {
           'bits': 'Bits',
           'ban': 'Ban',
           'channel-points': 'Channel Point Redemption',
-          'daily-checkin': 'Daily Checkin'
+          'daily-checkin': 'Daily Checkin',
+          'watch-streak': 'Watch Streak',
         };
         selectedAlertTypeName.textContent = typeNames[selectedType] || 'Unknown';
       }
@@ -12076,6 +12382,7 @@ function setupAlertWidget() {
       'bits': 'Bits Donation',
       'channel-points': 'Channel Point Redemption',
       'daily-checkin': 'Daily Checkin',
+      'watch-streak': 'Watch Streak',
       'first-chat-walkon': 'Walk On (First Chat)'
     };
     return typeNames[type] || type;
@@ -12242,6 +12549,12 @@ function setupAlertWidget() {
   if (saveAlertBtn) {
     saveAlertBtn.addEventListener('click', async () => {
       const type = alertTypeSelect.value;
+      if (type === 'watch-streak') {
+        if (typeof window.saveWatchStreakSettingsUi === 'function') {
+          await window.saveWatchStreakSettingsUi();
+        }
+        return;
+      }
       const text = alertTextInput.value.trim();
       let duration = parseInt(alertDurationInput.value) || 5;
       const soundFile = alertSoundInput.files[0];
@@ -13937,9 +14250,14 @@ function showAlertWidget() {
         dailyCheckinSettings.style.display = 'none';
       }
     }
+
+    if (typeof window.updateWatchStreakAlertTypeVisibility === 'function') {
+      window.updateWatchStreakAlertTypeVisibility();
+    }
     
     // Focus on the alert text input after a short delay to ensure DOM is ready
     setTimeout(() => {
+      if (alertTypeSelect?.value === 'watch-streak') return;
       const alertTextInput = document.getElementById('alert-text');
       if (alertTextInput) {
         alertTextInput.focus();
@@ -13972,6 +14290,29 @@ function hideOverlayWidget() {
 // ===============================
 // Daily Check-In System
 // ===============================
+
+let countersRuntimeData = { counters: [], cooldowns: { global: {}, perUser: {} } };
+let countersDataLoadPromise = null;
+
+async function ensureCountersDataLoaded() {
+  if (countersDataLoadPromise) return countersDataLoadPromise;
+  countersDataLoadPromise = (async () => {
+    if (window.electronAPI && window.electronAPI.loadCounters) {
+      const data = await window.electronAPI.loadCounters();
+      if (data) countersRuntimeData = data;
+    }
+  })();
+  return countersDataLoadPromise;
+}
+
+async function initCountersRuntime() {
+  await ensureCountersDataLoaded();
+  if (window.electronAPI && window.electronAPI.onCountersUpdated) {
+    window.electronAPI.onCountersUpdated((data) => {
+      if (data) countersRuntimeData = data;
+    });
+  }
+}
 
 // In-memory storage for check-ins (will be persisted to file)
 let dailyCheckinData = {
@@ -14480,6 +14821,9 @@ async function runDeckLayoutRestore(sourceMessageEl) {
     if (sourceMessageEl) sourceMessageEl.textContent = msg;
     else if (window.notificationManager) window.notificationManager.show(msg, 'success');
     await applyRestoredDeckLayout(result);
+    if (window.vdLicense && typeof window.vdLicense.refreshUpgradeBanners === 'function') {
+      await window.vdLicense.refreshUpgradeBanners();
+    }
   } else if (result && result.canceled) {
     if (sourceMessageEl) sourceMessageEl.textContent = '';
   } else if (sourceMessageEl) {
@@ -14870,12 +15214,41 @@ function setupLeftAppMenu() {
     }
   });
 
-  // Central outside-click handler: close all menus when clicking outside the menu area
-  document.addEventListener('click', (e) => {
-    const anyMenuContains = [menuBtn, menuDropdown, /* view/edit/help refs may be undefined yet */].some(el => el && el.contains(e.target));
-    // If any of the known elements contain the click, do nothing (individual handlers stopPropagation where needed)
-    if (!anyMenuContains) closeOtherMenus(null);
+  function closeAllAppMenus() {
+    const pairs = [
+      ['menu-file-btn', 'menu-file-dropdown'],
+      ['menu-edit-btn', 'menu-edit-dropdown'],
+      ['menu-view-btn', 'menu-view-dropdown'],
+      ['menu-tools-btn', 'menu-tools-dropdown'],
+      ['menu-help-btn', 'menu-help-dropdown'],
+    ];
+    pairs.forEach(([btnId, ddId]) => {
+      const btn = document.getElementById(btnId);
+      const dd = document.getElementById(ddId);
+      if (dd) dd.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  window.closeAllAppMenus = closeAllAppMenus;
+
+  document.querySelectorAll('.menu-dropdown').forEach((dropdown) => {
+    dropdown.addEventListener('click', (e) => {
+      if (e.target === dropdown) closeAllAppMenus();
+    });
   });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllAppMenus();
+  });
+
+  const appMenuNav = document.getElementById('app-menu-left');
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (appMenuNav && !appMenuNav.contains(e.target)) closeAllAppMenus();
+    },
+    true,
+  );
 
   if (quitBtn) {
     quitBtn.addEventListener('click', (e) => {
@@ -15189,6 +15562,15 @@ function setupLeftAppMenu() {
     toolsRavenStart.addEventListener('click', async (e) => {
       e.stopPropagation();
       closeToolsMenu();
+      if (window.electronAPI.licenseGetStatus) {
+        const lic = await window.electronAPI.licenseGetStatus();
+        if (lic && !lic.aiAssistant) {
+          if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+            window.vdLicense.showUpsell(null, 'ravenPro');
+          }
+          return;
+        }
+      }
       await window.electronAPI.ravenStart();
       window.dispatchEvent(new Event('vd-raven-refresh-connection'));
       setTimeout(() => window.dispatchEvent(new Event('vd-raven-refresh-connection')), 2500);
@@ -15213,6 +15595,24 @@ function setupLeftAppMenu() {
       e.stopPropagation();
       closeToolsMenu();
       window.electronAPI.ravenOpenEnvFile();
+    });
+  }
+
+  const toolsTalkPrompts = document.getElementById('menu-tools-talk-prompts');
+  if (toolsTalkPrompts) {
+    toolsTalkPrompts.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeToolsMenu();
+      if (typeof openPreferencesModal === 'function') {
+        openPreferencesModal();
+        setTimeout(() => {
+          const section = document.getElementById('popouts-manager-section');
+          if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
+            window.vdPopoutsManager.refreshWhenPreferencesOpen();
+          }
+        }, 150);
+      }
     });
   }
 
@@ -18007,7 +18407,10 @@ function setupButtonTypeSelection() {
   const postSocialsOption = document.querySelector('[data-type="post-socials"]');
   const runAdOption = document.querySelector('[data-type="run-ad"]');
   const speakTtsOption = document.querySelector('[data-type="speak-tts"]');
+  const replayWatchStreakOption = document.querySelector('[data-type="replay-watch-streak"]');
+  const raidShoutoutOption = document.querySelector('[data-type="raid-shoutout"]');
   const logHydrationOption = document.querySelector('[data-type="log-hydration"]');
+  const subathonControlOption = document.querySelector('[data-type="subathon-control"]');
   const macroOption = document.querySelector('[data-type="macro"]');
   const cancelBtn = document.querySelector('.cancel-selection');
 
@@ -18064,6 +18467,22 @@ function setupButtonTypeSelection() {
     });
   }
 
+  if (replayWatchStreakOption) {
+    replayWatchStreakOption.addEventListener('click', () => {
+      selectionModal.classList.add('hidden');
+      openReplayWatchStreakForm();
+    });
+  }
+
+  if (raidShoutoutOption) {
+    raidShoutoutOption.addEventListener('click', () => {
+      selectionModal.classList.add('hidden');
+      if (window.vdRaidShoutout && window.vdRaidShoutout.openRaidShoutoutForm) {
+        window.vdRaidShoutout.openRaidShoutoutForm();
+      }
+    });
+  }
+
   if (logHydrationOption) {
     logHydrationOption.addEventListener('click', () => {
       selectionModal.classList.add('hidden');
@@ -18071,14 +18490,18 @@ function setupButtonTypeSelection() {
     });
   }
 
+  if (subathonControlOption) {
+    subathonControlOption.addEventListener('click', () => {
+      selectionModal.classList.add('hidden');
+      openSubathonControlForm();
+    });
+  }
+
   if (macroOption) {
     macroOption.addEventListener('click', () => {
       selectionModal.classList.add('hidden');
       if (window.vdLicense && typeof window.vdLicense.canAddMacro === 'function' && !window.vdLicense.canAddMacro()) {
-        const max = window.vdLicense.getCachedDeckEntitlements()?.maxActiveMacros || 5;
-        window.vdLicense.showUpsell(
-          `Free plan includes up to ${max} macros. Upgrade in Preferences → License for unlimited macros and Raven AI.`,
-        );
+        window.vdLicense.showUpsell(null, 'macroBlocked');
         return;
       }
       if (typeof window.createNewMacro === 'function') {
@@ -18158,6 +18581,26 @@ function hideSpeakTtsSection() {
   }
 }
 
+function hideSubathonControlSection() {
+  const section = document.getElementById('subathon-control-section');
+  if (section) {
+    section.classList.add('hidden');
+    section.style.display = 'none';
+  }
+}
+
+function showSubathonControlSection(existingButton) {
+  const section = document.getElementById('subathon-control-section');
+  if (section) {
+    section.classList.remove('hidden');
+    section.style.display = '';
+  }
+  const actionEl = document.getElementById('subathon-action-select');
+  const secEl = document.getElementById('subathon-adjust-seconds');
+  if (actionEl && existingButton?.subathonAction) actionEl.value = existingButton.subathonAction;
+  if (secEl && existingButton?.subathonSeconds != null) secEl.value = String(existingButton.subathonSeconds);
+}
+
 function showRunAdSection(existingButton) {
   const section = document.getElementById('run-ad-section');
   if (section) {
@@ -18186,6 +18629,27 @@ function showSpeakTtsSection(existingButton) {
   }
 }
 
+function openReplayWatchStreakForm(existingButton) {
+  const settingsForm = document.getElementById('settings-form');
+  settingsForm.reset();
+  const typeInput = document.getElementById('type-input');
+  if (typeInput) typeInput.value = 'replay-watch-streak';
+  if (existingButton && existingButton.label) {
+    document.getElementById('label-input').value = existingButton.label;
+  }
+  delete settingsForm.dataset.editingIndex;
+  const audioFileSection = document.getElementById('audio-file-section');
+  const appFileSection = document.getElementById('app-file-section');
+  hideMeldSceneSection();
+  hideRunAdSection();
+  hideSpeakTtsSection();
+  if (audioFileSection) audioFileSection.style.display = 'none';
+  if (appFileSection) appFileSection.style.display = 'none';
+  document.getElementById('settings-modal-title').textContent = 'Add Replay Watch Streak Button';
+  document.getElementById('settings-modal').classList.remove('hidden');
+  if (window.electronAPI && window.electronAPI.disableHotkeys) window.electronAPI.disableHotkeys();
+}
+
 function openLogHydrationForm() {
   const settingsForm = document.getElementById('settings-form');
   settingsForm.reset();
@@ -18198,9 +18662,32 @@ function openLogHydrationForm() {
   hideMeldSceneSection();
   hideRunAdSection();
   hideSpeakTtsSection();
+  hideSubathonControlSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   document.getElementById('settings-modal-title').textContent = 'Add Log Drink Button';
+  document.getElementById('settings-modal').classList.remove('hidden');
+  if (window.electronAPI && window.electronAPI.disableHotkeys) window.electronAPI.disableHotkeys();
+}
+
+function openSubathonControlForm() {
+  const settingsForm = document.getElementById('settings-form');
+  settingsForm.reset();
+  const typeInput = document.getElementById('type-input');
+  if (typeInput) typeInput.value = 'subathon-control';
+  delete settingsForm.dataset.editingIndex;
+  delete settingsForm.dataset.editingId;
+  const audioFileSection = document.getElementById('audio-file-section');
+  const appFileSection = document.getElementById('app-file-section');
+  hideMeldSceneSection();
+  hideRunAdSection();
+  hideSpeakTtsSection();
+  hideSubathonControlSection();
+  showSubathonControlSection();
+  if (audioFileSection) audioFileSection.style.display = 'none';
+  if (appFileSection) appFileSection.style.display = 'none';
+  document.getElementById('settings-modal-title').textContent = 'Add Subathon Control Button';
   document.getElementById('settings-modal').classList.remove('hidden');
   if (window.electronAPI && window.electronAPI.disableHotkeys) window.electronAPI.disableHotkeys();
 }
@@ -18217,6 +18704,7 @@ function openPostSocialsForm() {
   hideMeldSceneSection();
   hideRunAdSection();
   hideSpeakTtsSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   document.getElementById('settings-modal-title').textContent = 'Add Post Socials Button';
@@ -18235,6 +18723,7 @@ function openRunAdForm() {
   hideMeldSceneSection();
   showRunAdSection(null);
   hideSpeakTtsSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   document.getElementById('settings-modal-title').textContent = 'Add Run Ad Button';
@@ -18281,6 +18770,7 @@ function openTwitchClipForm() {
   hideMeldSceneSection();
   hideRunAdSection();
   hideSpeakTtsSection();
+  hideSubathonControlSection();
   if (audioFileSection) audioFileSection.style.display = 'none';
   if (appFileSection) appFileSection.style.display = 'none';
   const fileInput = document.getElementById('file-input');
@@ -18427,6 +18917,10 @@ function openPreferencesModal() {
   const preferencesModal = document.getElementById('preferences-modal');
   if (preferencesModal) {
     preferencesModal.classList.remove('hidden');
+    const modalPanel = preferencesModal.querySelector('.preferences-modal-content');
+    const modalBody = preferencesModal.querySelector('.preferences-content');
+    if (modalPanel) modalPanel.scrollTop = 0;
+    if (modalBody) modalBody.scrollTop = 0;
     loadPreferences();
     if (window.vdDeckGrid && typeof window.vdDeckGrid.syncPreferencesForm === 'function') {
       window.vdDeckGrid.syncPreferencesForm();
@@ -18436,6 +18930,9 @@ function openPreferencesModal() {
     }
     if (window.vdRavenSetup && typeof window.vdRavenSetup.refreshRavenSetupPanel === 'function') {
       window.vdRavenSetup.refreshRavenSetupPanel();
+    }
+    if (window.vdPopoutsManager && typeof window.vdPopoutsManager.refreshWhenPreferencesOpen === 'function') {
+      void window.vdPopoutsManager.refreshWhenPreferencesOpen();
     }
   }
 }
@@ -18520,6 +19017,9 @@ function loadPreferences() {
   
   // Update checkboxes
   document.getElementById('auto-update-checkbox').checked = preferences.autoUpdate !== false; // default to true
+
+  const closeToTrayEl = document.getElementById('close-to-tray-checkbox');
+  if (closeToTrayEl) closeToTrayEl.checked = preferences.closeToTray !== false;
   
   const loadSocialsFromConfig = async () => {
     let socials = preferences.socials;
@@ -18580,6 +19080,9 @@ function savePreferences() {
 
   const preferences = {
     autoUpdate: document.getElementById('auto-update-checkbox').checked,
+    closeToTray: document.getElementById('close-to-tray-checkbox')
+      ? document.getElementById('close-to-tray-checkbox').checked
+      : true,
     socials,
     discord: {
       webhookUrl: document.getElementById('discord-webhook-url')?.value.trim() || '',
