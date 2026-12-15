@@ -1,0 +1,62 @@
+{
+  "gaming": [
+    "The first video game thought to be widely played was Pong, released in 1972.",
+    "Tetris was created in 1984 by Alexey Pajitnov while working in the USSR.",
+    "Minecraft's overworld is procedurally generated from a single seed number.",
+    "The original Super Mario Bros. speedrun community has pushed the game under five minutes using frame-perfect tricks."
+  ],
+  "science": [
+    "Honey never spoils; edible honey has been found in ancient Egyptian tombs.",
+    "Octopuses have three hearts and blue blood.",
+    "Bananas are berries, but strawberries are not.",
+    "A day on Venus is longer than a year on Venus."
+  ],
+  "space": [
+    "Neutron stars can spin hundreds of times per second.",
+    "There are more stars in the universe than grains of sand on Earth's beaches.",
+    "Olympus Mons on Mars is the tallest volcano in the solar system.",
+    "Footprints on the Moon can last millions of years because there is no wind or water erosion."
+  ],
+  "animals": [
+    "A group of flamingos is called a flamboyance.",
+    "Sharks existed before trees.",
+    "Crows can remember human faces and hold grudges.",
+    "The mantis shrimp can see more colors than humans."
+  ],
+  "history": [
+    "The Library of Alexandria was one of the largest knowledge centers of the ancient world.",
+    "The shortest war on record lasted about 38 minutes (Anglo-Zanzibar War, 1896).",
+    "Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid.",
+    "The Olympic Games were revived in Athens in 1896."
+  ],
+  "food": [
+    "Ketchup was once sold as medicine in the 1830s.",
+    "Apples belong to the rose family.",
+    "Wasabi served outside Japan is often horseradish with green dye.",
+    "Peanuts are legumes, not true nuts."
+  ],
+  "movies_tv": [
+    "The Wilhelm scream is a stock sound effect used in hundreds of films.",
+    "The first feature-length animated film was Disney's Snow White (1937).",
+    "Breaking Bad's RV became an iconic set piece for the early seasons.",
+    "The Matrix's bullet-time effect combined multiple still cameras on a curved rig."
+  ],
+  "sports": [
+    "Golf is one of the only sports played on the Moon (with a javelin as a flag).",
+    "A regulation basketball hoop is 10 feet high because that was the height of a peach basket railing.",
+    "Sumo wrestling is Japan's national sport.",
+    "The Tour de France covers more than 3,000 kilometers in modern editions."
+  ],
+  "weird": [
+    "Scotland's national animal is the unicorn.",
+    "Hot water can freeze faster than cold water under certain conditions (the Mpemba effect).",
+    "Wombat poop is cube-shaped.",
+    "There is a species of jellyfish that can revert to an earlier life stage."
+  ],
+  "game": [
+    "Many classic games started as small hobby projects before becoming global hits.",
+    "Speedrunning communities often document glitches in wikis so newcomers can learn safe routes.",
+    "Roguelikes take their name from the 1980 game Rogue.",
+    "Live service games often balance patches using feedback from top players and public test servers."
+  ]
+}

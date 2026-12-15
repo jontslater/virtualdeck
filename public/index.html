@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="AddEditButtonForm.css" />
   <link rel="stylesheet" href="hydration-panel.css" />
+  <link rel="stylesheet" href="se-widget-panel.css" />
+  <link rel="stylesheet" href="subathon-panel.css" />
+  <link rel="stylesheet" href="counters-panel.css" />
+  <link rel="stylesheet" href="variable-picker.css" />
   <!-- Google Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <!-- Google Fonts: Roboto (UI) + Roboto Mono (monospace) + Custom Alert Fonts -->
@@ -59,30 +63,56 @@
     </div>
     <div class="menu-item" id="menu-tools" aria-haspopup="true">
       <button id="menu-tools-btn" class="menu-button" aria-expanded="false" aria-controls="menu-tools-dropdown">Tools</button>
-      <div id="menu-tools-dropdown" class="menu-dropdown hidden" role="menu" aria-label="Tools menu">
-        <div class="menu-dropdown-content">
-          <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
-          <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
-          <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
-          <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
-          <div class="menu-divider"></div>
-          <div class="menu-dropdown-section-label" style="padding: 6px 12px 4px; font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em;">Raven AI</div>
-          <button id="menu-tools-raven-start" class="menu-dropdown-item" role="menuitem">Start Raven AI</button>
-          <button id="menu-tools-raven-stop" class="menu-dropdown-item" role="menuitem">Stop Raven AI</button>
-          <button id="menu-tools-raven-restart" class="menu-dropdown-item" role="menuitem">Restart Raven AI</button>
-          <button id="menu-tools-raven-settings" class="menu-dropdown-item" role="menuitem">Open Raven settings…</button>
-          <div class="menu-divider"></div>
-          <button id="menu-tools-deck-backup" class="menu-dropdown-item" role="menuitem">Back up deck layout…</button>
-          <button id="menu-tools-deck-restore" class="menu-dropdown-item" role="menuitem">Restore deck layout…</button>
-          <button id="menu-tools-checkins-backup" class="menu-dropdown-item" role="menuitem">Back up check-ins…</button>
-          <button id="menu-tools-checkins-restore" class="menu-dropdown-item" role="menuitem">Restore check-ins…</button>
-          <div class="menu-divider"></div>
-          <button id="menu-tools-devtools" class="menu-dropdown-item" role="menuitem">Developer Tools</button>
-          <button id="menu-tools-reload" class="menu-dropdown-item" role="menuitem">Reload Application</button>
-          <div class="menu-divider"></div>
-          <div id="menu-tools-themes" class="menu-dropdown-section">
-            <div id="menu-tools-themes-container"></div>
-          </div>
+      <div id="menu-tools-dropdown" class="menu-dropdown menu-dropdown--tools menu-dropdown--anchored hidden" role="menu" aria-label="Tools menu">
+        <div class="menu-dropdown-content menu-dropdown-content--tools">
+          <button id="menu-tools-talk-reminders" class="menu-dropdown-item menu-dropdown-item--featured" role="menuitem">Talk Reminders…</button>
+          <details class="menu-tools-section" open>
+            <summary class="menu-tools-section-title">Widgets</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
+              <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
+              <button id="menu-tools-counters" class="menu-dropdown-item" role="menuitem">Counters…</button>
+              <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem">Custom Goal Widget…</button>
+              <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
+              <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
+              <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
+              <button id="menu-tools-watch-streak" class="menu-dropdown-item" role="menuitem">Watch Streak (Alert Widget)…</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">Raven AI</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-talk-prompts" class="menu-dropdown-item" role="menuitem">Talk Prompts and Random Facts…</button>
+              <button id="menu-tools-raven-start" class="menu-dropdown-item" role="menuitem">Start Raven AI</button>
+              <button id="menu-tools-raven-stop" class="menu-dropdown-item" role="menuitem">Stop Raven AI</button>
+              <button id="menu-tools-raven-restart" class="menu-dropdown-item" role="menuitem">Restart Raven AI</button>
+              <button id="menu-tools-raven-settings" class="menu-dropdown-item" role="menuitem">Open Raven settings…</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">Backup</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-deck-backup" class="menu-dropdown-item" role="menuitem">Back up deck layout…</button>
+              <button id="menu-tools-deck-restore" class="menu-dropdown-item" role="menuitem">Restore deck layout…</button>
+              <button id="menu-tools-checkins-backup" class="menu-dropdown-item" role="menuitem">Back up check-ins…</button>
+              <button id="menu-tools-checkins-restore" class="menu-dropdown-item" role="menuitem">Restore check-ins…</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">App</summary>
+            <div class="menu-tools-section-body">
+              <button id="menu-tools-devtools" class="menu-dropdown-item" role="menuitem">Developer Tools</button>
+              <button id="menu-tools-reload" class="menu-dropdown-item" role="menuitem">Reload Application</button>
+            </div>
+          </details>
+          <details class="menu-tools-section">
+            <summary class="menu-tools-section-title">Themes</summary>
+            <div class="menu-tools-section-body">
+              <div id="menu-tools-themes" class="menu-dropdown-section">
+                <div id="menu-tools-themes-container"></div>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </div>
@@ -91,9 +121,11 @@
       <div id="menu-help-dropdown" class="menu-dropdown hidden" role="menu" aria-label="Help menu">
         <div class="menu-dropdown-content">
           <button id="menu-help-feedback" class="menu-dropdown-item" role="menuitem">Send feedback / Request a feature…</button>
+          <button id="menu-help-whats-new" class="menu-dropdown-item" role="menuitem">What&apos;s new…</button>
           <div class="menu-divider"></div>
           <button id="menu-help-commands" class="menu-dropdown-item" role="menuitem">Chat Commands</button>
           <button id="menu-help-placeholders" class="menu-dropdown-item" role="menuitem">Twitch Placeholders Guide</button>
+          <button id="menu-help-guides" class="menu-dropdown-item" role="menuitem">Setup Guides…</button>
           <div class="menu-divider"></div>
           <button id="menu-help-about" class="menu-dropdown-item" role="menuitem">About</button>
         </div>
@@ -247,10 +279,39 @@
     </div>
 
     <div id="sound-controls" class="sound-controls">
-      <button id="toggle-drag-mode" class="drag-toggle-btn" title="Toggle Drag Mode">
-        🔒 Lock
-      </button>
-      <span class="drag-status">Sound buttons are locked</span>
+      <div class="sound-controls-layout-group" aria-label="Deck layout controls">
+        <button id="toggle-drag-mode" class="drag-toggle-btn" type="button" title="Edit deck button order" aria-pressed="false">
+          Edit layout
+        </button>
+        <button
+          type="button"
+          id="talk-reminders-toolbar-toggle"
+          class="talk-reminders-toolbar-btn"
+          aria-pressed="false"
+          title="Talk reminders are off — click to turn on"
+        >
+          Talk reminders
+        </button>
+        <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
+          <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
+          <select id="deck-grid-preset" class="deck-grid-toolbar-select preference-input" title="Deck columns and rows">
+            <option value="" disabled selected>Loading…</option>
+          </select>
+          <div id="deck-grid-custom-fields" class="deck-grid-custom-inline deck-grid-custom-fields hidden" aria-label="Custom grid size">
+            <input type="number" id="deck-grid-cols" class="deck-grid-dimension-input preference-input" min="2" max="10" value="4" title="Columns" aria-label="Columns" />
+            <span class="deck-grid-dim-sep" aria-hidden="true">×</span>
+            <input type="number" id="deck-grid-rows" class="deck-grid-dimension-input preference-input" min="1" max="8" value="3" title="Rows" aria-label="Rows" />
+          </div>
+        </div>
+      </div>
+      <p id="deck-grid-overflow-message" class="deck-grid-overflow-message deck-grid-overflow-inline hidden" role="status"></p>
+      <span class="drag-status" id="drag-status-label">Deck is locked for streaming</span>
+      <div id="christmas-neon-snow-control" class="christmas-neon-snow-control hidden" hidden aria-hidden="true">
+        <label class="christmas-neon-snow-label" for="christmas-neon-snow-toggle">
+          <input type="checkbox" id="christmas-neon-snow-toggle" checked />
+          <span class="christmas-neon-snow-text">Falling snow</span>
+        </label>
+      </div>
       <div class="master-volume-control" id="master-volume-control">
         <button type="button" id="master-volume-mute" class="master-volume-mute-btn" aria-label="Mute all soundboard playback" aria-pressed="false" title="Mute master volume (M). Double-click sets slider to 0%.">🔊</button>
         <label for="master-volume-input" class="master-volume-label">Master: <span id="master-volume-value">100%</span></label>
@@ -293,6 +354,7 @@
     </div>
     
     <div class="main-content">
+      <div id="vd-upgrade-button-cap-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
       <div id="sound-grid"></div>
       <!-- Removed static Add Sound card -->
       
@@ -384,12 +446,34 @@
             <div class="option-description">Increment hydration tracker (hotkey or chat command)</div>
           </div>
         </button>
+        <button class="selection-option" data-type="subathon-control">
+          <div class="option-icon">⏱️</div>
+          <div class="option-content">
+            <div class="option-title">Subathon control</div>
+            <div class="option-description">Start, pause, add/remove time, or reset the subathon timer</div>
+          </div>
+        </button>
         <button class="selection-option" data-type="speak-tts">
           <div class="option-icon">🗣️</div>
           <div class="option-content">
             <div class="option-title">Speak (TTS)</div>
             <div class="option-description">Raven speaks custom text (aiAudio overlay only)</div>
             <div class="option-note" style="font-size: 11px; color: #4fc3f7; margin-top: 4px;">Requires Pro AI + Raven running</div>
+          </div>
+        </button>
+        <button class="selection-option" data-type="replay-watch-streak">
+          <div class="option-icon">🔥</div>
+          <div class="option-content">
+            <div class="option-title">Replay Watch Streak Alert</div>
+            <div class="option-description">Replay the most recent watch streak overlay alert</div>
+          </div>
+        </button>
+        <button class="selection-option" data-type="raid-shoutout">
+          <div class="option-icon">🚀</div>
+          <div class="option-content">
+            <div class="option-title">Raid Shoutout</div>
+            <div class="option-description">Thank incoming raids with native shoutout + chat (AI optional, Pro)</div>
+            <div class="option-note" style="font-size: 11px; color: #4fc3f7; margin-top: 4px;">Long-press for raid list</div>
           </div>
         </button>
         <button class="selection-option" data-type="macro">
@@ -551,6 +635,44 @@
           <small style="display: block; margin-top: 6px; color: var(--text-secondary, #888);">
             Placeholders: {user}, {username}, {message}, {reward}, {socials}, … — routed to the aiAudio overlay only.
           </small>
+        </div>
+        <div id="subathon-control-section" class="hidden">
+          <label for="subathon-action-select">Subathon action:</label>
+          <select id="subathon-action-select" name="subathonAction">
+            <option value="start">Start timer</option>
+            <option value="toggle-pause">Pause / resume</option>
+            <option value="add-time">Add time</option>
+            <option value="remove-time">Remove time</option>
+            <option value="reset">Reset timer</option>
+          </select>
+          <label for="subathon-adjust-seconds" style="margin-top: 8px; display: block;">Seconds (add/remove):</label>
+          <input type="number" id="subathon-adjust-seconds" class="preference-input" min="1" max="86400" value="60" />
+        </div>
+        <div id="raid-shoutout-section" class="hidden">
+          <p id="raid-shoutout-scope-note" style="font-size:12px;color:#f59e0b;margin:0 0 8px"></p>
+          <label for="raid-shoutout-template">Chat message template:</label>
+          <textarea id="raid-shoutout-template" class="preference-input" rows="3" maxlength="500"></textarea>
+          <small style="display:block;margin:6px 0 10px;color:var(--text-secondary,#888)">Placeholders: {raider}, {viewers}, {game}, {title}</small>
+          <label><input type="checkbox" id="raid-shoutout-native" checked /> Send Twitch native shoutout (live only)</label><br />
+          <label><input type="checkbox" id="raid-shoutout-chat" checked /> Send chat message</label>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-color,#333)">
+            <label><input type="checkbox" id="raid-shoutout-use-ai" /> Pro: AI-written shoutout (preview, then post)</label>
+            <div id="raid-shoutout-ai-fields" style="display:none;margin-top:10px;padding-left:12px">
+              <label for="raid-shoutout-ai-theme">Theme:</label>
+              <select id="raid-shoutout-ai-theme" class="preference-input" style="width:100%;margin:4px 0 10px"></select>
+              <div id="raid-shoutout-ai-custom-wrap" style="display:none">
+                <label for="raid-shoutout-ai-custom">Custom style notes:</label>
+                <input type="text" id="raid-shoutout-ai-custom" class="preference-input" style="width:100%" maxlength="200" />
+              </div>
+              <label for="raid-shoutout-ai-length">Length:</label>
+              <select id="raid-shoutout-ai-length" class="preference-input" style="width:100%;margin-top:4px">
+                <option value="short">Short</option>
+                <option value="medium" selected>Medium</option>
+                <option value="long">Long</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" id="raid-shoutout-test-fake" class="form-button" style="margin-top:12px">Test with fake raid</button>
         </div>
         <div id="meld-scene-section" class="hidden">
           <label>Meld Studio scene:
@@ -1358,9 +1480,16 @@
         <div class="preferences-section">
           <h3>Discord Integration</h3>
           <div class="preference-item">
-            <label for="discord-webhook-url">Webhook URL (Recommended)</label>
+            <div class="preference-label-row">
+              <label for="discord-webhook-url">Webhook URL (Recommended)</label>
+              <button type="button" class="vd-need-help-link" data-help-guide="discord-webhook-url">Need help?</button>
+            </div>
             <input type="text" id="discord-webhook-url" class="preference-input" placeholder="https://discord.com/api/webhooks/..." />
-            <small>Discord webhook URL for posting notifications. Create one in your Discord server settings.</small>
+            <small>Posts clips and macro messages to one Discord channel. You need Manage Webhooks on that server.</small>
+            <div class="preference-inline-actions">
+              <button type="button" id="discord-webhook-test-btn" class="preference-button">Test webhook</button>
+              <span id="discord-webhook-test-status" class="vd-webhook-test-status" role="status"></span>
+            </div>
           </div>
           <div class="preference-item">
             <label for="discord-bot-token">Bot Token (Advanced)</label>
@@ -1394,6 +1523,15 @@
           </p>
           <div id="socials-editor-list" class="socials-editor-list"></div>
           <button type="button" id="socials-add-row" class="preference-button" style="margin-top: 8px;">Add link</button>
+        </div>
+
+        <!-- On-screen deck grid (controls live on dashboard layout bar) -->
+        <div class="preferences-section" id="deck-grid-preferences-section">
+          <h3>Deck grid</h3>
+          <p class="preference-hint">
+            Use the <strong>Grid</strong> control next to <strong>Edit layout</strong> on the dashboard to pick columns and rows.
+            Smaller grids paginate extra buttons — nothing is deleted.
+          </p>
         </div>
 
         <!-- Deck layout backup -->
@@ -1447,25 +1585,54 @@
           </div>
         </div>
 
+        <div class="preferences-section" id="shared-ai-llm-preferences-section">
+          <h3 class="preferences-heading-with-help">AI provider (LLM)
+            <button type="button" id="ai-llm-need-help-link" class="vd-need-help-link">Need help?</button>
+          </h3>
+          <p class="raven-api-intro">
+            <strong>Bring your own API key (BYOK):</strong> you pay your AI provider directly; VirtualDeck never bundles model access.
+            These settings are shared by <strong>Raven</strong> and <strong>Pro AI setup tools</strong> (such as reading subathon rules from an image or voice).
+            A ChatGPT, Claude, or Grok <em>subscription</em> is not the same as an API key.
+          </p>
+          <p id="ai-llm-raven-pro-note" class="ai-llm-pro-note" style="display:none">
+            <small><strong>VirtualDeck Pro</strong> is required for Raven voice and for AI subathon setup. The subathon timer and manual reward fields stay free — you still need your own API key for any Pro AI feature.</small>
+          </p>
+          <p id="ai-llm-status-line" class="raven-api-status-line">Loading AI provider settings…</p>
+          <div class="preference-item">
+            <label for="ai-llm-provider-select">Provider</label>
+            <select id="ai-llm-provider-select" class="preference-input"></select>
+          </div>
+          <div class="preference-item">
+            <label for="ai-llm-model-select">Model</label>
+            <select id="ai-llm-model-select" class="preference-input"></select>
+            <input type="text" id="ai-llm-model-custom" class="preference-input ai-llm-model-custom hidden" autocomplete="off" spellcheck="false" placeholder="Custom model ID…" aria-label="Custom model ID" />
+          </div>
+          <div class="preference-item">
+            <label for="ai-llm-api-key">API key</label>
+            <input type="password" id="ai-llm-api-key" class="preference-input" autocomplete="off" spellcheck="false" placeholder="API key…" />
+          </div>
+          <div class="preference-item license-actions">
+            <button type="button" id="ai-llm-save-btn" class="preference-button primary">Save AI provider settings</button>
+            <button type="button" id="ai-llm-test-btn" class="preference-button">Test connection</button>
+            <button type="button" id="ai-llm-howto-btn" class="preference-button">How to get an API key…</button>
+          </div>
+          <p id="ai-llm-save-message" class="raven-api-save-message" role="status"></p>
+        </div>
+
         <div class="preferences-section" id="raven-api-preferences-section">
-          <h3>Raven AI — API keys</h3>
+          <div id="vd-upgrade-raven-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
+          <h3>Raven AI — voice (TTS)</h3>
           <p id="raven-api-intro" class="raven-api-intro">
-            Raven is BYOK (bring your own keys). Her brain is <strong>OpenAI only</strong> — enter your OpenAI key below for chat.
-            Voice uses <strong>ElevenLabs</strong>; without an ElevenLabs key she is silent. Keys are checked and saved
-            to your VirtualDeck profile when you click Save, then Raven restarts with them.
+            Raven voice uses <strong>ElevenLabs</strong> (bring your own key). Without an ElevenLabs key she is silent.
+            Her chat brain uses the <strong>AI provider</strong> settings above. Keys are saved to your profile; Raven restarts when running.
           </p>
           <p id="raven-api-status-line" class="raven-api-status-line">Checking Raven configuration…</p>
-          <div class="preference-item">
-            <label for="raven-llm-api-key">OpenAI / LLM API key</label>
-            <input type="password" id="raven-llm-api-key" class="preference-input" autocomplete="off" spellcheck="false" placeholder="sk-…" />
-          </div>
           <div class="preference-item">
             <label for="raven-tts-api-key">ElevenLabs / TTS API key</label>
             <input type="password" id="raven-tts-api-key" class="preference-input" autocomplete="off" spellcheck="false" placeholder="xi-…" />
           </div>
           <div class="preference-item license-actions">
-            <button type="button" id="raven-api-save-btn" class="preference-button primary">Save Raven API keys</button>
-            <button type="button" id="raven-api-test-llm-btn" class="preference-button">Test OpenAI key</button>
+            <button type="button" id="raven-api-save-btn" class="preference-button primary">Save Raven voice key</button>
             <button type="button" id="raven-api-test-tts-btn" class="preference-button">Test ElevenLabs key</button>
             <button type="button" id="raven-open-env-btn" class="preference-button" style="display:none">Open settings file (developer)…</button>
           </div>
@@ -1489,6 +1656,7 @@
         <div class="preferences-section">
           <h3>Feedback</h3>
           <div class="preference-item">
+            <button type="button" id="preferences-whats-new-btn" class="preference-button">What&apos;s new…</button>
             <button type="button" id="preferences-feedback-btn" class="preference-button">Send feedback / Request a feature…</button>
             <small>Tell us how VirtualDeck is working and what you want next. Optional email if you want a reply.</small>
           </div>
@@ -1503,6 +1671,40 @@
               Share anonymous usage stats
             </label>
             <small>Once per day VirtualDeck sends only a random install id, app version, platform, first-run day, and whether Pro is active — no Twitch names, tokens, or deck content.</small>
+          </div>
+        </div>
+
+        <!-- Window & tray -->
+        <div class="preferences-section" id="window-tray-preferences-section">
+          <h3>Window &amp; tray</h3>
+          <div class="preference-item">
+            <label for="close-to-tray-checkbox">
+              <input type="checkbox" id="close-to-tray-checkbox" checked />
+              Close to system tray (when off, closing the window quits VirtualDeck)
+            </label>
+            <small>When enabled, the ✕ button hides VirtualDeck; use the tray icon to open or quit.</small>
+          </div>
+        </div>
+
+        <!-- Pop-out manager -->
+        <div class="preferences-section" id="popouts-manager-section">
+          <h3>Pop-out manager</h3>
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:0">
+            Small always-on-top panels for chat, stats, deck buttons, Raven replies, reminders, and live events.
+            Enable <strong>Reminders</strong> to get streamer-only nudges on the dashboard and pop-out feed.
+            Use <strong>Customize → Reminders</strong> for “Remind me to talk” (free) or Pro <strong>Talking points</strong> (Did you know… facts with a Next fact button — never sent to Twitch chat).
+          </p>
+          <div class="preference-item">
+            <label>
+              <input type="checkbox" id="popouts-dock-combined" checked />
+              Use single pop-out box for enabled sections (recommended)
+            </label>
+            <small>When off, each section opens in its own window (advanced).</small>
+          </div>
+          <div id="popouts-manager-list" class="popouts-manager-list" aria-label="Pop-out order list"></div>
+          <div class="preference-item license-actions" style="margin-top:10px">
+            <button type="button" id="popouts-arrange-btn" class="preference-button">Arrange pop-outs</button>
+            <button type="button" id="popouts-manager-save" class="preference-button primary">Save pop-out settings</button>
           </div>
         </div>
 
@@ -1535,6 +1737,19 @@
     </div>
   </div>
 
+  <div id="popouts-customize-panel" class="hidden popouts-customize-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content preferences-modal-content" style="max-width:520px;width:92%;max-height:85vh;overflow:auto;">
+      <div class="modal-header">
+        <h2 id="popouts-customize-title">Customize pop-out</h2>
+        <button type="button" id="popouts-customize-close" class="modal-close">✕</button>
+      </div>
+      <div id="popouts-customize-body" class="preferences-content"></div>
+      <div class="preferences-actions">
+        <button type="button" id="popouts-customize-apply" class="preference-button primary">Apply</button>
+      </div>
+    </div>
+  </div>
+
   <!-- AI Audio Settings Modal -->
   <div id="ai-audio-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ai-audio-modal-title">
     <div class="modal-content preferences-modal-content ai-audio-modal-content">
@@ -1543,6 +1758,7 @@
         <button id="ai-audio-modal-close" class="modal-close" type="button" aria-label="Close">✕</button>
       </div>
       <div id="ai-management-panel" class="ai-management-panel">
+      <div id="vd-upgrade-ai-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
       <div class="ai-management-header">
         <span class="ai-management-icon">🤖</span>
         <span class="ai-management-title">AI Audio Settings</span>
@@ -1951,6 +2167,402 @@
     </div>
   </div>
 
+  <div id="se-widget-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="se-widget-panel-title" aria-modal="true">
+    <div id="se-widget-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content hydration-widget-content">
+      <div class="widget-header se-widget-header-row">
+        <div class="se-widget-header-titles">
+          <h3 id="se-widget-panel-title">🎯 Custom Goal Widget</h3>
+          <button type="button" id="se-widget-help-link" class="se-widget-help-link">Need help?</button>
+        </div>
+        <button id="se-widget-panel-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content">
+        <div class="se-widget-layout">
+          <div class="se-widget-scroll">
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Widget pack</h4></summary>
+              <p id="se-widget-import-gate" class="se-import-gate">Loading…</p>
+              <div class="hydration-row">
+                <select id="se-widget-select" style="flex:1"></select>
+                <button type="button" id="se-widget-import-btn" class="action-btn secondary">Import .zip…</button>
+              </div>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Widget settings (fields.json)</h4></summary>
+              <div id="se-widget-fields-root" class="se-widget-fields"></div>
+              <button type="button" id="se-widget-save-fields-btn" class="action-btn primary" style="margin-top:8px">Apply widget settings</button>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Goal targets &amp; progress</h4></summary>
+              <p style="font-size:11px;color:var(--text-tertiary);margin:0 0 8px">Leave progress blank to auto-track from Twitch events this session. Enter a number to override manually.</p>
+              <div class="hydration-row">
+                <label for="se-goal-follower-target">Follower target</label>
+                <input type="number" id="se-goal-follower-target" min="1" value="100" style="width:80px" />
+                <label for="se-goal-follower-progress">Progress</label>
+                <input type="number" id="se-goal-follower-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <div class="hydration-row">
+                <label for="se-goal-subscriber-target">Sub target</label>
+                <input type="number" id="se-goal-subscriber-target" min="1" value="50" style="width:80px" />
+                <label for="se-goal-subscriber-progress">Progress</label>
+                <input type="number" id="se-goal-subscriber-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <div class="hydration-row">
+                <label for="se-goal-cheer-target">Bits target</label>
+                <input type="number" id="se-goal-cheer-target" min="1" value="1000" style="width:80px" />
+                <label for="se-goal-cheer-progress">Progress</label>
+                <input type="number" id="se-goal-cheer-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <div class="hydration-row">
+                <label for="se-goal-tip-target">Tip target ($)</label>
+                <input type="number" id="se-goal-tip-target" min="1" value="100" style="width:80px" />
+                <label for="se-goal-tip-progress">Progress</label>
+                <input type="number" id="se-goal-tip-progress" min="0" placeholder="auto" style="width:80px" />
+              </div>
+              <button type="button" id="se-widget-save-goals-btn" class="action-btn primary" style="margin-top:8px">Save goals</button>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">Test events</h4></summary>
+              <div class="se-widget-actions">
+                <button type="button" class="action-btn secondary" data-se-sim="follower">Simulate follow</button>
+                <button type="button" class="action-btn secondary" data-se-sim="subscriber">Simulate sub</button>
+                <button type="button" class="action-btn secondary" data-se-sim="cheer">Simulate cheer</button>
+                <button type="button" class="action-btn secondary" data-se-sim="tip">Simulate tip</button>
+                <button type="button" id="se-widget-reset-session-btn" class="action-btn danger">Reset session counts</button>
+              </div>
+            </details>
+            <details class="se-widget-section" open>
+              <summary><h4 style="display:inline;margin:0">OBS browser source</h4></summary>
+              <code id="se-widget-overlay-url">http://localhost:8080/se-widget</code>
+            </details>
+          </div>
+          <aside>
+            <h4 style="margin:0 0 8px;font-size:13px">Live preview</h4>
+            <div class="se-widget-preview-viewport">
+              <div id="se-widget-preview-stage" class="se-widget-preview-stage">
+                <iframe id="se-widget-preview-frame" class="se-widget-preview-frame" title="SE widget preview" width="1920" height="1080"></iframe>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="subathon-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="subathon-panel-title" aria-modal="true">
+    <div id="subathon-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content subathon-widget-content">
+      <div class="widget-header">
+        <h3 id="subathon-panel-title" class="preferences-heading-with-help">⏱️ Subathon Timer
+          <button type="button" id="subathon-need-help-link" class="vd-need-help-link">Need help?</button>
+        </h3>
+        <button id="subathon-panel-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content subathon-widget-body">
+        <p class="url-display" style="margin-bottom: 12px">OBS browser source: <span id="subathon-overlay-url">http://localhost:8080/subathon</span>
+          <button type="button" id="subathon-copy-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+        </p>
+        <div class="subathon-layout">
+          <div class="subathon-scroll">
+            <details class="subathon-section" open>
+              <summary><strong>Timer</strong></summary>
+              <p id="subathon-live-state" style="font-size: 12px; color: var(--text-secondary)">IDLE</p>
+              <div id="subathon-live-remaining">4:00:00</div>
+              <button type="button" id="subathon-save-btn" class="action-btn primary">Save settings</button>
+            </details>
+            <details class="subathon-section" open>
+              <summary><strong>Live controls</strong></summary>
+              <div class="subathon-controls">
+                <button type="button" id="subathon-start-btn" class="action-btn">Start</button>
+                <button type="button" id="subathon-pause-btn" class="action-btn secondary">Pause / resume</button>
+                <button type="button" id="subathon-add-1m" class="action-btn secondary">+1 min</button>
+                <button type="button" id="subathon-add-5m" class="action-btn secondary">+5 min</button>
+                <button type="button" id="subathon-remove-1m" class="action-btn secondary">−1 min</button>
+                <button type="button" id="subathon-reset-btn" class="action-btn danger">Reset</button>
+              </div>
+              <div class="subathon-row" style="margin-top: 10px">
+                <button type="button" id="subathon-sim-sub-btn" class="action-btn secondary">Simulate sub</button>
+                <button type="button" id="subathon-sim-bits-btn" class="action-btn secondary">Simulate 500 bits</button>
+              </div>
+            </details>
+            <details class="subathon-section" open>
+              <summary><strong>Set up from image or voice (AI)</strong></summary>
+              <div id="subathon-ai-free-upsell" class="subathon-ai-upsell hidden">
+                <p class="subathon-ai-upsell-copy">
+                  <strong>Update your subathon goals easier:</strong> drop in your rules image or just say them.
+                  <strong>Pro feature</strong> — uses <strong>your own AI API key</strong> (bring your own key; VirtualDeck does not include model access).
+                </p>
+                <p class="subathon-ai-byok-note">You can still set all reward fields manually in the sections below on the free plan.</p>
+                <div class="subathon-row subathon-ai-upsell-actions">
+                  <button type="button" id="subathon-ai-upgrade-btn" class="action-btn primary">Upgrade</button>
+                  <button type="button" id="subathon-ai-api-key-help-link" class="vd-need-help-link">API key help</button>
+                </div>
+              </div>
+              <div id="subathon-ai-pro-tools">
+                <p class="subathon-ai-intro">Drop a screenshot of your subathon rules, dictate them, or paste text. VirtualDeck sends them to <strong>your</strong> AI provider (bring your own API key in Edit → Preferences → AI provider), shows a preview, and never applies changes without your confirmation.</p>
+                <div id="subathon-ai-dropzone" class="subathon-ai-dropzone" tabindex="0" role="button" aria-label="Upload subathon rules image">
+                  Drop an image here or click to upload
+                </div>
+                <input type="file" id="subathon-ai-file-input" accept="image/*" class="hidden" />
+                <textarea id="subathon-ai-text-input" class="subathon-ai-text-input" rows="3" placeholder="Or paste rules: 1 sub = 5 min, 100 bits = 2 min…"></textarea>
+                <div class="subathon-row" style="margin-top: 8px">
+                  <button type="button" id="subathon-ai-text-btn" class="action-btn secondary">Extract from text</button>
+                  <button type="button" id="subathon-ai-voice-btn" class="action-btn secondary">Dictate / describe…</button>
+                </div>
+                <p id="subathon-ai-status" class="subathon-ai-status" role="status"></p>
+              </div>
+            </details>
+            <details class="subathon-section" open>
+              <summary><strong>Start duration &amp; time rewards (seconds)</strong></summary>
+              <label for="subathon-start-hours">Default start length (hours)</label>
+              <input type="number" id="subathon-start-hours" min="0" step="0.25" value="4" />
+              <p class="subathon-tier-hint">New sub — T1 / T2 / T3 / Prime</p>
+              <div class="subathon-tier-grid subathon-tier-grid--4">
+                <label>T1<input type="number" id="subathon-sub-t1" min="0" value="120" aria-label="Tier 1 new sub seconds" /></label>
+                <label>T2<input type="number" id="subathon-sub-t2" min="0" value="240" /></label>
+                <label>T3<input type="number" id="subathon-sub-t3" min="0" value="600" /></label>
+                <label>Prime<input type="number" id="subathon-sub-prime" min="0" value="60" /></label>
+              </div>
+              <p class="subathon-tier-hint">Resub — T1 / T2 / T3 / Prime</p>
+              <div class="subathon-tier-grid subathon-tier-grid--4">
+                <label>T1<input type="number" id="subathon-resub-t1" min="0" value="120" /></label>
+                <label>T2<input type="number" id="subathon-resub-t2" min="0" value="240" /></label>
+                <label>T3<input type="number" id="subathon-resub-t3" min="0" value="600" /></label>
+                <label>Prime<input type="number" id="subathon-resub-prime" min="0" value="60" /></label>
+              </div>
+              <p class="subathon-tier-hint">Gift sub (per gifted sub) — T1 / T2 / T3 / Prime</p>
+              <div class="subathon-tier-grid subathon-tier-grid--4">
+                <label>T1<input type="number" id="subathon-gift-t1" min="0" value="60" /></label>
+                <label>T2<input type="number" id="subathon-gift-t2" min="0" value="120" /></label>
+                <label>T3<input type="number" id="subathon-gift-t3" min="0" value="300" /></label>
+                <label>Prime<input type="number" id="subathon-gift-prime" min="0" value="45" /></label>
+              </div>
+              <div class="subathon-row">
+                <label><input type="checkbox" id="subathon-ev-bits" checked /> Bits</label>
+                <label for="subathon-bits-seconds">sec per</label>
+                <input type="number" id="subathon-bits-seconds" min="0" value="30" style="width: 64px" />
+                <label for="subathon-bits-per">bits</label>
+                <input type="number" id="subathon-bits-per" min="1" value="100" style="width: 64px" />
+              </div>
+              <label for="subathon-bits-min">Minimum bits to count (0 = none)</label>
+              <input type="number" id="subathon-bits-min" min="0" value="0" />
+              <div class="subathon-row">
+                <label><input type="checkbox" id="subathon-ev-follow" /> Follow</label>
+                <input type="number" id="subathon-follow-seconds" min="0" value="30" style="width: 72px" title="Follow seconds" />
+                <span class="subathon-inline-muted">sec</span>
+              </div>
+              <div class="subathon-row">
+                <label><input type="checkbox" id="subathon-ev-raid" /> Raid</label>
+                <input type="number" id="subathon-raid-seconds" min="0" value="120" style="width: 72px" />
+                <span class="subathon-inline-muted">sec</span>
+              </div>
+              <div class="subathon-row" style="margin-top: 10px; flex-wrap: wrap; gap: 12px">
+                <label><input type="checkbox" id="subathon-ev-sub" checked /> New sub</label>
+                <label><input type="checkbox" id="subathon-ev-resub" checked /> Resub</label>
+                <label><input type="checkbox" id="subathon-ev-gift" checked /> Gift</label>
+              </div>
+            </details>
+            <details class="subathon-section" open>
+              <summary><strong>Overlay look &amp; feel</strong></summary>
+              <label for="subathon-skin-preset">Skin preset</label>
+              <select id="subathon-skin-preset">
+                <option value="default">VirtualDeck default</option>
+                <option value="christmas-neon">Christmas neon</option>
+                <option value="custom">Custom (manual colors)</option>
+              </select>
+              <label for="subathon-layout-style">Layout</label>
+              <select id="subathon-layout-style">
+                <option value="boxed">Boxed</option>
+                <option value="minimal">Minimal</option>
+                <option value="neon">Neon glow</option>
+                <option value="progress-ring">Progress ring</option>
+              </select>
+              <label for="subathon-time-format">Time format</label>
+              <select id="subathon-time-format">
+                <option value="auto">Auto (hide hours when 0)</option>
+                <option value="hms">Always HH:MM:SS</option>
+              </select>
+              <label for="subathon-label-text">Title / label (optional)</label>
+              <input type="text" id="subathon-label-text" value="SUBATHON" />
+              <label><input type="checkbox" id="subathon-show-label" checked /> Show label</label>
+              <label for="subathon-font-family">Font family</label>
+              <input type="text" id="subathon-font-family" value="Segoe UI, system-ui, sans-serif" />
+              <div class="subathon-row">
+                <label for="subathon-font-size">Font size (px)</label>
+                <input type="number" id="subathon-font-size" min="24" max="160" value="72" style="width: 80px" />
+                <label for="subathon-font-scale">Scale</label>
+                <input type="number" id="subathon-font-scale" min="0.5" max="2.5" step="0.1" value="1" style="width: 70px" />
+              </div>
+              <div class="subathon-row">
+                <label for="subathon-text-color">Text</label>
+                <input type="color" id="subathon-text-color" value="#ffffff" />
+                <label for="subathon-accent-color">Accent</label>
+                <input type="color" id="subathon-accent-color" value="#9146ff" />
+                <label for="subathon-border-color">Border</label>
+                <input type="color" id="subathon-border-color" value="#9146ff" />
+              </div>
+              <label><input type="checkbox" id="subathon-bg-transparent" /> Transparent background</label>
+              <div class="subathon-row">
+                <label for="subathon-bg-color">Background</label>
+                <input type="color" id="subathon-bg-color" value="#0c1018" />
+                <label for="subathon-bg-opacity">Opacity %</label>
+                <input type="number" id="subathon-bg-opacity" min="0" max="100" value="82" style="width: 64px" />
+              </div>
+              <div class="subathon-row">
+                <label for="subathon-bump-color">+Time popup color</label>
+                <input type="color" id="subathon-bump-color" value="#9146ff" />
+                <label for="subathon-bump-anim-style">Animation</label>
+                <select id="subathon-bump-anim-style">
+                  <option value="float">Float up</option>
+                  <option value="pop">Pop</option>
+                  <option value="slide">Slide</option>
+                </select>
+              </div>
+              <label><input type="checkbox" id="subathon-bump-enabled" checked /> Show +time popup</label>
+              <label><input type="checkbox" id="subathon-sound-enabled" /> Play sound when time is added</label>
+              <div class="subathon-row hydration-sound-path-row">
+                <input type="text" id="subathon-sound-path" placeholder="sounds/add-time.mp3" style="flex:1" />
+                <button type="button" id="subathon-browse-sound" class="action-btn secondary">Browse…</button>
+              </div>
+              <label for="subathon-sound-volume">Sound volume</label>
+              <input type="range" id="subathon-sound-volume" min="0" max="100" value="70" />
+              <label><input type="checkbox" id="subathon-match-theme" /> Match VirtualDeck theme</label>
+              <div class="subathon-row">
+                <label for="subathon-pos-x">X%</label>
+                <input type="number" id="subathon-pos-x" min="0" max="100" value="50" style="width: 70px" />
+                <label for="subathon-pos-y">Y%</label>
+                <input type="number" id="subathon-pos-y" min="0" max="100" value="12" style="width: 70px" />
+              </div>
+            </details>
+            <details class="subathon-section">
+              <summary><strong>Max end &amp; happy hour</strong></summary>
+              <label><input type="checkbox" id="subathon-max-end-enabled" /> Cap timer end (local time)</label>
+              <input type="datetime-local" id="subathon-max-end-local" />
+              <div class="subathon-row" style="margin-top: 10px">
+                <label for="subathon-multiplier">Multiplier</label>
+                <input type="number" id="subathon-multiplier" min="2" max="10" value="2" style="width: 70px" />
+                <label for="subathon-multiplier-mins">for (min)</label>
+                <input type="number" id="subathon-multiplier-mins" min="1" value="60" style="width: 70px" />
+                <button type="button" id="subathon-happy-hour-btn" class="action-btn secondary">Start happy hour</button>
+              </div>
+            </details>
+          </div>
+          <aside>
+            <h4 style="margin: 0 0 8px; font-size: 13px">Live preview</h4>
+            <div class="subathon-preview-viewport">
+              <div id="subathon-preview-stage" class="subathon-preview-stage">
+                <iframe id="subathon-preview-frame" title="Subathon overlay preview" width="1920" height="1080"></iframe>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Counters panel -->
+  <div id="counters-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="counters-panel-title" aria-modal="true">
+    <div id="counters-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content" style="max-width: 920px; width: min(96vw, 920px);">
+      <div class="widget-header">
+        <h3 id="counters-panel-title">🔢 Chat Counters</h3>
+        <button id="counters-panel-close" class="close-btn" type="button" title="Close Counters">✕</button>
+      </div>
+      <div class="widget-content counters-scroll">
+        <p class="counters-intro">
+          Track how often chat does something (e.g. <code>!scream</code>). Viewers trigger increments; mods can use
+          <code>!command reset</code>, <code>!command set 5</code>, or <code>!command -1</code>. Counts persist across restarts.
+        </p>
+        <div class="counters-toolbar">
+          <button type="button" id="counters-add-btn" class="action-btn secondary">Add counter</button>
+          <button type="button" id="counters-save-btn" class="action-btn primary">Save counters</button>
+        </div>
+        <div id="counters-list" class="counters-list"></div>
+        <div id="counters-editor" class="counter-card" style="margin-top: 12px;">
+          <div class="counter-card-head">
+            <h4>Edit counter</h4>
+            <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="counters-edit-enabled" checked /> Enabled
+            </label>
+          </div>
+          <label for="counters-edit-name">Name</label>
+          <input type="text" id="counters-edit-name" placeholder="Scream counter" />
+          <div class="counter-row-2">
+            <div>
+              <label for="counters-edit-command">Chat command</label>
+              <input type="text" id="counters-edit-command" placeholder="!scream" />
+            </div>
+            <div>
+              <label for="counters-edit-count">Current count</label>
+              <input type="number" id="counters-edit-count" min="0" step="1" value="0" />
+            </div>
+          </div>
+          <label for="counters-edit-reward-select">Channel point reward (optional)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="counters-edit-reward-select" style="flex:1;">
+              <option value="">-- Optional channel point reward --</option>
+            </select>
+            <button type="button" id="counters-load-rewards-btn" class="action-btn secondary">Load</button>
+          </div>
+          <span id="counters-rewards-status" style="font-size:11px;color:var(--text-secondary);"></span>
+          <input type="hidden" id="counters-edit-reward-id" value="" />
+          <label for="counters-edit-reward-name">Reward name (fallback)</label>
+          <input type="text" id="counters-edit-reward-name" placeholder="Scream redeem" />
+          <div class="counter-row-2">
+            <div>
+              <label for="counters-edit-user-cooldown">Per-user cooldown (seconds)</label>
+              <input type="number" id="counters-edit-user-cooldown" min="0" step="1" value="0" />
+            </div>
+            <div>
+              <label for="counters-edit-global-cooldown">Global cooldown (seconds)</label>
+              <input type="number" id="counters-edit-global-cooldown" min="0" step="1" value="0" />
+            </div>
+          </div>
+          <label for="counters-message-template">Chat response template</label>
+          <textarea id="counters-message-template" rows="3" placeholder="{streamer} has screamed {count} times.">{streamer} has screamed {count} times. Maybe you could calm down.</textarea>
+          <div class="counter-actions">
+            <button type="button" id="counters-reset-count-btn" class="action-btn secondary">Set count to 0 (UI)</button>
+            <button type="button" id="counters-delete-btn" class="action-btn danger">Delete counter</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ai-feature-confirm-modal" class="alert-widget hidden" role="dialog" aria-labelledby="ai-feature-confirm-title" aria-modal="true">
+    <div id="ai-feature-confirm-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content ai-feature-confirm-dialog">
+      <div class="widget-header ai-feature-confirm-header">
+        <h3 id="ai-feature-confirm-title">Confirm settings</h3>
+        <button id="ai-feature-confirm-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="ai-feature-confirm-body">
+        <p id="ai-feature-confirm-notes" class="subathon-ai-status"></p>
+        <div id="ai-feature-confirm-fields" class="ai-feature-confirm-fields"></div>
+      </div>
+      <footer class="ai-feature-confirm-footer">
+        <button type="button" id="ai-feature-confirm-cancel" class="preference-button">Cancel</button>
+        <button type="button" id="ai-feature-confirm-apply" class="preference-button primary">Apply to form</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="ai-llm-guide-modal" class="alert-widget hidden" role="dialog" aria-labelledby="ai-llm-guide-title" aria-modal="true">
+    <div id="ai-llm-guide-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content" style="max-width: 520px">
+      <div class="widget-header">
+        <h3 id="ai-llm-guide-title">API key guide</h3>
+        <button id="ai-llm-guide-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content">
+        <p id="ai-llm-guide-subscription-note" class="ai-llm-guide-note"></p>
+        <div id="ai-llm-guide-steps"></div>
+        <p style="margin-top: 12px"><a id="ai-llm-guide-external-link" href="#" target="_blank" rel="noopener"></a></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Raid Favorites Modal -->
   <div id="raid-favorites-modal" class="hidden">
     <div class="modal-content preferences-modal-content raid-favorites-modal">
@@ -1997,6 +2609,7 @@
           <button id="add-macro-btn" class="preference-button primary">+ New Macro</button>
           <span id="macros-usage-label" class="macros-usage-label hidden" aria-live="polite"></span>
         </div>
+        <div id="vd-upgrade-macro-cap-mount" class="vd-upgrade-prompt-mount" aria-live="polite"></div>
         <div id="macros-list" class="macros-list">
           <!-- Macros will be populated here -->
         </div>
@@ -2499,6 +3112,7 @@
             <option value="ban">User Ban</option>
             <option value="channel-points">Channel Point Redemption</option>
             <option value="daily-checkin">Daily Checkin</option>
+            <option value="watch-streak">Watch Streak</option>
             <option value="first-chat-walkon">Walk On (First Chat)</option>
           </select>
         </div>
@@ -2559,6 +3173,89 @@
             <option value="main">Main Overlay</option>
           </select>
           <small style="display: block; margin-top: 5px; color: #888;">Choose which overlay this alert will display on</small>
+        </div>
+
+        <div id="watch-streak-alert-settings" class="alert-form-section alert-form-section--watch-streak" style="display: none;">
+      <p class="raid-muted" style="margin-bottom: 12px;">Watch streak milestones use the <strong>Target Overlay</strong> above (same browser source as your other alerts). Placeholders: <code>{user}</code>, <code>{count}</code> (also <code>{username}</code>, <code>{login}</code>, <code>{displayName}</code>, <code>{streakCount}</code>, <code>{points}</code>).</p>
+      <div id="watch-streak-scope-warning" class="daily-checkin-eventsub-warning" style="display: none; margin-bottom: 12px; padding: 10px; background: rgba(255, 152, 0, 0.12); border: 1px solid rgba(255, 152, 0, 0.45); border-radius: 6px; font-size: 12px; color: var(--text-primary);"></div>
+      <div class="preference-item">
+        <label class="checkbox-label">
+          <input type="checkbox" id="watch-streak-enabled" />
+          Enable watch streak milestone alerts
+        </label>
+      </div>
+      <div class="preference-item">
+        <label class="checkbox-label">
+          <input type="checkbox" id="watch-streak-simple-mode" />
+          Same alert for every streak
+        </label>
+        <small>When off, each milestone tier uses its own look, sound, and chat reply.</small>
+      </div>
+      <section id="watch-streak-per-tier-panel" class="watch-streak-section">
+        <h3>Milestone tiers</h3>
+        <p class="raid-muted">Defaults follow Twitch share milestones (3, 5, 10, …). Alerts escalate for bigger streaks.</p>
+        <div id="watch-streak-tiers-list"></div>
+        <button type="button" id="watch-streak-add-tier" class="preference-button">Add tier</button>
+      </section>
+      <section id="watch-streak-simple-tier-panel" class="watch-streak-section" style="display: none;">
+        <h3>Unified alert</h3>
+        <div class="setting-group">
+          <label for="watch-streak-simple-text">Alert text</label>
+          <input type="text" id="watch-streak-simple-text" class="preference-input" placeholder="{user} shared a {count}-stream watch streak!" />
+        </div>
+        <div class="setting-group">
+          <label for="watch-streak-simple-chat">Chat reply (optional)</label>
+          <input type="text" id="watch-streak-simple-chat" class="preference-input" placeholder="Thanks for the loyalty, {user}! ({count} streams)" />
+        </div>
+        <div class="ws-tier-section">
+          <h4>Custom media</h4>
+          <div class="ws-tier-media-row">
+            <label>Media file <input type="text" id="watch-streak-simple-media-path" class="preference-input" readonly /></label>
+            <button type="button" id="watch-streak-simple-browse-media" class="preference-button">Browse…</button>
+            <button type="button" id="watch-streak-simple-clear-media" class="preference-button">Clear</button>
+            <input type="file" id="watch-streak-simple-media-file" class="hidden" accept="image/*,video/webm,video/mp4,.gif,.webm,.mp4" />
+          </div>
+          <img id="watch-streak-simple-media-preview" class="ws-tier-media-preview hidden" alt="Unified media preview" />
+          <label>Layout
+            <select id="watch-streak-simple-media-layout" class="preference-input">
+              <option value="above">Media above text</option>
+              <option value="beside">Media beside text</option>
+              <option value="mediaOnly">Media only</option>
+            </select>
+          </label>
+        </div>
+        <label>Built-in card effect
+          <select id="watch-streak-simple-effect">
+            <option value="glow">glow</option>
+            <option value="pulse">pulse</option>
+            <option value="shine">shine</option>
+            <option value="flare">flare</option>
+            <option value="burst">burst</option>
+            <option value="epic">epic</option>
+            <option value="confetti">confetti</option>
+          </select>
+        </label>
+        <div class="ws-tier-anim-grid">
+          <label>Enter <select id="watch-streak-simple-enter" class="preference-input"><option value="fade">fade</option><option value="slide">slide</option><option value="pop">pop</option></select></label>
+          <label>Exit <select id="watch-streak-simple-exit" class="preference-input"><option value="fade">fade</option><option value="slide">slide</option><option value="pop">pop</option></select></label>
+          <label>Duration (ms) <input type="number" id="watch-streak-simple-duration" class="preference-input" min="0" step="500" value="0" /></label>
+        </div>
+        <div class="ws-tier-sound-row">
+          <label>Sound file <input type="text" id="watch-streak-simple-sound" class="preference-input" /></label>
+          <button type="button" id="watch-streak-simple-browse-sound" class="preference-button">Browse…</button>
+          <input type="file" id="watch-streak-simple-sound-file" class="hidden" accept="audio/*" />
+        </div>
+        <label>Volume <input type="range" id="watch-streak-simple-volume" min="0" max="100" value="80" /></label>
+        <button type="button" id="watch-streak-simple-test" class="preference-button">Test alert</button>
+      </section>
+      <section class="watch-streak-section">
+        <h3>Top streakers (shared in chat)</h3>
+        <div id="watch-streak-leaders-list"></div>
+        <button type="button" id="watch-streak-clear-leaders" class="preference-button">Clear log</button>
+      </section>
+      <div class="watch-streak-actions">
+        <button type="button" id="watch-streak-save" class="preference-button primary">Save settings</button>
+      </div>
         </div>
 
         <div class="alert-settings alert-editor-sections">
@@ -3042,6 +3739,24 @@
 
   <!-- Custom Notification System -->
   <div id="notification-container" class="notification-container"></div>
+  <!-- What's New modal -->
+  <div id="whats-new-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="whats-new-modal-title">
+    <div class="modal-content preferences-modal-content whats-new-modal-content">
+      <div class="modal-header">
+        <h2 id="whats-new-modal-title">What&apos;s new</h2>
+        <button id="whats-new-modal-close" type="button" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="whats-new-modal-body">
+        <p id="whats-new-intro" class="whats-new-intro"></p>
+        <div id="whats-new-feature-list" class="whats-new-feature-list" role="list"></div>
+        <div class="whats-new-actions">
+          <button type="button" id="whats-new-all-updates" class="preference-button">See all updates</button>
+          <button type="button" id="whats-new-got-it" class="preference-button primary">Got it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Feedback modal -->
   <div id="feedback-modal" class="hidden">
     <div class="modal-content preferences-modal-content feedback-modal-content">
@@ -3141,10 +3856,21 @@
     </div>
   </div>
 
+  <div id="setup-guides-modal" class="hidden setup-guides-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="setup-guides-modal-title">
+    <div class="setup-guides-modal-panel">
+      <div class="modal-header">
+        <h2 id="setup-guides-modal-title">Setup guide</h2>
+        <button type="button" id="setup-guides-modal-close" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div id="setup-guides-modal-body" class="setup-guides-modal-body"></div>
+    </div>
+  </div>
+
   <script src="dialog-shim.js"></script>
   <script src="vd-console.js"></script>
   <script src="vd-packaged-ui.js"></script>
   <script src="daily-checkin-reward.js"></script>
+  <script src="counter-reward.js"></script>
   <script src="alert-placeholders.js"></script>
   <script src="channel-points-alert-reward.js"></script>
   <script src="channel-rewards-ui.js"></script>
@@ -3160,20 +3886,44 @@
   <script src="chat-command-form.js"></script>
   <script src="AddEditButtonForm.js"></script>
   <script src="alert-text-render.js"></script>
+  <script src="upgrade-prompt.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
   <script src="usage-stats-ui.js"></script>
+  <script src="whats-new-ui.js"></script>
+  <script src="help-links.js"></script>
+  <script src="setup-guides-viewer.js"></script>
+  <script src="setup-help-ui.js"></script>
+  <script src="vd-need-help.js"></script>
+  <script src="ai-provider-settings-ui.js"></script>
+  <script src="ai-feature-confirm-ui.js"></script>
   <script src="raven-setup-ui.js"></script>
   <script src="raven-status-notes.js"></script>
   <script src="deck-drop-utils.js"></script>
+  <script src="deck-grid-layout.js"></script>
+  <script src="deck-grid-layout-ui.js"></script>
+  <script src="talk-reminders-ui.js"></script>
+  <script src="deck-chat-sync.js"></script>
   <script src="master-volume.js"></script>
+  <script src="../lib/christmas-neon-snow.js"></script>
+  <script src="popouts-manager.js"></script>
+  <script src="popouts/streamer-reminder-display.js"></script>
+  <script src="streamer-reminder-ui.js"></script>
   <script src="script.js"></script>
   <script src="macro-hotkeys.js"></script>
   <script src="macro-scene-picker.js"></script>
   <script src="macro-button-picker.js"></script>
   <script src="macros-ui.js"></script>
   <script src="raid-favorites-ui.js"></script>
+  <script src="watch-streak-ui.js"></script>
+  <script src="raid-shoutout-ui.js"></script>
+  <script src="variable-picker.js"></script>
   <script src="hydration-panel.js"></script>
+  <script src="counters-panel.js"></script>
+  <script src="se-widget-panel.js"></script>
+  <script src="subathon-format.js"></script>
+  <script src="subathon-panel.js"></script>
+  <script src="subathon-ai-setup.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
 </body>

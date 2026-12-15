@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subathon Timer</title>
+  <link rel="stylesheet" href="/subathon-overlay.css" />
+</head>
+<body>
+  <div id="subathon-root">
+    <svg id="subathon-progress-ring" class="subathon-ring hidden" viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="subathon-ring-track" cx="100" cy="100" r="88" />
+      <circle class="subathon-ring-progress" cx="100" cy="100" r="88" />
+    </svg>
+    <div id="subathon-plate" class="subathon-plate layout-boxed">
+      <div id="subathon-bump" class="subathon-bump" aria-hidden="true"></div>
+      <div id="subathon-label" class="subathon-label">SUBATHON</div>
+      <div id="subathon-time" class="subathon-time">04:00:00</div>
+      <div id="subathon-state" class="subathon-state"></div>
+    </div>
+  </div>
+  <script src="/subathon-overlay.js"></script>
+</body>
+</html>

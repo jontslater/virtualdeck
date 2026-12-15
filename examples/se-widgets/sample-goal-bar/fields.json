@@ -1,0 +1,64 @@
+{
+  "widgetName": {
+    "type": "hidden",
+    "label": "Widget Name",
+    "value": "VD Sample Goal Bar"
+  },
+  "goalType": {
+    "type": "dropdown",
+    "label": "Goal type",
+    "value": "follower",
+    "options": {
+      "follower": "Followers",
+      "subscriber": "Subscribers",
+      "cheer": "Bits",
+      "tip": "Tips"
+    }
+  },
+  "titleText": {
+    "type": "text",
+    "label": "Title",
+    "value": "Follower Goal"
+  },
+  "barColor": {
+    "type": "colorpicker",
+    "label": "Bar fill",
+    "value": "#9146ff"
+  },
+  "trackColor": {
+    "type": "colorpicker",
+    "label": "Track",
+    "value": "#1a1a2e"
+  },
+  "textColor": {
+    "type": "colorpicker",
+    "label": "Text",
+    "value": "#ffffff"
+  },
+  "fontSize": {
+    "type": "slider",
+    "label": "Font size",
+    "value": 22,
+    "min": 14,
+    "max": 42,
+    "step": 1
+  },
+  "showPercent": {
+    "type": "checkbox",
+    "label": "Show percent",
+    "value": true
+  },
+  "barHeight": {
+    "type": "number",
+    "label": "Bar height (px)",
+    "value": 36,
+    "min": 16,
+    "max": 80,
+    "step": 2
+  },
+  "useGoogleFont": {
+    "type": "googleFont",
+    "label": "Font",
+    "value": "Roboto"
+  }
+}

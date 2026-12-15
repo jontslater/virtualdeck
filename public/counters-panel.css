@@ -1,0 +1,88 @@
+#counters-panel-modal .counters-scroll {
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+#counters-panel-modal .counters-intro {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+#counters-panel-modal .counters-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#counters-panel-modal .counter-card {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--bg-secondary);
+}
+
+#counters-panel-modal .counter-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#counters-panel-modal .counter-card-head h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+#counters-panel-modal .counter-count-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+}
+
+#counters-panel-modal label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin: 8px 0 4px;
+}
+
+#counters-panel-modal input[type='text'],
+#counters-panel-modal input[type='number'],
+#counters-panel-modal select,
+#counters-panel-modal textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+#counters-panel-modal .counter-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#counters-panel-modal .counter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#counters-panel-modal .counters-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+  justify-content: space-between;
+}

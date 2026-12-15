@@ -1,0 +1,17 @@
+{
+  "version": "1.2.11",
+  "headline": "Easier talk reminders",
+  "intro": "Talk reminders and random facts are quicker to reach from Tools and the layout bar.",
+  "features": [
+    {
+      "id": "talk-reminders-tools",
+      "title": "Talk Reminders on the Tools menu",
+      "body": "Tools → Talk Reminders opens the same Reminders customize panel (Pro talking points and free “remember to talk” prompts). The full Talk Prompts and Random Facts item remains under Tools → Raven AI."
+    },
+    {
+      "id": "talk-reminders-toolbar",
+      "title": "Layout bar toggle",
+      "body": "Use the Talk reminders button next to Edit layout and Grid to turn reminders on or off instantly. Your choice is saved with your pop-out settings."
+    }
+  ]
+}

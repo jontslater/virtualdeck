@@ -1,0 +1,17 @@
+{
+  "version": "1.2.12",
+  "headline": "Deck and chat layout restored",
+  "intro": "Saved grid presets and Auto mode use the full width again, with Twitch Chat height matched to the deck.",
+  "features": [
+    {
+      "id": "deck-grid-persist",
+      "title": "Saved grid layout",
+      "body": "Your toolbar grid choice (for example 4×3) loads from the profile again instead of falling back to a narrow Auto layout on startup."
+    },
+    {
+      "id": "chat-dock-height",
+      "title": "Chat matches the deck",
+      "body": "When Twitch Chat is visible, it stays expanded and resizes with the active grid page like the 1.2.10 combined build."
+    }
+  ]
+}

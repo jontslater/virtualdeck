@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, Menu, dialog, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, Menu, dialog, safeStorage, shell, Tray, Notification, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { installProductionConsole, packagedArgvFlag } = require('./lib/vd-console');
@@ -53,6 +53,8 @@ const {
 } = require('./lib/twitch-clips');
 const { formatSocialsLine, normalizeSocials, splitChatMessages, TWITCH_CHAT_MAX_LEN } = require('./lib/socials');
 const { TwitchCommercialClient } = require('./lib/twitch-commercial');
+const { createRaidShoutoutService } = require('./lib/raid-shoutout-service');
+const { scopesIncludeRaidShoutout } = require('./lib/twitch-oauth-scopes');
 const {
   buildDeckButtonCatalog,
   normalizeMacroTriggerButtonSteps,
@@ -71,6 +73,25 @@ const {
   RAVEN_AI_AUDIO_OVERLAY,
   hasAiAudioOverlayClients,
 } = require('./lib/ai-audio-overlay');
+const { WATCH_STREAK_OVERLAY } = require('./lib/watch-streak-overlay');
+const {
+  migrateWatchStreakConfig,
+  getDefaultConfig: getDefaultWatchStreakConfig,
+  migrateLeadersStore,
+  getDefaultLeadersStore,
+  parseWatchStreakEventSub,
+  resolveActiveTier,
+  formatAlertText,
+  recordStreakShare,
+  listTopStreakers,
+  buildWatchStreakOverlayPayload,
+  buildWatchStreakButtonTriggerPayload,
+  TWITCH_CHAT_NOTIFICATION_TYPE,
+} = require('./lib/watch-streak-alerts');
+const {
+  TWITCH_WATCH_STREAK_CHAT_SCOPE,
+  scopesIncludeWatchStreakChat,
+} = require('./lib/twitch-oauth-scopes');
 const { isValidTwitchLogin, normalizeTwitchLogin } = require('./lib/twitch-login');
 const { sanitizeTwitchProfileImageUrl: sanitizeTwitchProfileImageUrlLib } = require('./lib/twitch-profile-image');
 const {
@@ -90,7 +111,38 @@ const {
   patchUsageStatsInPreferences,
 } = require('./lib/usage-stats/state');
 const { buildUsageStatsPayload, postUsageStatsPing } = require('./lib/usage-stats/ping');
+const {
+  getWhatsNewState,
+  recordFreshInstallBaseline,
+  shouldAutoShowWhatsNew,
+  shouldDeferWhatsNewPrompt,
+  markWhatsNewSeen,
+  patchWhatsNewInPreferences,
+} = require('./lib/whats-new/state');
+const {
+  PATCH_NOTES_URL,
+  WHATS_NEW_PROMPT_DELAY_MS,
+  WHATS_NEW_DEFER_POLL_MS,
+} = require('./lib/whats-new/constants');
+const {
+  resolveReleaseForAppVersion,
+  hasReleaseNotesForVersion,
+} = require('./lib/whats-new/load');
 const { createHydrationService } = require('./lib/hydration-service');
+const { createSeWidgetService } = require('./lib/se-widget-service');
+const { createSubathonService } = require('./lib/subathon-service');
+const { createPopoutManager } = require('./lib/popouts/popout-manager');
+const { enrichButtonForPopout } = require('./lib/popouts/deck-button-enrich');
+const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
+const { createTrayManager } = require('./lib/tray-manager');
+const { createRavenReplyBridge } = require('./lib/popouts/raven-reply-bridge');
+const { createStreamerReminderService } = require('./lib/popouts/streamer-reminder-service');
+const {
+  normalizeCountersData,
+  handleCounterChatMessage,
+  incrementCounter,
+} = require('./lib/counters');
+const https = require('https');
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -353,9 +405,59 @@ const defaultSoundsDir = path.join(__dirname, 'public', 'assets', 'sounds');
 const defaultSkinsDir = path.join(__dirname, 'skins');
 const tcConfigPath = path.join(userDataPath, 'tc_config.json');
 const dailyCheckinsPath = path.join(userDataPath, 'checkins.json');
+const countersPath = path.join(userDataPath, 'counters.json');
 const hydrationConfigPath = path.join(userDataPath, 'hydration-config.json');
+const watchStreakConfigPath = path.join(userDataPath, 'watch-streak-config.json');
+const watchStreakLeadersPath = path.join(userDataPath, 'watch-streak-leaders.json');
+let lastWatchStreakAlertPayload = null;
 const hydrationService = createHydrationService(hydrationConfigPath);
+const bundledSeSampleDir = path.join(__dirname, 'examples', 'se-widgets', 'sample-goal-bar');
+let seWidgetService;
+try {
+  seWidgetService = createSeWidgetService({
+    userDataPath,
+    bundledSampleDir: bundledSeSampleDir,
+    getEntitlements: () => (licenseManager ? licenseManager.getEntitlements() : { licensed: false }),
+  });
+  console.log('✅ StreamElements widget service initialized');
+} catch (err) {
+  console.error('❌ SE widget service failed:', err);
+  seWidgetService = null;
+}
 let hydrationStreamLiveState = null;
+const subathonConfigPath = path.join(userDataPath, 'subathon-config.json');
+const subathonService = createSubathonService(subathonConfigPath);
+
+function getMainWindow() {
+  return win;
+}
+
+function notifySeWidgetRenderer() {
+  if (!seWidgetService || !win || win.isDestroyed()) return;
+  try {
+    win.webContents.send('se-widget-state-changed', seWidgetService.getPanelState());
+  } catch (_) {
+    /* ignore */
+  }
+}
+
+function forwardTwitchToSeWidget(type, ev) {
+  if (!seWidgetService) return;
+  try {
+    seWidgetService.handleTwitchEvent(overlayClients, overlayRegistry, type, ev);
+    notifySeWidgetRenderer();
+  } catch (e) {
+    console.warn('[SE Widget] twitch forward failed', e.message || e);
+  }
+}
+
+function applySubathonToEventSub(type, eventData) {
+  try {
+    subathonService.tryHandleEventSub(overlayClients, getMainWindow, type, eventData);
+  } catch (err) {
+    console.warn('[Subathon] EventSub handler failed:', err.message || err);
+  }
+}
 const aiEventsLogPath = path.join(userDataPath, 'ai-events.log');
 const aiCommandsPath = path.join(userDataPath, 'ai-commands.json');
 const aiTtsSoundsDir = path.join(userDataPath, 'sounds', 'ai-tts');
@@ -523,6 +625,22 @@ function appendAiEventSubToLog(subscriptionType, ev, messageId) {
 
 // Profile management globals
 let currentActiveProfile = 'default';
+/** Latest theme applied in this session (kept in sync via sync-theme). */
+let runtimeActiveTheme = 'dark';
+
+function getRuntimeActiveTheme() {
+  try {
+    const profile = loadProfile(currentActiveProfile);
+    const fromProfile =
+      (profile.uiSettings && profile.uiSettings.theme) ||
+      profile.theme ||
+      null;
+    if (fromProfile) return fromProfile;
+  } catch {
+    /* non-fatal */
+  }
+  return runtimeActiveTheme || 'dark';
+}
 
 // Cooldown tracking for !checkin command (username -> timestamp)
 const checkinCommandCooldown = new Map();
@@ -781,6 +899,7 @@ function ensureProfiles() {
   // Load active profile
   const meta = loadProfilesMeta();
   currentActiveProfile = meta.activeProfile || 'default';
+  runtimeActiveTheme = getRuntimeActiveTheme();
   
   // Ensure active profile exists
   const profilePath = getProfilePath(currentActiveProfile);
@@ -880,6 +999,98 @@ function saveHydrationConfig(cfg) {
   return hydrationService.saveHydrationConfig(cfg);
 }
 
+function loadWatchStreakConfig() {
+  try {
+    if (fs.existsSync(watchStreakConfigPath)) {
+      return migrateWatchStreakConfig(JSON.parse(fs.readFileSync(watchStreakConfigPath, 'utf-8')));
+    }
+  } catch (e) {
+    console.error('Error loading watch streak config:', e);
+  }
+  return getDefaultWatchStreakConfig();
+}
+
+function saveWatchStreakConfig(cfg) {
+  try {
+    const migrated = migrateWatchStreakConfig(cfg);
+    fs.writeFileSync(watchStreakConfigPath, JSON.stringify(migrated, null, 2));
+    console.log('Watch streak config saved');
+    return migrated;
+  } catch (e) {
+    console.error('Error saving watch streak config:', e);
+    return migrateWatchStreakConfig(cfg);
+  }
+}
+
+function loadWatchStreakLeaders() {
+  try {
+    if (fs.existsSync(watchStreakLeadersPath)) {
+      return migrateLeadersStore(JSON.parse(fs.readFileSync(watchStreakLeadersPath, 'utf-8')));
+    }
+  } catch (e) {
+    console.error('Error loading watch streak leaders:', e);
+  }
+  return getDefaultLeadersStore();
+}
+
+function saveWatchStreakLeaders(store) {
+  try {
+    const migrated = migrateLeadersStore(store);
+    fs.writeFileSync(watchStreakLeadersPath, JSON.stringify(migrated, null, 2));
+    return migrated;
+  } catch (e) {
+    console.error('Error saving watch streak leaders:', e);
+    return migrateLeadersStore(store);
+  }
+}
+
+function getWatchStreakOverlayPageUrl() {
+  return getOverlayServerUrl();
+}
+
+async function processWatchStreakShare(share, options = {}) {
+  const config = loadWatchStreakConfig();
+  if (!config.enabled && !options.force) {
+    return { ok: false, reason: 'disabled' };
+  }
+  const tier = resolveActiveTier(config, share.streakCount);
+  if (!tier) {
+    return { ok: false, reason: 'no_tier' };
+  }
+  const renderedText = formatAlertText(tier.textTemplate, share);
+  const targetOverlay = config.overlay || 'main';
+  const overlayPayload = buildWatchStreakButtonTriggerPayload(tier, share, renderedText, {
+    overlayPort: overlayServerPort || 8080,
+    targetOverlay,
+  });
+  lastWatchStreakAlertPayload = { ...overlayPayload, at: new Date().toISOString() };
+  broadcastToOverlay(overlayPayload, targetOverlay);
+
+  const chatTemplate = String(tier.chatMessage || '').trim();
+  if (chatTemplate && !options.skipChat && !share.test) {
+    const chatText = formatAlertText(chatTemplate, share);
+    if (chatText) await sayInTwitchChat(chatText);
+  }
+
+  if (!share.test) {
+    const leaders = loadWatchStreakLeaders();
+    const { store } = recordStreakShare(leaders, share);
+    saveWatchStreakLeaders(store);
+  }
+
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('watch-streak-alert-fired', {
+      share,
+      tier,
+      text: renderedText,
+      test: !!share.test,
+      source: options.source || 'unknown',
+    });
+  }
+
+  return { ok: true, tier, text: renderedText, overlayPayload };
+}
+
 function broadcastHydrationUpdate(config, extras) {
   hydrationService.broadcastHydrationUpdate(overlayClients, config, extras || {});
 }
@@ -905,6 +1116,11 @@ async function checkStreamAndResetHydration() {
 
     const transition = hydrationService.resolveStreamLiveTransition(hydrationStreamLiveState, isLive);
     hydrationStreamLiveState = transition.previous;
+    const sessTransition = streamSessionTracker.setStreamLive(isLive);
+    if (sessTransition.transitioned === 'live') {
+      broadcastToAllRenderers('stream-session-reset', streamSessionTracker.snapshot());
+      if (streamerReminderService) streamerReminderService.clearSession();
+    }
 
     if (transition.shouldReset) {
       const config = loadHydrationConfig();
@@ -986,6 +1202,35 @@ function stopStreamMonitor() {
 }
 
 let win;
+let isQuitting = false;
+let popoutManager = null;
+let trayManager = null;
+let ravenReplyBridge = null;
+let streamerReminderService = null;
+const streamSessionTracker = createStreamSessionTracker();
+
+function broadcastToAllRenderers(channel, payload) {
+  try {
+    if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+  } catch (e) {
+    console.warn('[broadcast]', channel, e && e.message);
+  }
+  if (popoutManager) popoutManager.broadcast(channel, payload);
+}
+
+function publishThemeToAllRenderers(themeName) {
+  if (!themeName) return;
+  broadcastToAllRenderers('theme-change', themeName);
+}
+
+function pushRavenReplyText(text, meta) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return;
+  const payload = { text: trimmed, at: Date.now(), source: (meta && meta.source) || 'raven' };
+  if (ravenReplyBridge) ravenReplyBridge.push(trimmed, meta);
+  broadcastToAllRenderers('popouts-raven-reply', payload);
+}
+
 let overlayWindow;
 let overlayServer;
 let overlayWSS;
@@ -1061,6 +1306,28 @@ function createWindow() {
   win.webContents.on('context-menu', (e, params) => {
     contextMenu.popup({ window: win });
   });
+
+  win.on('close', (e) => {
+    if (isQuitting) return;
+    const prefs = getStoredPreferences();
+    const closeToTray = prefs.closeToTray !== false;
+    if (!closeToTray) return;
+    e.preventDefault();
+    try {
+      if (!prefs.trayNoticeShown) {
+        if (Notification.isSupported()) {
+          new Notification({
+            title: 'VirtualDeck',
+            body: 'VirtualDeck is still running in the tray.',
+          }).show();
+        }
+        saveStoredPreferences({ ...prefs, trayNoticeShown: true });
+      }
+    } catch (err) {
+      console.warn('[Tray] notice failed:', err && err.message);
+    }
+    win.hide();
+  });
 }
 
 // Overlay server for browser source
@@ -1117,6 +1384,70 @@ function startOverlayServer() {
         });
         res.end(html);
       });
+    } else if (url.pathname === '/se-widget' || url.pathname === '/se-widget/') {
+      if (!seWidgetService) {
+        res.writeHead(503);
+        res.end('SE widget service unavailable');
+        return;
+      }
+      try {
+        seWidgetService.ensureSampleInstalled();
+        const previewBg = url.searchParams.get('preview') === '1' ? '#0d0d14' : undefined;
+        const html = seWidgetService.buildHostHtml(undefined, previewBg ? { previewBackground: previewBg } : {});
+        if (!html) {
+          res.writeHead(404);
+          res.end('No active widget');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(html);
+      } catch (e) {
+        res.writeHead(500);
+        res.end('Error loading SE widget');
+      }
+    } else if (url.pathname.startsWith('/api/se-widget/store/')) {
+      const storeKey = decodeURIComponent(url.pathname.slice('/api/se-widget/store/'.length));
+      if (!seWidgetService || !storeKey) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      if (req.method === 'GET') {
+        const kv = seWidgetService.getKvStore();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ value: kv[storeKey] ?? null }));
+        return;
+      }
+      if (req.method === 'POST') {
+        let body = '';
+        req.on('data', (chunk) => {
+          body += chunk.toString();
+        });
+        req.on('end', () => {
+          try {
+            const parsed = body ? JSON.parse(body) : {};
+            seWidgetService.handleKvStoreSet(
+              overlayClients,
+              overlayRegistry,
+              storeKey,
+              parsed.value,
+            );
+            notifySeWidgetRenderer();
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+            res.end(JSON.stringify({ ok: true }));
+          } catch (err) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: err.message || 'bad request' }));
+          }
+        });
+        return;
+      }
+      res.writeHead(405);
+      res.end('Method not allowed');
     } else if (req.url === '/hydration') {
       // Serve the hydration tracker overlay
       const hydrationPath = path.join(__dirname, 'overlays', 'hydrationOverlay', 'index.html');
@@ -1134,6 +1465,22 @@ function startOverlayServer() {
         });
         res.end(data);
       });
+    } else if (req.url === '/watch-streak' || req.url.startsWith('/watch-streak?')) {
+      const watchStreakPath = path.join(__dirname, 'overlays', 'watchStreakOverlay', 'index.html');
+      fs.readFile(watchStreakPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading watch streak overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, X-VD-Auth, Authorization',
+        });
+        res.end(data);
+      });
     } else if (req.url === '/hydration-overlay.js') {
       const jsPath = path.join(__dirname, 'overlays', 'hydrationOverlay', 'hydration-overlay.js');
       fs.readFile(jsPath, (err, data) => {
@@ -1144,6 +1491,50 @@ function startOverlayServer() {
         }
         res.writeHead(200, {
           'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/subathon') {
+      const subathonPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'index.html');
+      fs.readFile(subathonPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, X-VD-Auth, Authorization',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/subathon-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/subathon-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading subathon overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
           'Access-Control-Allow-Origin': '*',
         });
         res.end(data);
@@ -1379,6 +1770,33 @@ function startOverlayServer() {
     } catch (hydrationErr) {
       console.warn('Failed to send hydration state on connect:', hydrationErr.message || hydrationErr);
     }
+
+    if (overlayName === 'se-widget' && seWidgetService) {
+      try {
+        seWidgetService.ensureSampleInstalled();
+        ws.send(JSON.stringify({
+          type: 'seWidgetInit',
+          load: seWidgetService.buildLoadPayload({
+            username: twitchUserName || 'virtualdeck',
+            displayName: twitchUserName || 'VirtualDeck',
+          }),
+          kvStore: seWidgetService.getKvStore(),
+        }));
+      } catch (seErr) {
+        console.warn('Failed to send SE widget init:', seErr.message || seErr);
+      }
+    }
+
+    try {
+      const sConfig = subathonService.loadConfig();
+      const sPayload = {
+        type: 'subathonUpdate',
+        data: subathonService.buildBroadcast(sConfig),
+      };
+      ws.send(JSON.stringify(sPayload));
+    } catch (subathonErr) {
+      console.warn('Failed to send subathon state on connect:', subathonErr.message || subathonErr);
+    }
     
     ws.on('message', (message) => {
       try {
@@ -1401,7 +1819,7 @@ function startOverlayServer() {
         }
 
         // Whitelist of allowed message types for unauthenticated clients
-        const ALLOWED_TYPES = new Set(['ping', 'pong', 'status']);
+        const ALLOWED_TYPES = new Set(['ping', 'pong', 'status', 'seWidgetHello']);
         
         // If client is not authenticated and message type is not whitelisted, reject
         if (!ws.isAuthenticated && !ALLOWED_TYPES.has(data.type)) {
@@ -1481,6 +1899,11 @@ function startOverlayServer() {
         
         // Store the actual port used for reference
         overlayServerPort = port;
+        try {
+          subathonService.resumeAfterBoot(overlayClients, getMainWindow);
+        } catch (subathonBootErr) {
+          console.warn('[Subathon] resume on overlay start failed:', subathonBootErr.message || subathonBootErr);
+        }
       }
     });
   }
@@ -1527,6 +1950,7 @@ async function startJarvisServer() {
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
+      runSubathonControl,
       executeSpeakTtsFn: createExecuteSpeakTtsFn({
         config: currentProfile,
         twitchUserName,
@@ -1974,6 +2398,14 @@ function handleAIAudioCommands() {
           return;
         }
 
+        const replyText =
+          command.replyText ||
+          command.responseText ||
+          (command.action === 'speak' || command.action === 'show-text' ? command.text : null);
+        if (replyText) {
+          pushRavenReplyText(replyText, { source: 'raven-command' });
+        }
+
         if (command.action === 'play-audio-file' && command.filePath) {
           // Verify file exists
           const audioPath = path.isAbsolute(command.filePath) 
@@ -2162,7 +2594,7 @@ ipcMain.on('add-media', (event, data) => {
         console.log('➕ Added Meld scene button:', newButton.label);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2185,7 +2617,7 @@ ipcMain.on('add-media', (event, data) => {
         console.log('➕ Added Twitch clip button:', newButton.label);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2206,7 +2638,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2227,7 +2659,7 @@ ipcMain.on('add-media', (event, data) => {
         config.buttons.push(newButton);
       }
       saveProfile(currentActiveProfile, config);
-      if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
       return;
     }
 
@@ -2240,6 +2672,27 @@ ipcMain.on('add-media', (event, data) => {
         name: data.label,
         type: 'speak-tts',
         speakText,
+        src: '',
+        hotkey: data.hotkey || undefined,
+        chatCommand: data.chatCommand || undefined,
+      };
+      if (typeof data.editingIndex === 'number') {
+        config.buttons[data.editingIndex] = newButton;
+      } else {
+        config.buttons.push(newButton);
+      }
+      saveProfile(currentActiveProfile, config);
+      broadcastToAllRenderers('refresh-ui');
+      return;
+    }
+
+    if (data.type === 'replay-watch-streak') {
+      const existing = typeof data.editingIndex === 'number' ? config.buttons[data.editingIndex] : null;
+      const newButton = {
+        id: (existing && existing.id) || nextUniqueButtonId(config.buttons),
+        label: data.label,
+        name: data.label,
+        type: 'replay-watch-streak',
         src: '',
         hotkey: data.hotkey || undefined,
         chatCommand: data.chatCommand || undefined,
@@ -2267,6 +2720,34 @@ ipcMain.on('add-media', (event, data) => {
         src: '',
         commercialLength,
         chatMessage: data.chatMessage ? String(data.chatMessage).trim() : '',
+        hotkey: data.hotkey || undefined,
+        chatCommand: data.chatCommand || undefined,
+      };
+      if (typeof data.editingIndex === 'number') {
+        config.buttons[data.editingIndex] = newButton;
+      } else {
+        config.buttons.push(newButton);
+      }
+      saveProfile(currentActiveProfile, config);
+      broadcastToAllRenderers('refresh-ui');
+      return;
+    }
+
+    if (data.type === 'raid-shoutout') {
+      const existing = typeof data.editingIndex === 'number' ? config.buttons[data.editingIndex] : null;
+      const newButton = {
+        id: (existing && existing.id) || nextUniqueButtonId(config.buttons),
+        label: data.label,
+        name: data.label,
+        type: 'raid-shoutout',
+        src: '',
+        raidShoutoutTemplate: data.raidShoutoutTemplate ? String(data.raidShoutoutTemplate).trim() : undefined,
+        nativeShoutout: data.nativeShoutout !== false,
+        chatMessage: data.chatMessage !== false,
+        useAiShoutout: !!data.useAiShoutout,
+        aiTheme: data.aiTheme || 'hype',
+        aiCustomStyle: data.aiCustomStyle ? String(data.aiCustomStyle).trim() : '',
+        aiLength: data.aiLength || 'medium',
         hotkey: data.hotkey || undefined,
         chatCommand: data.chatCommand || undefined,
       };
@@ -2486,7 +2967,7 @@ ipcMain.on('delete-button', (event, index) => {
   
   // Notify renderer to refresh the UI
   if (win && !win.isDestroyed()) {
-    win.webContents.send('refresh-ui');
+    broadcastToAllRenderers('refresh-ui');
   }
 });
 
@@ -2810,9 +3291,339 @@ ipcMain.handle('test-hydration', async () => {
   }
 });
 
+// ============================================================
+// WATCH STREAK ALERTS IPC
+// ============================================================
+
+ipcMain.handle('get-watch-streak-config', async () => loadWatchStreakConfig());
+
+ipcMain.handle('save-watch-streak-config', async (_event, config) => {
+  try {
+    const saved = saveWatchStreakConfig(config);
+    if (saved.enabled && eventSubSessionId) {
+      await ensureWatchStreakEventSub(eventSubSessionId);
+    }
+    return { success: true, config: saved };
+  } catch (error) {
+    return { success: false, error: error.message || String(error) };
+  }
+});
+
+ipcMain.handle('get-watch-streak-leaders', async () => {
+  const store = loadWatchStreakLeaders();
+  return { success: true, leaders: listTopStreakers(store, 200), store };
+});
+
+ipcMain.handle('clear-watch-streak-leaders', async () => {
+  const cleared = getDefaultLeadersStore();
+  saveWatchStreakLeaders(cleared);
+  return { success: true };
+});
+
+ipcMain.handle('test-watch-streak-tier', async (_event, payload = {}) => {
+  const threshold = Number(payload.threshold) || Number(payload.streakCount) || 10;
+  const share = {
+    streakCount: threshold,
+    channelPointsAwarded: payload.channelPointsAwarded || 350,
+    userId: 'test-user',
+    login: payload.login || 'TestViewer',
+    displayName: payload.displayName || 'TestViewer',
+    username: payload.login || 'TestViewer',
+    test: true,
+  };
+  const result = await processWatchStreakShare(share, { force: true, skipChat: true, source: 'test' });
+  return result;
+});
+
+ipcMain.handle('replay-last-watch-streak-alert', async () => {
+  if (!lastWatchStreakAlertPayload) {
+    return { success: false, error: 'No watch streak alert to replay yet.' };
+  }
+  const target = lastWatchStreakAlertPayload.targetOverlay || 'main';
+  broadcastToOverlay(lastWatchStreakAlertPayload, target);
+  return { success: true };
+});
+
+ipcMain.handle('open-watch-streak-alerts', async () => {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('open-watch-streak-alerts');
+    return { success: true };
+  }
+  return { success: false, error: 'Window not available' };
+});
+
+ipcMain.handle('get-watch-streak-overlay-url', async () => ({
+  success: true,
+  url: getWatchStreakOverlayPageUrl(),
+}));
+
+ipcMain.handle('watch-streak-health', async () => {
+  const oauth = await getTwitchOAuthStatus();
+  let hasChatNotificationSub = false;
+  try {
+    const listed = await listEventSubscriptions();
+    const rows = listed && listed.data ? listed.data : [];
+    hasChatNotificationSub = rows.some((s) => s.type === TWITCH_CHAT_NOTIFICATION_TYPE);
+  } catch (e) {
+    console.warn('watch-streak-health list subs:', e.message || e);
+  }
+  const config = loadWatchStreakConfig();
+  let hasWatchStreakScope = false;
+  const session = twitchOAuthHost ? twitchOAuthHost.readStoredTokens() : readStoredTokensFromTc();
+  if (session.accessToken) {
+    try {
+      const { validateTwitchAccessToken } = require('./lib/twitch-oauth');
+      const validation = await validateTwitchAccessToken(fetch, session.accessToken);
+      if (validation.ok) {
+        hasWatchStreakScope = scopesIncludeWatchStreakChat(validation.scopes);
+      }
+    } catch (e) {
+      console.warn('watch-streak-health scope validation:', e.message || e);
+    }
+  }
+  const missingScope = oauth.hasSession && !hasWatchStreakScope;
+  return {
+    ...oauth,
+    enabled: config.enabled,
+    eventSubWsOpen: isEventSubConnected(),
+    hasChatNotificationSub,
+    hasWatchStreakScope,
+    missingScope,
+    scopeRequired: TWITCH_WATCH_STREAK_CHAT_SCOPE,
+    ready:
+      config.enabled &&
+      hasWatchStreakScope &&
+      oauth.eventSubConnected &&
+      hasChatNotificationSub,
+  };
+});
+
 ipcMain.handle('get-hydration-url', async () => {
   const port = overlayServerPort || 8080;
   return hydrationService.getHydrationUrl(port);
+});
+
+// ============================================================
+// STREAMELEMENTS CUSTOM GOAL WIDGET IPC
+// ============================================================
+
+ipcMain.handle('se-widget-get-panel-state', async () => {
+  if (!seWidgetService) return { ok: false, error: 'SE widget service unavailable' };
+  seWidgetService.ensureSampleInstalled();
+  return { ok: true, state: seWidgetService.getPanelState() };
+});
+
+ipcMain.handle('se-widget-import-zip', async () => {
+  if (!seWidgetService) return { ok: false, errors: ['Service unavailable'] };
+  const gate = seWidgetService.canImportCustomZip();
+  if (!gate.allowed) return { ok: false, errors: [gate.reason || 'Import not allowed'] };
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Import StreamElements Goal Widget (.zip)',
+    filters: [{ name: 'Zip archive', extensions: ['zip'] }],
+    properties: ['openFile'],
+  });
+  if (result.canceled || !result.filePaths?.[0]) return { ok: false, cancelled: true };
+  const imported = await seWidgetService.importZipFile(result.filePaths[0]);
+  if (imported.ok) {
+    seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+      username: twitchUserName || 'virtualdeck',
+    });
+    notifySeWidgetRenderer();
+  }
+  return imported;
+});
+
+ipcMain.handle('se-widget-set-active', async (_event, widgetId) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  try {
+    seWidgetService.setActiveWidget(widgetId);
+    seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+      username: twitchUserName || 'virtualdeck',
+    });
+    notifySeWidgetRenderer();
+    return { ok: true, state: seWidgetService.getPanelState() };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('se-widget-save-fields', async (_event, payload) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  const widgetId = payload?.widgetId || seWidgetService.getActiveWidgetId();
+  seWidgetService.saveFieldData(widgetId, payload?.fieldData || {});
+  seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+    username: twitchUserName || 'virtualdeck',
+  });
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-save-goals', async (_event, payload) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  seWidgetService.updateGoals(payload?.goals || {});
+  if (payload?.primaryGoalType) {
+    const cfg = seWidgetService.loadConfig();
+    cfg.runtime.primaryGoalType = payload.primaryGoalType;
+    seWidgetService.saveConfig(cfg);
+  }
+  seWidgetService.sendSessionUpdate(overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true, runtime: seWidgetService.loadConfig().runtime };
+});
+
+ipcMain.handle('se-widget-set-progress', async (_event, payload) => {
+  if (!seWidgetService) return { ok: false, error: 'Service unavailable' };
+  const goalType = payload?.goalType || 'follower';
+  seWidgetService.setManualProgress(goalType, payload?.progress);
+  seWidgetService.sendSessionUpdate(overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-reset-session', async () => {
+  if (!seWidgetService) return { ok: false };
+  seWidgetService.resetSession();
+  seWidgetService.sendSessionUpdate(overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-simulate', async (_event, kind) => {
+  if (!seWidgetService) return { ok: false };
+  seWidgetService.simulateEvent(kind || 'follower', overlayClients, overlayRegistry);
+  notifySeWidgetRenderer();
+  return { ok: true };
+});
+
+ipcMain.handle('se-widget-reload-overlay', async () => {
+  if (!seWidgetService) return { ok: false };
+  seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+    username: twitchUserName || 'virtualdeck',
+  });
+  return { ok: true };
+});
+
+ipcMain.handle('get-se-widget-url', async () => {
+  const port = overlayServerPort || 8080;
+  return seWidgetService ? seWidgetService.getSeWidgetUrl(port) : `http://localhost:${port}/se-widget`;
+});
+
+ipcMain.handle('se-widget-open-help', async () => {
+  const { SE_WIDGET_HELP_URL } = require('./lib/se-widget/constants');
+  try {
+    await shell.openExternal(SE_WIDGET_HELP_URL);
+    return { success: true, url: SE_WIDGET_HELP_URL };
+  } catch (err) {
+    return {
+      success: false,
+      error: err && err.message ? err.message : String(err),
+    };
+  }
+});
+
+// ============================================================
+// SUBATHON TIMER IPC HANDLERS
+// ============================================================
+
+async function runSubathonControl(payload) {
+  const action = payload && payload.action ? String(payload.action) : '';
+  const seconds = payload && payload.seconds != null ? Number(payload.seconds) : undefined;
+  switch (action) {
+    case 'start':
+      return subathonService.startTimer(overlayClients, getMainWindow, {
+        durationMs: payload && payload.durationMs,
+        useCurrentRemaining: !!(payload && payload.useCurrentRemaining),
+      });
+    case 'pause':
+      return subathonService.pauseTimer(overlayClients, getMainWindow);
+    case 'resume':
+      return subathonService.resumeTimer(overlayClients, getMainWindow);
+    case 'toggle-pause':
+      return subathonService.togglePause(overlayClients, getMainWindow);
+    case 'add-time':
+      return subathonService.adjustTime(overlayClients, getMainWindow, seconds || 60, (payload && payload.source) || 'deck');
+    case 'remove-time':
+      return subathonService.adjustTime(overlayClients, getMainWindow, -(seconds || 60), (payload && payload.source) || 'deck');
+    case 'reset':
+      return subathonService.resetTimer(overlayClients, getMainWindow, {
+        durationMs: payload && payload.durationMs,
+      });
+    case 'set-multiplier':
+      return subathonService.setMultiplier(
+        overlayClients,
+        getMainWindow,
+        payload && payload.multiplier,
+        payload && payload.durationMinutes,
+      );
+    case 'simulate-event': {
+      const type = (payload && payload.eventType) || 'channel.subscribe';
+      const event = (payload && payload.event) || { tier: '1000', cumulative_months: 1 };
+      applySubathonToEventSub(type, event);
+      return { success: true, config: subathonService.loadConfig() };
+    }
+    default:
+      return { success: false, error: `Unknown subathon action: ${action}` };
+  }
+}
+
+ipcMain.handle('get-subathon-config', async () => subathonService.loadConfig());
+
+ipcMain.handle('save-subathon-config', async (_event, config) => {
+  try {
+    const existing = subathonService.loadConfig();
+    const merged = subathonService.saveConfig({ ...existing, ...config });
+    subathonService.broadcast(overlayClients, merged);
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('subathon-state-changed', subathonService.buildBroadcast(merged));
+    }
+    return { success: true, config: merged };
+  } catch (error) {
+    console.error('Error saving subathon config:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('subathon-apply-ai-preview', async (_event, fields) => {
+  try {
+    if (!licenseManager || !licenseManager.canUseAiAssistant().allowed) {
+      return {
+        success: false,
+        error: 'PRO_REQUIRED',
+        message: 'VirtualDeck Pro is required for AI subathon setup.',
+      };
+    }
+    const { previewFieldsToSubathonPatch } = require('./lib/subathon-ai-extract');
+    const patch = previewFieldsToSubathonPatch(fields || []);
+    const existing = subathonService.loadConfig();
+    const merged = { ...existing, ...patch };
+    return { success: true, patch, config: merged };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('subathon-control', async (_event, payload) => {
+  try {
+    return await runSubathonControl(payload || {});
+  } catch (error) {
+    console.error('Subathon control failed:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('get-subathon-url', async () => {
+  const port = overlayServerPort || 8080;
+  return subathonService.getSubathonUrl(port);
+});
+
+ipcMain.handle('test-subathon', async () => {
+  try {
+    const config = subathonService.loadConfig();
+    subathonService.broadcast(overlayClients, config);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 });
 
 // ============================================================================
@@ -3198,6 +4009,70 @@ ipcMain.handle('check-twitch-commercial-scope', async () => {
   }
 });
 
+ipcMain.handle('check-twitch-raid-shoutout-scope', async () => {
+  try {
+    const svc = getRaidShoutoutService();
+    const scope = await svc.validateScopes();
+    return {
+      success: !!scope.ok,
+      hasShoutoutScope: !!scope.hasShoutoutScope,
+      hasWriteChatScope: !!scope.hasWriteChatScope,
+      hasRaidShoutoutScopes: scopesIncludeRaidShoutout(scope.scopes),
+      scopes: scope.scopes || [],
+      authorizeUrl:
+        scope.hasShoutoutScope && scope.hasWriteChatScope ? null : buildTwitchAuthorizeUrl({ forceVerify: true }),
+    };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('raid-shoutout-get-state', async () => {
+  try {
+    const svc = getRaidShoutoutService();
+    return { success: true, state: svc.getState() };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('raid-shoutout-fake-raid', async () => {
+  try {
+    const svc = getRaidShoutoutService();
+    const entry = svc.addFakeRaid();
+    return { success: true, entry };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('raid-shoutout-trigger', async (_event, payload = {}) => {
+  try {
+    const buttonId = payload.buttonId || 'deck';
+    const profile = loadProfile(currentActiveProfile);
+    let buttonConfig = payload.buttonConfig;
+    if (!buttonConfig && payload.buttonIndex != null) {
+      const idx = Number(payload.buttonIndex);
+      buttonConfig = profile.buttons && profile.buttons[idx];
+    }
+    const svc = getRaidShoutoutService();
+    const out = await svc.trigger(buttonId, buttonConfig || {}, {
+      action: payload.action || 'press',
+      targetLogin: payload.targetLogin,
+      shoutOutAll: !!payload.shoutOutAll,
+    });
+    if (out.needsPro && win && !win.isDestroyed()) {
+      win.webContents.send('license-upsell', {
+        reason: 'raid_shoutout_ai',
+        message: out.error || 'VirtualDeck Pro unlocks AI raid shoutouts.',
+      });
+    }
+    return { success: !!out.ok, ...out };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
 ipcMain.handle('get-twitch-oauth-authorize-url', async () => {
   const url = buildTwitchAuthorizeUrl({ forceVerify: true });
   return { success: !!url, authorizeUrl: url };
@@ -3453,6 +4328,14 @@ ipcMain.handle('update-config', async (event, configUpdate) => {
       profile.uiSettings.theme = configUpdate.theme;
       delete configUpdate.theme; // Remove from top level
     }
+
+    if (configUpdate.christmasNeonSnow !== undefined) {
+      if (!profile.uiSettings) {
+        profile.uiSettings = {};
+      }
+      profile.uiSettings.christmasNeonSnow = !!configUpdate.christmasNeonSnow;
+      delete configUpdate.christmasNeonSnow;
+    }
     
     // Merge other updates with existing profile
     const updatedProfile = { ...profile, ...configUpdate };
@@ -3483,7 +4366,7 @@ ipcMain.on('save-button-order', (event, orderedIds) => {
     for (const b of profile.buttons) if (!newButtons.includes(b)) newButtons.push(b);
     profile.buttons = newButtons;
     saveProfile(currentActiveProfile, profile);
-    if (win && !win.isDestroyed()) win.webContents.send('refresh-ui');
+    broadcastToAllRenderers('refresh-ui');
   } catch (err) {
     console.error('Failed to save button order:', err);
   }
@@ -3542,7 +4425,7 @@ ipcMain.on('save-event-mapping', (event, mapping) => {
     }
     if (saveMappings(maps)) {
       if (win && !win.isDestroyed()) {
-        win.webContents.send('refresh-ui');
+        broadcastToAllRenderers('refresh-ui');
         // notify renderer that a mapping was saved so it can activate immediately
         win.webContents.send('mapping-saved', mapping);
       }
@@ -3558,7 +4441,7 @@ ipcMain.on('delete-event-mapping', (event, id) => {
     maps = maps.filter(m => m.id !== id);
     if (saveMappings(maps)) {
       if (win && !win.isDestroyed()) {
-        win.webContents.send('refresh-ui');
+        broadcastToAllRenderers('refresh-ui');
         win.webContents.send('mapping-deleted', id);
       }
     }
@@ -3814,7 +4697,7 @@ async function runRestoreDeckLayoutDialog() {
         profilesMeta: newMeta,
         summary: restoreSummary,
       });
-      win.webContents.send('refresh-ui');
+      broadcastToAllRenderers('refresh-ui');
     }
     return { success: true, summary: restoreSummary };
   } catch (err) {
@@ -3886,6 +4769,83 @@ ipcMain.handle('sendTwitchChatMessage', async (event, message) => {
   } catch (err) {
     console.error('❌ Error sending Twitch chat message:', err);
     return false;
+  }
+});
+
+// ===============================
+// Chat counters
+// ===============================
+
+function loadCountersDataSync() {
+  try {
+    if (fs.existsSync(countersPath)) {
+      const parsed = JSON.parse(fs.readFileSync(countersPath, 'utf-8'));
+      return normalizeCountersData(parsed);
+    }
+  } catch (err) {
+    console.error('Error loading counters:', err);
+  }
+  return normalizeCountersData(null);
+}
+
+function saveCountersDataSync(data) {
+  try {
+    const normalized = normalizeCountersData(data);
+    fs.writeFileSync(countersPath, JSON.stringify(normalized, null, 2));
+    if (win && win.webContents) {
+      win.webContents.send('counters-updated', normalized);
+    }
+    return normalized;
+  } catch (err) {
+    console.error('Error saving counters:', err);
+    return null;
+  }
+}
+
+function isCounterModOrStreamer(tags, username) {
+  if (tags && tags.mod) return true;
+  const badges = (tags && tags.badges) || {};
+  if (badges.broadcaster || badges['broadcaster']) return true;
+  const u = String(username || '').toLowerCase();
+  if (twitchUserName && u === String(twitchUserName).toLowerCase()) return true;
+  return false;
+}
+
+ipcMain.handle('loadCounters', async () => loadCountersDataSync());
+
+ipcMain.handle('saveCounters', async (_event, data) => {
+  const saved = saveCountersDataSync(data);
+  return !!saved;
+});
+
+ipcMain.handle('counters-trigger', async (_event, payload) => {
+  try {
+    const body = payload && typeof payload === 'object' ? payload : {};
+    const counterId = body.counterId ? String(body.counterId) : '';
+    if (!counterId) return { ok: false, reason: 'missing_counter' };
+
+    const data = loadCountersDataSync();
+    const userKey = body.user_id || body.userKey || body.user_name || 'anonymous';
+    const userDisplay = body.display_name || body.user_name || body.userKey || 'viewer';
+    const result = incrementCounter(data, counterId, {
+      userKey: String(userKey),
+      userDisplay: String(userDisplay),
+      streamer: twitchUserName || '',
+    });
+
+    if (result.ok) {
+      const saved = saveCountersDataSync(data);
+      return {
+        ok: true,
+        message: result.message,
+        counter: result.counter,
+        data: saved,
+      };
+    }
+    return { ok: false, reason: result.reason, counter: result.counter, data };
+  } catch (err) {
+    console.error('counters-trigger error:', err);
+    return { ok: false, reason: 'error' };
   }
 });
 
@@ -4045,17 +5005,38 @@ ipcMain.handle('is-stream-live', async () => {
   }
 });
 
-// IPC: get current viewer count for the channel
-ipcMain.handle('get-viewer-count', async () => {
+async function queryStreamGameNameHelix() {
   try {
     if (!twitchUserId) await getUserId();
-    if (!twitchClientId || !twitchToken) return 0;
-    
+    if (!twitchClientId || !twitchToken) return '';
+
     const resp = await fetch(`https://api.twitch.tv/helix/streams?user_id=${encodeURIComponent(twitchUserId)}`, {
       headers: {
         'Client-ID': twitchClientId,
-        'Authorization': `Bearer ${twitchToken}`
-      }
+        Authorization: `Bearer ${twitchToken}`,
+      },
+    });
+    const data = await resp.json();
+    if (data.data && data.data.length > 0) {
+      return data.data[0].game_name || '';
+    }
+    return '';
+  } catch (err) {
+    console.error('Error fetching stream category:', err);
+    return '';
+  }
+}
+
+async function queryViewerCountHelix() {
+  try {
+    if (!twitchUserId) await getUserId();
+    if (!twitchClientId || !twitchToken) return 0;
+
+    const resp = await fetch(`https://api.twitch.tv/helix/streams?user_id=${encodeURIComponent(twitchUserId)}`, {
+      headers: {
+        'Client-ID': twitchClientId,
+        Authorization: `Bearer ${twitchToken}`,
+      },
     });
     const data = await resp.json();
     if (data.data && data.data.length > 0) {
@@ -4066,7 +5047,10 @@ ipcMain.handle('get-viewer-count', async () => {
     console.error('Error fetching viewer count:', err);
     return 0;
   }
-});
+}
+
+// IPC: get current viewer count for the channel
+ipcMain.handle('get-viewer-count', async () => queryViewerCountHelix());
 
 // IPC: get total follower count for the channel
 ipcMain.handle('get-follower-count', async () => {
@@ -4355,11 +5339,85 @@ ipcMain.handle('get-sound-path', async (event, relativePath) => {
 // IPC handler to get app version
 ipcMain.handle('get-app-version', async () => {
   try {
-    const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8'));
-    return packageJson.version || 'Unknown';
+    return readAppVersionFromPackage();
   } catch (error) {
     console.error('Error reading package.json:', error);
     return 'Unknown';
+  }
+});
+
+ipcMain.handle('whats-new-get-release', async () => {
+  const appVersion = readAppVersionFromPackage();
+  const resolved = resolveReleaseForAppVersion(appVersion);
+  return {
+    appVersion,
+    release: resolved ? resolved.release : null,
+    resolvedVersion: resolved ? resolved.resolvedVersion : null,
+    patchNotesUrl: PATCH_NOTES_URL,
+  };
+});
+
+ipcMain.handle('whats-new-get-prompt', async () => {
+  ensureWhatsNewFreshInstallBaseline();
+  const appVersion = readAppVersionFromPackage();
+  const prefs = getStoredPreferences();
+  const state = getWhatsNewState(prefs);
+  const hasNotes = hasReleaseNotesForVersion(appVersion);
+  const shouldPrompt = shouldAutoShowWhatsNew(state, appVersion, hasNotes);
+  const resolved = resolveReleaseForAppVersion(appVersion);
+  return {
+    appVersion,
+    shouldPrompt,
+    state,
+    release: resolved ? resolved.release : null,
+    promptDelayMs: WHATS_NEW_PROMPT_DELAY_MS,
+    deferPollMs: WHATS_NEW_DEFER_POLL_MS,
+    patchNotesUrl: PATCH_NOTES_URL,
+  };
+});
+
+ipcMain.handle('whats-new-should-defer', async (_event, ctx) => {
+  return shouldDeferWhatsNewPrompt(ctx || {});
+});
+
+ipcMain.handle('whats-new-mark-seen', async () => {
+  try {
+    const appVersion = readAppVersionFromPackage();
+    const next = markWhatsNewSeen(getStoredPreferences(), appVersion);
+    saveStoredPreferences(next);
+    return { ok: true, state: getWhatsNewState(next) };
+  } catch (error) {
+    return { ok: false, error: error && error.message };
+  }
+});
+
+ipcMain.handle('whats-new-patch-state', async (_event, patch) => {
+  try {
+    const next = patchWhatsNewInPreferences(getStoredPreferences(), patch || {});
+    saveStoredPreferences(next);
+    return { ok: true, state: getWhatsNewState(next) };
+  } catch (error) {
+    return { ok: false, error: error && error.message };
+  }
+});
+
+ipcMain.handle('whats-new-open-patch-notes', async () => {
+  try {
+    await shell.openExternal(PATCH_NOTES_URL);
+    return { ok: true, url: PATCH_NOTES_URL };
+  } catch (error) {
+    return { ok: false, error: error && error.message };
+  }
+});
+
+ipcMain.handle('open-whats-new', async () => {
+  try {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('open-whats-new-modal');
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error && error.message };
   }
 });
 
@@ -5309,7 +6367,7 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
       firstTimeChatters.add(uname);
       // Send first-chat walk-on event
       if (win && win.webContents) {
-        win.webContents.send('twitch-eventsub', {
+        broadcastToAllRenderers('twitch-eventsub', {
           type: 'first-chat-walkon',
           event: {
             user_id: userId,
@@ -5368,7 +6426,7 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
     
     // Forward chat event to renderer via IPC
     if (win && win.webContents) {
-      win.webContents.send('twitch-chat-event', {
+      broadcastToAllRenderers('twitch-chat-event', {
         type: 'chat',
         user: tags.username,
         message,
@@ -5460,6 +6518,25 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
         }
         
         return;
+      }
+
+      try {
+        const countersData = loadCountersDataSync();
+        const counterResult = handleCounterChatMessage(countersData, message, {
+          isAuthorized: isCounterModOrStreamer(tags, username),
+          userKey: uname,
+          userDisplay: displayName,
+          streamer: twitchUserName || username,
+        });
+        if (counterResult.handled) {
+          saveCountersDataSync(countersData);
+          if (counterResult.ok && counterResult.message && counterResult.action === 'increment') {
+            void sayInTwitchChat(counterResult.message);
+          }
+          return;
+        }
+      } catch (counterErr) {
+        console.error('Counter chat command error:', counterErr);
       }
 
       // !clip — Twitch Helix clip + chat link (any viewer; cooldown applies)
@@ -5835,6 +6912,56 @@ async function sayInTwitchChat(text) {
   }
 }
 
+let raidShoutoutService = null;
+function getRaidShoutoutService() {
+  if (raidShoutoutService) return raidShoutoutService;
+  raidShoutoutService = createRaidShoutoutService({
+    fetchFn: fetch,
+    getClientId: helixClientId,
+    getAccessToken: helixAccessToken,
+    getBroadcasterId: async () => {
+      if (!twitchUserId) await getUserId();
+      return twitchUserId;
+    },
+    getModeratorId: async () => {
+      if (!twitchUserId) await getUserId();
+      return twitchUserId;
+    },
+    sayInTwitchChat,
+    licenseGate: () => (licenseManager ? licenseManager.canUseAiAssistant() : { allowed: false, message: 'VirtualDeck Pro required' }),
+    getLlmApiKey: () => (ravenHost && typeof ravenHost.readEnvValue === 'function' ? ravenHost.readEnvValue('LLM_API_KEY') : ''),
+    getLlmModel: () => (ravenHost && typeof ravenHost.readEnvValue === 'function' ? ravenHost.readEnvValue('LLM_MODEL') : 'gpt-4o-mini'),
+    onStateChange: (state) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('raid-shoutout-state', state);
+      }
+    },
+    onPreview: (payload) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('raid-shoutout-preview', payload);
+      }
+    },
+    onToast: (message) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('raid-shoutout-toast', { message: String(message || '') });
+      }
+    },
+  });
+  return raidShoutoutService;
+}
+
+function handleIncomingRaidEventSub(type, eventData) {
+  if (type !== 'channel.raid' || !eventData || !twitchUserId) return;
+  const toId = String(eventData.to_broadcaster_user_id || '');
+  if (toId !== String(twitchUserId)) return;
+  try {
+    const svc = getRaidShoutoutService();
+    svc.recordIncomingRaid(eventData);
+  } catch (err) {
+    console.warn('[Raid Shoutout] Failed to record incoming raid:', err);
+  }
+}
+
 let commercialHelixClient = null;
 function createCommercialHelixClient() {
   if (commercialHelixClient) return commercialHelixClient;
@@ -6015,8 +7142,15 @@ async function pollFollowers() {
         newFollowers.forEach(f => {
           console.log('[Poll] New Follower:', f);
           if (win && win.webContents) {
-            win.webContents.send('twitch-eventsub', { type: 'poll.follow', event: f });
+            streamSessionTracker.recordEventSub('poll.follow');
+            broadcastToAllRenderers('twitch-eventsub', { type: 'poll.follow', event: f });
           }
+          forwardTwitchToSeWidget('channel.follow', {
+            user_login: f.user_login,
+            user_name: f.user_name,
+            user_id: f.user_id,
+          });
+          applySubathonToEventSub('poll.follow', f);
           try {
             appendAiEventsLogLine({
               id: `follow_${f.user_id}_${f.followed_at}`,
@@ -6418,12 +7552,33 @@ function buildSubscriptionFromKey(key, userId) {
       return { type: 'channel.cheer', condition: { broadcaster_user_id: userId } };
     case 'channel.ban':
       return { type: 'channel.ban', condition: { broadcaster_user_id: userId } };
+    case 'channel.chat.notification':
+      return {
+        type: 'channel.chat.notification',
+        condition: { broadcaster_user_id: userId, user_id: userId },
+      };
     default:
       return null;
   }
 }
 
 // Apply subscriptions for the given session id using saved tc_config topics
+async function ensureWatchStreakEventSub(sessionId) {
+  try {
+    const cfg = loadWatchStreakConfig();
+    if (!cfg.enabled) return;
+    if (!twitchUserId) await getUserId();
+    if (!twitchUserId || !sessionId) return;
+    await subscribeEventSub(
+      'channel.chat.notification',
+      { broadcaster_user_id: twitchUserId, user_id: twitchUserId },
+      sessionId,
+    );
+  } catch (err) {
+    console.warn('[Watch Streak] Could not subscribe to channel.chat.notification:', err);
+  }
+}
+
 async function ensureOutgoingRaidEventSub(sessionId) {
   try {
     if (!twitchUserId) await getUserId();
@@ -6545,6 +7700,7 @@ async function applyEventSubSubscriptions(sessionId) {
     }
 
     await ensureOutgoingRaidEventSub(sessionId);
+    await ensureWatchStreakEventSub(sessionId);
   } catch (err) {
     console.error('Error applying EventSub subscriptions:', err);
   } finally {
@@ -6613,15 +7769,25 @@ function startTwitchEventSub({ username, oauth, clientId}) {
       if (msg.metadata && msg.payload && msg.payload.subscription) {
         const type = msg.payload.subscription.type;
         const eventData = msg.payload.event;
-        if (win && win.webContents) {
-          win.webContents.send('twitch-eventsub', { type, event: eventData });
+        if (type === TWITCH_CHAT_NOTIFICATION_TYPE) {
+          const share = parseWatchStreakEventSub(eventData);
+          if (share) {
+            processWatchStreakShare(share, { source: 'eventsub' }).catch((err) => {
+              console.warn('[Watch Streak] process error:', err.message || err);
+            });
+          }
         }
+        streamSessionTracker.recordEventSub(type);
+        broadcastToAllRenderers('twitch-eventsub', { type, event: eventData });
         console.log(`[EventSub] ${type}:`, eventData);
         appendAiEventSubToLog(type, eventData, msg.metadata && msg.metadata.message_id);
         handleRaidEventSubNotification(type, eventData);
+        handleIncomingRaidEventSub(type, eventData);
         if (type === 'channel.channel_points_custom_reward_redemption.add') {
           hydrationService.tryHandleRedemption(overlayClients, eventData, { win });
         }
+        forwardTwitchToSeWidget(type, eventData);
+        applySubathonToEventSub(type, eventData);
       }
     });
     eventSubWs.on('error', (err) => {
@@ -6655,7 +7821,7 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
   // Forward to renderer as if it came from twitch
   if (win && win.webContents) {
     if (evt.type === 'chat') {
-      win.webContents.send('twitch-chat-event', { 
+      broadcastToAllRenderers('twitch-chat-event', { 
         type: 'chat', 
         user: evt.user, 
         message: evt.message,
@@ -6671,7 +7837,12 @@ ipcMain.on('twitch-fake-event', (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      const type = evt.type || 'test';
+      const eventPayload = evt.event || {};
+      streamSessionTracker.recordEventSub(type);
+      broadcastToAllRenderers('twitch-eventsub', { type, event: eventPayload });
+      forwardTwitchToSeWidget(type, eventPayload);
+      applySubathonToEventSub(type, eventPayload);
     }
   }
 });
@@ -6682,7 +7853,7 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
   // Forward to renderer as if it came from twitch
   if (win && win.webContents) {
     if (evt.type === 'chat') {
-      win.webContents.send('twitch-chat-event', { 
+      broadcastToAllRenderers('twitch-chat-event', { 
         type: 'chat', 
         user: evt.user, 
         message: evt.message,
@@ -6698,7 +7869,12 @@ ipcMain.handle('send-fake-twitch-event', async (event, evt) => {
         );
       }
     } else {
-      win.webContents.send('twitch-eventsub', { type: evt.type || 'test', event: evt.event || {} });
+      const type = evt.type || 'test';
+      const eventPayload = evt.event || {};
+      streamSessionTracker.recordEventSub(type);
+      broadcastToAllRenderers('twitch-eventsub', { type, event: eventPayload });
+      forwardTwitchToSeWidget(type, eventPayload);
+      applySubathonToEventSub(type, eventPayload);
     }
   }
   return { success: true };
@@ -6800,15 +7976,6 @@ function recordFeedbackAppSession() {
   }
 }
 
-function readAppVersionForStats() {
-  try {
-    const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8'));
-    return packageJson.version || 'unknown';
-  } catch (_) {
-    return 'unknown';
-  }
-}
-
 /**
  * Anonymous usage ping: at most once per local calendar day, main process only.
  * Fire-and-forget — never blocks or slows startup.
@@ -6826,7 +7993,7 @@ function maybeSendUsageStatsPing() {
         licenseManager.getEntitlements().licensed,
     );
     const built = buildUsageStatsPayload(usageStats, {
-      appVersion: readAppVersionForStats(),
+      appVersion: readAppVersionFromPackage() || 'unknown',
       platform: process.platform,
       proLicense,
     });
@@ -6844,6 +8011,20 @@ function maybeSendUsageStatsPing() {
     });
   } catch (error) {
     console.warn('[UsageStats] Ping skipped:', error && error.message);
+  }
+}
+
+function ensureWhatsNewFreshInstallBaseline() {
+  try {
+    const appVersion = readAppVersionFromPackage() || '0.0.0';
+    const prefs = getStoredPreferences();
+    const state = getWhatsNewState(prefs);
+    if (!state.lastSeenVersion) {
+      const { preferences } = recordFreshInstallBaseline(prefs, appVersion);
+      saveStoredPreferences(preferences);
+    }
+  } catch (error) {
+    console.warn('[WhatsNew] Baseline failed:', error && error.message);
   }
 }
 
@@ -6881,8 +8062,96 @@ app.whenReady().then(() => {
     console.log('[AI Audio] Command watcher not started (VirtualDeck Pro license required)');
   }
   createWindow();
+  streamerReminderService = createStreamerReminderService({
+    getConfig: () => (popoutManager ? popoutManager.getConfig() : null),
+    broadcast: (channel, payload) => {
+      if (popoutManager) popoutManager.broadcast(channel, payload);
+    },
+    getMainWindow: () => win,
+    canUseAiAssistant: () =>
+      licenseManager ? licenseManager.canUseAiAssistant() : { allowed: false },
+    readLlmEnv: () => ({
+      provider: ravenHost.readEnvValue('LLM_PROVIDER') || 'openai',
+      apiKey: ravenHost.readEnvValue('LLM_API_KEY'),
+      model:
+        ravenHost.readEnvValue('LLM_MODEL') ||
+        ravenHost.readEnvValue('LLM_MODEL_FAST') ||
+        '',
+    }),
+    getStreamGameName: () => queryStreamGameNameHelix(),
+    httpsRequest: https.request,
+    fetch: global.fetch,
+  });
+  popoutManager = createPopoutManager({
+    app,
+    BrowserWindow,
+    screen,
+    ipcMain,
+    getStoredPreferences,
+    saveStoredPreferences,
+    getMainWindow: () => win,
+    getStreamSessionSnapshot: () => streamSessionTracker.snapshot(),
+    getLicenseGatePopout: () => ({ allowed: true }),
+    getViewerCount: () => queryViewerCountHelix(),
+    onTrayMenuRefresh: () => {
+      if (trayManager) trayManager.rebuildMenu();
+    },
+    getActiveTheme: () => runtimeActiveTheme || getRuntimeActiveTheme(),
+    getDeckButtonsForPopout: async () => {
+      const profile = loadProfile(currentActiveProfile);
+      const raw = profile.buttons || [];
+      const getAppIcon = async (filePath) => {
+        try {
+          if (!filePath || String(filePath).startsWith('shell:AppsFolder')) return null;
+          if (typeof extractIcon !== 'function') return null;
+          const iconBuffer = extractIcon(filePath, 64);
+          if (iconBuffer) {
+            const image = nativeImage.createFromBuffer(iconBuffer);
+            return image.toDataURL();
+          }
+        } catch {
+          /* non-fatal */
+        }
+        return null;
+      };
+      const buttons = await Promise.all(
+        raw.map((b) => enrichButtonForPopout(b, { getAppIcon })),
+      );
+      const pages = profile.pages && Array.isArray(profile.pages) ? profile.pages.length : 1;
+      return { buttons, pages };
+    },
+    onMicSample: (sample) => {
+      if (streamerReminderService) streamerReminderService.onMicSample(sample);
+    },
+    streamerReminderService,
+  });
+  trayManager = createTrayManager({
+    app,
+    Tray,
+    Menu,
+    nativeImage,
+    getMainWindow: () => win,
+    getPopoutMenuItems: () => (popoutManager ? popoutManager.getTrayMenuItems() : []),
+    onQuit: () => {
+      isQuitting = true;
+      try {
+        if (ravenReplyBridge) ravenReplyBridge.stop();
+      } catch (e) {}
+      app.quit();
+    },
+  });
+  trayManager.init();
+  ravenReplyBridge = createRavenReplyBridge({
+    getStatusUrls: () => [
+      'http://127.0.0.1:3004/api/ai/status',
+      'http://127.0.0.1:3014/api/ai/status',
+    ],
+    onReply: (reply) => broadcastToAllRenderers('popouts-raven-reply', reply),
+  });
+  ravenReplyBridge.start(3000);
   recordFeedbackAppSession();
   maybeSendUsageStatsPing();
+  ensureWhatsNewFreshInstallBaseline();
   try {
     initTwitchOAuthHost();
     setTimeout(() => {
@@ -6899,6 +8168,13 @@ app.whenReady().then(() => {
   }
   registerHotkeys();
   startOverlayServer();
+  if (seWidgetService) {
+    try {
+      seWidgetService.ensureSampleInstalled();
+    } catch (e) {
+      console.warn('[SE Widget] sample install failed:', e.message || e);
+    }
+  }
   startJarvisServer();
   ravenHost.setOpenPreferences(() => {
     if (win && !win.isDestroyed()) {
@@ -6967,6 +8243,10 @@ app.whenReady().then(() => {
       { role: 'reload' }
     ] },
     { label: 'Help', submenu: [ 
+      { label: "What's new...", click: () => {
+        if (win && !win.isDestroyed()) win.webContents.send('open-whats-new-modal');
+      } },
+      { type: 'separator' },
       { label: 'Report Bug', click: async () => {
         try {
           const { shell } = require('electron');
@@ -7019,12 +8299,12 @@ app.whenReady().then(() => {
       // Build integrated themes submenu (themes + skins)
       const themesSubmenu = [
         // Built-in themes
-        { id: 'theme_dark', label: '🌙 Dark', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'dark'); } },
-        { id: 'theme_light', label: '☀️ Light', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'light'); } },
-        { id: 'theme_red', label: '❤️ Red', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'red'); } },
-        { id: 'theme_purple', label: '💜 Purple', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'purple'); } },
-        { id: 'theme_blue', label: '💙 Blue', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'blue'); } },
-        { id: 'theme_darkpop', label: '🎵 Dark Pop', type: 'radio', click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', 'darkpop'); } }
+        { id: 'theme_dark', label: '🌙 Dark', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'dark') },
+        { id: 'theme_light', label: '☀️ Light', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'light') },
+        { id: 'theme_red', label: '❤️ Red', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'red') },
+        { id: 'theme_purple', label: '💜 Purple', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'purple') },
+        { id: 'theme_blue', label: '💙 Blue', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'blue') },
+        { id: 'theme_darkpop', label: '🎵 Dark Pop', type: 'radio', click: () => ipcMain.emit('sync-theme', null, 'darkpop') }
       ];
       
       // Add skins as additional themes
@@ -7035,7 +8315,7 @@ app.whenReady().then(() => {
             id: `theme_${skin.id}`,
             label: `🎨 ${skin.name}`,
             type: 'radio',
-            click: () => { if (win && !win.isDestroyed()) win.webContents.send('theme-change', skin.id); }
+            click: () => ipcMain.emit('sync-theme', null, skin.id)
           });
         }
       }
@@ -7129,6 +8409,8 @@ app.whenReady().then(() => {
 
   // Listen for theme changes from renderer and sync menu radio states
   ipcMain.on('sync-theme', (event, themeName) => {
+    if (themeName) runtimeActiveTheme = themeName;
+    publishThemeToAllRenderers(themeName);
     try {
       const menu = Menu.getApplicationMenu();
       if (!menu) return;
@@ -7171,11 +8453,6 @@ app.whenReady().then(() => {
   // Allow renderer to request applying a theme which will be broadcast back to renderer(s)
   ipcMain.on('request-apply-theme', (event, themeName) => {
     try {
-      if (win && !win.isDestroyed()) {
-        // Broadcast theme-change to the renderer processes
-        win.webContents.send('theme-change', themeName);
-      }
-      // Also sync the native menu radio states
       ipcMain.emit('sync-theme', event, themeName);
     } catch (e) {
       console.warn('request-apply-theme failed', e);
@@ -7212,6 +8489,23 @@ app.whenReady().then(() => {
     try { if (win && !win.isDestroyed()) win.close(); } catch (e) { console.warn('window-close failed', e); }
   });
 
+  ipcMain.on('popout-window-minimize', (event) => {
+    try {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (w && !w.isDestroyed()) w.minimize();
+    } catch (e) {
+      console.warn('popout-window-minimize failed', e);
+    }
+  });
+  ipcMain.on('popout-window-close', (event) => {
+    try {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (w && !w.isDestroyed()) w.close();
+    } catch (e) {
+      console.warn('popout-window-close failed', e);
+    }
+  });
+
   // Handle window move requests from renderer
   ipcMain.on('move-window', (event, position) => {
     try {
@@ -7241,7 +8535,134 @@ app.whenReady().then(() => {
     return securityManager.tokenPath;
   });
 
-  ipcMain.handle('raven-get-setup-status', async () => ravenHost.getSetupStatus());
+  ipcMain.handle('test-discord-webhook', async (_event, payload) => {
+    try {
+      const { sendDiscordWebhookTest } = require('./lib/discord-webhook-test');
+      const webhookUrl = payload && payload.webhookUrl;
+      const username = payload && payload.username;
+      return await sendDiscordWebhookTest(webhookUrl, undefined, { username });
+    } catch (e) {
+      return { success: false, error: e && e.message ? e.message : 'Discord webhook test failed' };
+    }
+  });
+
+  ipcMain.handle('open-external-url', async (_event, url) => {
+    try {
+      const { isAllowedHelpUrl } = require('./lib/help-links');
+      const target = String(url || '').trim();
+      if (!isAllowedHelpUrl(target)) {
+        return { success: false, error: 'Only virtualdeck.app/help links are allowed' };
+      }
+      await shell.openExternal(target);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e && e.message ? e.message : 'Failed to open link' };
+    }
+  });
+
+  ipcMain.handle('raven-get-setup-status', async () => {
+    const status = ravenHost.getSetupStatus();
+    if (aiConfigManager) {
+      const { getPublicLlmSettings } = require('./lib/ai-llm-settings');
+      status.llm = getPublicLlmSettings(aiConfigManager);
+    }
+    return status;
+  });
+
+  ipcMain.handle('ai-llm-get-settings', async () => {
+    if (!aiConfigManager) return { success: false, error: 'AI settings unavailable' };
+    const { getPublicLlmSettings } = require('./lib/ai-llm-settings');
+    const { listLlmProviders } = require('./lib/ai-llm-providers');
+    return {
+      success: true,
+      settings: getPublicLlmSettings(aiConfigManager),
+      providers: listLlmProviders(),
+      guides: require('./lib/ai-llm-guides').AI_LLM_API_KEY_GUIDES,
+    };
+  });
+
+  ipcMain.handle('ai-llm-save-settings', async (_event, payload) => {
+    try {
+      if (!aiConfigManager) return { success: false, error: 'AI settings unavailable' };
+      const { applyLlmSettings } = require('./lib/ai-llm-settings');
+      const { testLlmApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
+      const provider =
+        payload && payload.provider
+          ? normalizeLlmProviderId(payload.provider)
+          : normalizeLlmProviderId(ravenHost.readEnvValue('LLM_PROVIDER'));
+      const warnings = [];
+      if (payload && payload.apiKey && !(payload && payload.skipValidation)) {
+        const r = await testLlmApiKey(provider, payload.apiKey);
+        if (!r.ok && r.kind !== 'network' && r.kind !== 'no_credit') {
+          return { success: false, error: r.error };
+        }
+        if (!r.ok) warnings.push(r.error);
+      }
+      const applied = applyLlmSettings(aiConfigManager, {
+        provider: payload && payload.provider,
+        model: payload && payload.model,
+        apiKey: payload && payload.apiKey,
+      });
+      if (!applied.success) return applied;
+      let restart = { restarted: false, wasRunning: false, running: false };
+      const pro = licenseManager && licenseManager.canUseAiAssistant().allowed;
+      if (pro) {
+        restart = ravenHost.restartRavenIfRunning();
+      }
+      return { success: true, settings: applied.settings, restart, warnings };
+    } catch (err) {
+      return { success: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle('ai-llm-test-connection', async (_event, payload) => {
+    try {
+      if (!aiConfigManager) return { ok: false, error: 'AI settings unavailable' };
+      const { testLlmApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
+      const provider = normalizeLlmProviderId(
+        (payload && payload.provider) || ravenHost.readEnvValue('LLM_PROVIDER'),
+      );
+      let key = payload && payload.apiKey ? String(payload.apiKey).trim() : '';
+      if (!key) {
+        const { readLlmApiKey } = require('./lib/ai-llm-settings');
+        key = readLlmApiKey(aiConfigManager);
+      }
+      if (!key) return { ok: false, error: 'Enter an API key or save one first' };
+      return await testLlmApiKey(provider, key);
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle('ai-extract-subathon-rules', async (_event, payload) => {
+    try {
+      if (!licenseManager || !licenseManager.canUseAiAssistant().allowed) {
+        return {
+          ok: false,
+          error: 'PRO_REQUIRED',
+          message:
+            'VirtualDeck Pro is required for AI subathon setup. Manual reward fields below are still free.',
+        };
+      }
+      if (!aiConfigManager) return { ok: false, error: 'AI settings unavailable' };
+      const { extractSubathonRules } = require('./lib/subathon-ai-service');
+      const text = payload && payload.text ? String(payload.text) : '';
+      let imageDataUrl = payload && payload.imageDataUrl ? String(payload.imageDataUrl) : '';
+      if (imageDataUrl.length > 6_000_000) {
+        return { ok: false, error: 'Image is too large. Use a smaller screenshot.' };
+      }
+      if (!text.trim() && !imageDataUrl) {
+        return { ok: false, error: 'Provide an image or text description' };
+      }
+      return await extractSubathonRules(
+        { text: text.trim() || undefined, imageDataUrl: imageDataUrl || undefined, configManager: aiConfigManager },
+      );
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
 
   ipcMain.handle('raven-save-api-keys', async (_event, payload) => {
     try {
@@ -7249,18 +8670,24 @@ app.whenReady().then(() => {
         return { success: false, error: 'VirtualDeck Pro license required for Raven AI' };
       }
       const updates = {};
+      if (payload && payload.llmProvider) updates.llmProvider = payload.llmProvider;
+      if (payload && payload.llmModel) updates.llmModel = payload.llmModel;
       if (payload && payload.llmApiKey) updates.llmApiKey = payload.llmApiKey;
       if (payload && payload.ttsApiKey) updates.ttsApiKey = payload.ttsApiKey;
-      if (!updates.llmApiKey && !updates.ttsApiKey) {
-        return { success: false, error: 'Enter at least one API key to save' };
+      if (!updates.llmApiKey && !updates.ttsApiKey && !updates.llmProvider && !updates.llmModel) {
+        return { success: false, error: 'Enter at least one key or change to save' };
       }
       // Validate before saving so a typo never silently breaks Raven.
       // Network failures don't block saving (offline setup), but real rejections do.
-      const { testOpenAiApiKey, testElevenLabsApiKey } = require('./lib/raven-llm-test');
+      const { testLlmApiKey, testElevenLabsApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
       const warnings = [];
       if (!(payload && payload.skipValidation)) {
         if (updates.llmApiKey) {
-          const r = await testOpenAiApiKey(updates.llmApiKey);
+          const provider = normalizeLlmProviderId(
+            updates.llmProvider || ravenHost.readEnvValue('LLM_PROVIDER'),
+          );
+          const r = await testLlmApiKey(provider, updates.llmApiKey);
           if (!r.ok && r.kind !== 'network' && r.kind !== 'no_credit') return { success: false, field: 'llm', error: r.error };
           if (!r.ok) warnings.push(r.error);
         }
@@ -7396,10 +8823,11 @@ app.whenReady().then(() => {
 
   ipcMain.handle('raven-test-llm-key', async (_event, payload) => {
     try {
-      if (!licenseManager || !licenseManager.canUseAiAssistant().allowed) {
-        return { ok: false, error: 'VirtualDeck Pro license required' };
-      }
-      const { testOpenAiApiKey } = require('./lib/raven-llm-test');
+      const { testLlmApiKey } = require('./lib/raven-llm-test');
+      const { normalizeLlmProviderId } = require('./lib/ai-llm-providers');
+      const provider = normalizeLlmProviderId(
+        (payload && payload.provider) || ravenHost.readEnvValue('LLM_PROVIDER'),
+      );
       let key = payload && payload.apiKey ? String(payload.apiKey).trim() : '';
       if (!key) {
         key = ravenHost.readEnvValue('LLM_API_KEY');
@@ -7407,7 +8835,7 @@ app.whenReady().then(() => {
           return { ok: false, error: 'Enter an API key or save one first' };
         }
       }
-      return await testOpenAiApiKey(key);
+      return await testLlmApiKey(provider, key);
     } catch (err) {
       return { ok: false, error: err && err.message ? err.message : String(err) };
     }
@@ -7735,8 +9163,27 @@ app.whenReady().then(() => {
   });
 });
 
+app.on('window-all-closed', () => {
+  const prefs = getStoredPreferences();
+  if (prefs.closeToTray !== false && !isQuitting) {
+    return;
+  }
+  if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
+  try {
+    if (trayManager) trayManager.destroy();
+  } catch (e) {}
+  try {
+    if (ravenReplyBridge) ravenReplyBridge.stop();
+  } catch (e) {}
+});
+
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  try { subathonService.shutdown(); } catch (e) {}
   try { ravenHost.stopRaven(); } catch (e) {}
 });
 
@@ -7923,6 +9370,7 @@ function updateJarvisContext() {
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
+      runSubathonControl,
       executeSpeakTtsFn: createExecuteSpeakTtsFn({
         config: currentProfile,
         twitchUserName,
@@ -7951,6 +9399,8 @@ ipcMain.handle('post-socials', async (_event, opts = {}) => {
 ipcMain.handle('speak-tts-deck', async (_event, opts = {}) => {
   const profile = loadProfile(currentActiveProfile);
   const fn = createExecuteSpeakTtsFn({ config: profile, twitchUserName });
+  const text = opts.text;
+  if (text) pushRavenReplyText(text, { source: opts.source || 'speak-tts' });
   return fn({
     text: opts.text,
     optional: false,

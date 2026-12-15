@@ -18,12 +18,18 @@
     'profile-modal': 'closeProfileModal',
     'ai-audio-modal': 'closeAiAudioModal',
     'feedback-modal': 'closeFeedbackModal',
+    'whats-new-modal': 'closeWhatsNewModal',
+    'setup-guides-modal': 'closeSetupGuidesModal',
     'settings-modal': 'closeSettingsModal',
     'multi-media-modal': 'closeMultiMediaModal',
     'twitch-alert-widget': 'closeTwitchAlertWidget',
     'alert-widget': 'hideAlertWidget',
     'hydration-panel-modal': 'closeHydrationPanel',
-    'overlay-widget': 'hideOverlayWidget'
+    'counters-panel-modal': 'closeCountersPanel',
+    'se-widget-panel-modal': 'closeSeWidgetPanel',
+    'overlay-widget': 'hideOverlayWidget',
+    'placeholders-guide-modal': 'closePlaceholdersGuide',
+    'commands-guide-modal': 'closeCommandsGuide'
   };
   var CONTAINER_SELECTOR = '[id$="-modal"], .modal, .overlay-widget, .alert-widget, #twitch-alert-widget';
 

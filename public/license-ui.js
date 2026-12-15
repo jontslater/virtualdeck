@@ -58,7 +58,11 @@
     return `${count}/${max}`;
   }
 
-  function showUpsell(message) {
+  function showUpsell(message, presetKey) {
+    if (window.vdUpgradePrompt && typeof window.vdUpgradePrompt.showLicenseUpsell === 'function') {
+      window.vdUpgradePrompt.showLicenseUpsell(message, presetKey);
+      return;
+    }
     const text =
       message ||
       'VirtualDeck Pro unlocks the AI assistant and unlimited buttons. Open Preferences → License to activate your key.';
@@ -66,6 +70,16 @@
       showCustomAlert(text, 'info');
     } else {
       alert(text);
+    }
+  }
+
+  async function refreshUpgradeBanners() {
+    if (!window.vdUpgradePrompt) return;
+    if (typeof window.vdUpgradePrompt.syncButtonCapBanner === 'function') {
+      await window.vdUpgradePrompt.syncButtonCapBanner();
+    }
+    if (typeof window.vdUpgradePrompt.syncMacroCapBanner === 'function') {
+      await window.vdUpgradePrompt.syncMacroCapBanner();
     }
   }
 
@@ -240,6 +254,7 @@
         if (window.macroUI && typeof window.macroUI.loadMacros === 'function') {
           window.macroUI.loadMacros().catch(() => {});
         }
+        await refreshUpgradeBanners();
         if (keepStats && stats) stats.classList.remove('hidden');
       });
     }
@@ -248,6 +263,8 @@
         showUpsell(payload && payload.message);
       });
     }
+
+    await refreshUpgradeBanners();
 
     const openPrefs = window.electronAPI && window.electronAPI.onOpenPreferences;
     if (typeof openPrefs === 'function') {
@@ -270,6 +287,7 @@
     applyLockedStylesToCard,
     loadLicensePreferencesPanel,
     showUpsell,
+    refreshUpgradeBanners,
   };
 
   document.addEventListener('DOMContentLoaded', () => {
