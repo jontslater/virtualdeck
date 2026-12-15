@@ -1,12 +1,12 @@
 {
   "version": "1.2.11",
   "headline": "Easier talk reminders",
-  "intro": "Talk reminders and random facts are quicker to reach from Tools and the layout bar.",
+  "intro": "Talk reminders and random facts are quicker to reach from Stream / Raven and the layout bar.",
   "features": [
     {
       "id": "talk-reminders-tools",
-      "title": "Talk Reminders on the Tools menu",
-      "body": "Tools → Talk Reminders opens the same Reminders customize panel (Pro talking points and free “remember to talk” prompts). The full Talk Prompts and Random Facts item remains under Tools → Raven AI."
+      "title": "Talk Reminders on the Stream menu",
+      "body": "Stream → Talk Reminders opens the same Reminders customize panel (Pro talking points and free “remember to talk” prompts). The full Talk Prompts and Random Facts item is under Raven."
     },
     {
       "id": "talk-reminders-toolbar",

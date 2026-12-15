@@ -25,14 +25,23 @@
   }
 
   function syncToolbarToggle(enabled) {
-    const btn = document.getElementById('talk-reminders-toolbar-toggle');
-    if (!btn) return;
     const on = !!enabled;
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.classList.toggle('talk-reminders-toolbar-btn--on', on);
-    btn.title = on
-      ? 'Talk reminders are on — click to turn off'
-      : 'Talk reminders are off — click to turn on';
+    const btn = document.getElementById('talk-reminders-toolbar-toggle');
+    if (btn) {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('talk-reminders-toolbar-btn--on', on);
+      btn.title = on
+        ? 'Talk reminders are on — click to turn off'
+        : 'Talk reminders are off — click to turn on';
+    }
+    const menuToggle = document.getElementById('menu-stream-talk-reminders-toggle');
+    if (menuToggle) {
+      menuToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      menuToggle.textContent = on ? 'On' : 'Off';
+      menuToggle.title = on
+        ? 'Talk reminders are on — click to turn off'
+        : 'Talk reminders are off — click to turn on';
+    }
   }
 
   async function setTalkRemindersEnabled(enabled) {
@@ -72,18 +81,21 @@
     });
   }
 
+  function bindOnOffToggle(id) {
+    const toggle = document.getElementById(id);
+    if (!toggle) return;
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = toggle.getAttribute('aria-pressed') !== 'true';
+      void setTalkRemindersEnabled(next);
+    });
+  }
+
   function init() {
     bindMenuItem('menu-tools-talk-reminders');
     bindMenuItem('menu-tools-talk-prompts');
-
-    const toggle = document.getElementById('talk-reminders-toolbar-toggle');
-    if (toggle) {
-      toggle.addEventListener('click', () => {
-        const next = toggle.getAttribute('aria-pressed') !== 'true';
-        void setTalkRemindersEnabled(next);
-      });
-    }
-
+    bindOnOffToggle('talk-reminders-toolbar-toggle');
+    bindOnOffToggle('menu-stream-talk-reminders-toggle');
     void refreshToolbarFromConfig();
   }
 

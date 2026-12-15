@@ -13,7 +13,7 @@
         { "text": "Click New Webhook." },
         { "text": "Choose the text channel where posts should go. You can rename the webhook (for example “VirtualDeck”) if you like." },
         { "text": "Click Copy Webhook URL." },
-        { "text": "In VirtualDeck, open Edit → Preferences → Discord Integration." },
+        { "text": "In VirtualDeck, open Settings → Preferences → Discord Integration." },
         { "text": "Paste the URL into Webhook URL (Recommended) and click Save Preferences." },
         { "text": "Click Test webhook to send a short test message to that channel." }
       ],
@@ -53,7 +53,7 @@
       "title": "Connect VirtualDeck to Twitch",
       "summary": "Link your channel so chat, alerts, clips, raids, ads, and channel points work.",
       "steps": [
-        { "text": "Open Edit → Preferences → Twitch Integration and click Open Twitch Setup." },
+        { "text": "Open Settings → Preferences → Twitch Integration and click Open Twitch Setup." },
         { "text": "Click Connect with Twitch and finish the login in your browser (device code flow)." },
         { "text": "Enter your Twitch username in lowercase if prompted, then save." },
         { "text": "If you previously pasted tokens manually, reconnect with Connect with Twitch so VirtualDeck has the scopes it needs." }
@@ -70,7 +70,7 @@
       "title": "Add the main VirtualDeck overlay in OBS",
       "summary": "Show deck media, multi-media buttons, and alert graphics on stream.",
       "steps": [
-        { "text": "Start VirtualDeck and open Tools → Overlay Controls." },
+        { "text": "Start VirtualDeck and open Stream → Overlays & Widgets…." },
         { "text": "Under Custom Overlay Management, copy the Overlay URL (starts with http://localhost:8080/overlay)." },
         { "text": "In OBS, add a new Browser Source to your scene." },
         { "text": "Paste the URL. Set Width 1920 and Height 1080." },
@@ -93,7 +93,7 @@
       "steps": [
         { "text": "Connect Twitch (see Connect VirtualDeck to Twitch)." },
         { "text": "Add the main overlay browser source in OBS (see Add the main VirtualDeck overlay in OBS)." },
-        { "text": "Open Tools → Alert Widget." },
+        { "text": "Open Alerts → Alerts…." },
         { "text": "Choose an alert type, write your message (use ? for placeholder help), and attach sound or media if you want." },
         { "text": "Pick Target Overlay so alerts go to the browser source you added in OBS." },
         { "text": "Save the alert and click Test Alert to preview it in the widget and on the overlay." },
@@ -125,7 +125,7 @@
       "title": "Add Raven AI voice to OBS",
       "summary": "Let viewers hear Raven TTS on stream via a small aiAudio browser source.",
       "steps": [
-        { "text": "Configure Raven AI (license, API keys, and Tools → Raven AI → Start Raven AI)." },
+        { "text": "Configure Raven AI (license, API keys, and Raven → Start Raven)." },
         { "text": "In Overlay Controls, find the aiAudio overlay URL or open Raven settings and copy http://localhost:8080/overlay?name=aiAudio." },
         { "text": "In OBS, add a Browser Source with that URL (64×64 pixels is enough)." },
         { "text": "Enable Control audio via OBS on that source." },
@@ -143,7 +143,7 @@
       "title": "Hydration tracker overlay",
       "summary": "Show a water tracker on stream and tie it to channel point redemptions.",
       "steps": [
-        { "text": "Open Tools → Hydration Tracker." },
+        { "text": "Open Stream → Hydration Tracker." },
         { "text": "Copy the Browser source URL shown in the panel (http://localhost:8080/hydration)." },
         { "text": "In OBS, add a Browser Source at 1920×1080 with a transparent background. Paste the URL." },
         { "text": "Position the tracker in the panel and match that position in OBS." },
@@ -162,7 +162,7 @@
       "title": "Create your first macro",
       "summary": "Chain actions like scene changes, Discord posts, and clips behind one button or voice phrase.",
       "steps": [
-        { "text": "Open Edit → Preferences → Macros → Manage Macros." },
+        { "text": "Open Settings → Preferences → Manage Macros." },
         { "text": "Click New Macro, give it a name, and optionally a voice phrase for Raven." },
         { "text": "Add steps from the tool list—for example Change Scene, then Discord: Announce Go Live." },
         { "text": "For Change Scene, run OBS, Meld Studio, or Streamlabs with VirtualDeck connected so the scene list can load." },
@@ -197,7 +197,7 @@
       "title": "Social links for chat and alerts",
       "summary": "Power the {socials} placeholder, Post Socials buttons, and the !socials command.",
       "steps": [
-        { "text": "Open Edit → Preferences → Social Links." },
+        { "text": "Open Settings → Preferences → Social Links." },
         { "text": "Click Add link and enter a label (for example Twitter) and the full https:// URL." },
         { "text": "Reorder links with the up and down arrows if needed." },
         { "text": "Save Preferences." },
@@ -214,7 +214,7 @@
         { "text": "Connect Twitch and create custom channel point rewards in your Twitch Creator Dashboard." },
         { "text": "When editing a deck button, enable Twitch Triggers and click Load from Twitch." },
         { "text": "Select the reward title that should trigger that button." },
-        { "text": "For alerts, open Tools → Alert Widget, choose Channel Point Redemption, and bind the reward name." },
+        { "text": "For alerts, open Alerts → Alerts…, choose Channel Point Redemption, and bind the reward name." },
         { "text": "Save and test with a real redemption while live (or with Twitch’s redemption test tools)." }
       ],
       "notes": [
@@ -227,7 +227,7 @@
       "title": "Custom goal widget (StreamElements import)",
       "summary": "Import a StreamElements-style goal overlay zip and map fields to Twitch stats.",
       "steps": [
-        { "text": "Open Tools → Custom Goal Widget." },
+        { "text": "Open Stream → Custom Goal Widget." },
         { "text": "Click Import zip and choose your widget package." },
         { "text": "Map each widget field to the Twitch stat or counter you want on stream." },
         { "text": "Copy the browser source URL and add it in OBS at 1920×1080." },
@@ -244,7 +244,7 @@
       "title": "Subathon timer overlay",
       "summary": "Run a countdown on stream with Twitch EventSub time extensions.",
       "steps": [
-        { "text": "Open Tools → Subathon Timer." },
+        { "text": "Open Stream → Subathon Timer." },
         { "text": "Set your starting duration and Twitch connection if prompted." },
         { "text": "Copy the overlay URL and add it as an OBS Browser Source (1920×1080)." },
         { "text": "Configure bits, subs, and tips to add time using the panel options." },
@@ -262,11 +262,11 @@
       "summary": "Provide OpenAI and ElevenLabs keys so Raven can think and speak.",
       "steps": [
         { "text": "Activate VirtualDeck Pro if Raven AI is part of your plan." },
-        { "text": "Open Edit → Preferences and scroll to the Raven API section when it appears." },
+        { "text": "Open Settings → Preferences and scroll to the Raven API section when it appears." },
         { "text": "Add your OpenAI API key for the language model." },
         { "text": "Add your ElevenLabs API key for voice output." },
-        { "text": "Save, then use Tools → Raven AI → Start Raven AI." },
-        { "text": "Use Tools → Raven AI → Open Raven settings for wake word, voice, and personality options." }
+        { "text": "Save, then use Raven → Start Raven." },
+        { "text": "Use Raven → Raven settings… for wake word, voice, and personality options." }
       ],
       "notes": [
         "Keys are stored locally on your PC, not in the VirtualDeck GitHub repo."

@@ -106,6 +106,12 @@
     [licenseBadge].forEach((el) => {
       setHeaderControlVisible(el, showPro);
     });
+    // Menu PRO chips: show on gated items when the user does not have that entitlement
+    const hasAi = !!(status && status.aiAssistant);
+    document.querySelectorAll('[data-pro-gate="aiAssistant"] .menu-pro-badge').forEach((badge) => {
+      if (hasAi) badge.setAttribute('hidden', '');
+      else badge.removeAttribute('hidden');
+    });
   }
 
   function bindHeaderGoPro() {

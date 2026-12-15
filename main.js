@@ -8201,45 +8201,72 @@ app.whenReady().then(() => {
     if (win && !win.isDestroyed()) win.webContents.send('view-toggle', { key: key, checked: checked });
   }
 
-  // Build application menu: Edit contains Preferences, View & Window removed, Tools added
+  function clickTitleBarMenuItem(elementId) {
+    if (!win || win.isDestroyed() || !elementId) return;
+    const safeId = String(elementId).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    win.webContents
+      .executeJavaScript(
+        `(function(){ var el = document.getElementById('${safeId}'); if (el) el.click(); })();`,
+      )
+      .catch(() => {});
+  }
+
+  // Native menu mirrors title-bar IA (File/Deck/Alerts/Chat/Stream/Raven/Look/Settings/Help)
   const menuTemplate = [
     { label: 'File', submenu: [ { role: 'quit' } ] },
-    { label: 'Edit', submenu: [
-      { label: 'Preferences', accelerator: 'CmdOrCtrl+,', click: () => {
-        if (win && !win.isDestroyed()) win.webContents.send('open-preferences');
-      } }
+    { label: 'Deck', submenu: [
+      { label: 'Manage profiles...', click: () => { if (win && !win.isDestroyed()) win.webContents.send('open-profile-manager'); } },
+      { type: 'separator' },
+      { label: 'Back up deck layout...', click: () => { runBackupDeckLayoutDialog(); } },
+      { label: 'Restore deck layout...', click: () => { runRestoreDeckLayoutDialog(); } },
     ] },
-    { label: 'View', submenu: [
-  { id: 'view_show_all', label: 'Show All', click: () => { if (win && !win.isDestroyed()) win.webContents.send('view-show-all'); } },
-  { id: 'view_hide_all', label: 'Hide All', click: () => { if (win && !win.isDestroyed()) win.webContents.send('view-hide-all'); } },
+    { label: 'Alerts', submenu: [
+      { label: 'Alerts...', click: () => clickTitleBarMenuItem('menu-tools-alerts') },
+      { label: 'Watch Streak alerts...', click: () => clickTitleBarMenuItem('menu-tools-watch-streak') },
+    ] },
+    { label: 'Chat', submenu: [
+      { label: 'Chat Counters...', click: () => clickTitleBarMenuItem('menu-tools-counters') },
+      { label: 'Raid Favorites...', click: () => clickTitleBarMenuItem('menu-tools-raid-favorites') },
+      { type: 'separator' },
+      { label: 'Back up check-ins...', click: () => { runBackupDailyCheckinsDialog(); } },
+      { label: 'Restore check-ins...', click: () => { runRestoreDailyCheckinsDialog(); } },
+    ] },
+    { label: 'Stream', submenu: [
+      { label: 'Talk Reminders...', click: () => clickTitleBarMenuItem('menu-tools-talk-reminders') },
+      { label: 'Hydration Tracker...', click: () => clickTitleBarMenuItem('menu-tools-hydration') },
+      { label: 'Subathon Timer...', click: () => clickTitleBarMenuItem('menu-tools-subathon') },
+      { label: 'Custom Goal Widget...', click: () => clickTitleBarMenuItem('menu-tools-se-widget') },
+      { label: 'Overlays & Widgets...', click: () => clickTitleBarMenuItem('menu-tools-overlay') },
+    ] },
+    { label: 'Raven', submenu: filterRavenMenuItems(ravenHost.menuTemplateItems(), app.isPackaged) },
+    { label: 'Look', submenu: [
+  { id: 'view_show_all', label: 'Show All panels', click: () => { if (win && !win.isDestroyed()) win.webContents.send('view-show-all'); } },
+  { id: 'view_hide_all', label: 'Hide All panels', click: () => { if (win && !win.isDestroyed()) win.webContents.send('view-hide-all'); } },
       { type: 'separator' },
   { id: 'view_sound_grid', label: 'Sound Grid', type: 'checkbox', checked: true, click: (menuItem) => { sendViewToggle('sound-grid', menuItem.checked); } },
   { id: 'view_twitch_stats', label: 'Twitch Statistics', type: 'checkbox', checked: true, click: (menuItem) => { sendViewToggle('twitch-stats-container', menuItem.checked); } },
   { id: 'view_recent_activity', label: 'Recent Activity', type: 'checkbox', checked: false, click: (menuItem) => { sendViewToggle('recent-activity-container', menuItem.checked); } },
   { id: 'view_twitch_chat', label: 'Twitch Chat', type: 'checkbox', checked: false, click: (menuItem) => { sendViewToggle('twitch-chat-container', menuItem.checked); } },
   { id: 'view_sound_controls', label: 'Sound Controls', type: 'checkbox', checked: true, click: (menuItem) => { sendViewToggle('sound-controls', menuItem.checked); } },
-  { id: 'view_ai_dashboard', label: 'AI Dashboard', type: 'checkbox', checked: true, click: (menuItem) => { sendViewToggle('ai-dashboard-controls', menuItem.checked); } }
-    ] },
-    { label: 'Profile', submenu: [
-      { label: 'Profile Manager...', click: () => { if (win && !win.isDestroyed()) win.webContents.send('open-profile-manager'); } }
-    ] },
-    { label: 'Tools', submenu: [
-      { label: 'Check for Updates...', click: () => { checkForUpdates(); } },
+  { id: 'view_ai_dashboard', label: 'Raven Dashboard', type: 'checkbox', checked: true, click: (menuItem) => { sendViewToggle('ai-dashboard-controls', menuItem.checked); } },
       { type: 'separator' },
-      { label: 'Developer Tools', accelerator: 'F12', click: () => { if (win && !win.isDestroyed()) win.webContents.toggleDevTools(); } },
-      { label: 'Back up check-ins...', click: () => { runBackupDailyCheckinsDialog(); } },
-      { label: 'Restore check-ins...', click: () => { runRestoreDailyCheckinsDialog(); } },
+      { label: 'Themes', submenu: [] },
+    ] },
+    { label: 'Settings', submenu: [
+      { label: 'Preferences…', accelerator: 'CmdOrCtrl+,', click: () => {
+        if (win && !win.isDestroyed()) win.webContents.send('open-preferences');
+      } },
       { type: 'separator' },
       { label: 'Twitch Setup', submenu: [
           { label: 'View Twitch Events / Test Events', click: () => { if (win && !win.isDestroyed()) win.webContents.send('open-twitch-activity'); } },
-          { label: 'EventSub Subscriptions (Select)', click: () => { if (win && !win.isDestroyed()) win.webContents.send('open-eventsub-subscriptions'); } },
+          { label: 'Choose Twitch events…', click: () => { if (win && !win.isDestroyed()) win.webContents.send('open-eventsub-subscriptions'); } },
           { label: 'Twitch Event Mapping', click: () => { if (win && !win.isDestroyed()) win.webContents.send('open-twitch-mapping'); } },
         { type: 'separator' },
         { label: 'Clear Twitch Credentials', click: () => { if (win && !win.isDestroyed()) win.webContents.send('clear-twitch-creds'); } }
       ] },
-      { label: 'Raven AI', submenu: filterRavenMenuItems(ravenHost.menuTemplateItems(), app.isPackaged) },
       { type: 'separator' },
-      { label: 'Themes', submenu: [] }, // Will be populated dynamically with themes and skins
+      { label: 'Check for Updates...', click: () => { checkForUpdates(); } },
+      { label: 'Developer Tools', accelerator: 'F12', click: () => { if (win && !win.isDestroyed()) win.webContents.toggleDevTools(); } },
       { role: 'reload' }
     ] },
     { label: 'Help', submenu: [ 
@@ -8332,34 +8359,15 @@ app.whenReady().then(() => {
         } }
       );
       
-      // Find and replace the themes submenu in menuTemplate
-      const toolsMenu = menuTemplate.find(item => item.label === 'Tools');
-      if (toolsMenu && toolsMenu.submenu) {
-        console.log('Tools menu found, current submenu items:', toolsMenu.submenu.map(item => item.label || item.type));
-        
-        const themesMenuIndex = toolsMenu.submenu.findIndex(item => item.label === 'Themes');
+      // Themes live under Look (title-bar IA)
+      const lookMenu = menuTemplate.find(item => item.label === 'Look');
+      if (lookMenu && lookMenu.submenu) {
+        const themesMenuIndex = lookMenu.submenu.findIndex(item => item.label === 'Themes');
         if (themesMenuIndex !== -1) {
-          toolsMenu.submenu[themesMenuIndex].submenu = themesSubmenu;
+          lookMenu.submenu[themesMenuIndex].submenu = themesSubmenu;
         }
-        
-        // Ensure "Check for Updates" is preserved at the top of Tools menu
-        const checkUpdatesIndex = toolsMenu.submenu.findIndex(item => item.label === 'Check for Updates...');
-        console.log('Check for Updates index:', checkUpdatesIndex);
-        
-        if (checkUpdatesIndex === -1) {
-          console.log('Adding Check for Updates to Tools menu');
-          // Add "Check for Updates" at the beginning if it's missing
-          toolsMenu.submenu.unshift(
-            { label: 'Check for Updates...', click: () => { checkForUpdates(); } },
-            { type: 'separator' }
-          );
-        } else {
-          console.log('Check for Updates already exists at index:', checkUpdatesIndex);
-        }
-        
-        console.log('Final Tools submenu items:', toolsMenu.submenu.map(item => item.label || item.type));
       } else {
-        console.log('Tools menu not found or has no submenu');
+        console.log('Look menu not found or has no submenu');
       }
       
       // Preserve the Help menu with "Check for Updates" from original template

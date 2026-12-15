@@ -85,7 +85,7 @@
       return {
         ok: false,
         error:
-          'AI System is OFF. Turn the dashboard toggle ON, or use Tools → Raven AI → Start Raven AI.',
+          'Raven is OFF. Turn the dashboard toggle ON, or use Raven → Start Raven.',
       };
     }
 
@@ -93,7 +93,7 @@
     if (running === false) {
       return {
         ok: false,
-        error: 'Raven is not running. Use Tools → Raven AI → Start Raven AI, then try Quick Say again.',
+        error: 'Raven is not running. Use Raven → Start Raven, then try Quick Say again.',
       };
     }
 
