@@ -101,19 +101,31 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Read app version
+        id: app_version
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
       - name: Upload draft prerelease (optional)
         if: >-
           github.event_name == 'push' ||
           (github.event_name == 'workflow_dispatch' && inputs.upload_draft_prerelease == true)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.13-test.${{ github.run_number }}
-          name: VirtualDeck v1.2.13-test.${{ github.run_number }} (test build)
+          tag_name: v${{ steps.app_version.outputs.version }}-test.${{ github.run_number }}
+          name: VirtualDeck v${{ steps.app_version.outputs.version }}-test.${{ github.run_number }} (test build)
           body: |
             **Test installer** built from ref `${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref_name }}` (workflow run ${{ github.run_id }}).
             Draft prerelease — not `latest`; electron-updater will not offer this build.
             Includes Lemon Squeezy licensing (store 501850) and Twitch Device OAuth client.
+            Sample SE widget zip: `test-fixtures/vd-sample-goal-bar.zip`
+            Christmas Neon skin JSON: `test-fixtures/christmas-neon.json`
           draft: true
           prerelease: true
-          files: dist/*.exe
+          files: |
+            dist/*.exe
+            test-fixtures/vd-sample-goal-bar.zip
+            test-fixtures/christmas-neon.json
           generate_release_notes: false
