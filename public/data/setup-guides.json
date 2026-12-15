@@ -21,14 +21,7 @@
         "Treat the webhook URL like a password. Anyone with the URL can post to that channel.",
         "Webhook mode is enough for clip posts and macro messages. Bot token + channel ID is optional advanced setup."
       ],
-      "testAction": "discord-webhook",
-      "images": [
-        {
-          "src": "data/guide-images/discord-preferences-field.png",
-          "alt": "VirtualDeck Preferences showing the Discord webhook URL field",
-          "caption": "Paste your webhook URL here, then save and test."
-        }
-      ]
+      "testAction": "discord-webhook"
     },
     {
       "id": "discord-bot-advanced",

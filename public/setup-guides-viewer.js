@@ -59,13 +59,18 @@
     }
 
     for (const img of guide.images || []) {
-      if (!img.src) continue;
+      if (!img || !img.src) continue;
+      // Skip known placeholder / empty screenshot stubs so guides never show a blank dark box.
+      if (/placeholder|blur|empty/i.test(String(img.src)) || img.placeholder) continue;
       const figure = document.createElement('figure');
       figure.className = 'setup-guides-figure';
       const image = document.createElement('img');
       image.src = img.src.startsWith('data/') ? img.src : img.src.replace(/^\.\//, '');
       image.alt = img.alt || '';
       image.loading = 'lazy';
+      image.addEventListener('error', () => {
+        figure.remove();
+      });
       figure.appendChild(image);
       if (img.caption) {
         const cap = document.createElement('figcaption');
