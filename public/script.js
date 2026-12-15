@@ -18323,6 +18323,13 @@ function loadPreferences() {
   
   // Update checkboxes
   document.getElementById('auto-update-checkbox').checked = preferences.autoUpdate !== false; // default to true
+  const usageStatsCheckbox = document.getElementById('usage-stats-enabled-checkbox');
+  if (usageStatsCheckbox) {
+    usageStatsCheckbox.checked = preferences.usageStatsEnabled !== false; // default to true
+  }
+  if (window.__vdUsageStatsUi && typeof window.__vdUsageStatsUi.loadToggle === 'function') {
+    void window.__vdUsageStatsUi.loadToggle();
+  }
   
   const loadSocialsFromConfig = async () => {
     let socials = preferences.socials;
@@ -18381,8 +18388,12 @@ function savePreferences() {
     .map((r) => ({ name: String(r.name || '').trim(), url: String(r.url || '').trim() }))
     .filter((r) => r.name && r.url);
 
+  const usageStatsEnabled =
+    document.getElementById('usage-stats-enabled-checkbox')?.checked !== false;
+
   const preferences = {
     autoUpdate: document.getElementById('auto-update-checkbox').checked,
+    usageStatsEnabled,
     socials,
     discord: {
       webhookUrl: document.getElementById('discord-webhook-url')?.value.trim() || '',
