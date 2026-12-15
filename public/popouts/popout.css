@@ -523,10 +523,10 @@ body {
 .popout-box-buttons-row {
   display: flex;
   flex-direction: row;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow-x: hidden;
+  overflow-y: visible;
   padding: 8px 10px;
   align-items: stretch;
   scrollbar-width: thin;

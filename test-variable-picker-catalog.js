@@ -20,6 +20,10 @@ assert.ok(pickerCss.includes('.vd-var-input-shell'));
 assert.ok(pickerJs.includes('daily-checkin-chat-response'));
 assert.ok(pickerJs.includes('alert-text'));
 assert.ok(pickerJs.includes('commercial-chat-message'));
+assert.ok(pickerJs.includes('raid-shoutout-template'));
+assert.ok(pickerJs.includes("'raid-shoutout'"));
+assert.ok(pickerJs.includes("'watch-streak'"));
+assert.ok(pickerJs.includes('attachToField'));
 assert.ok(!html.includes('counters-sample-chat-text'));
 
 assert.ok(html.includes('menu-tools-counters'));
