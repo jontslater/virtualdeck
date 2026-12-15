@@ -13,7 +13,7 @@ assert.ok(buildDevApiCandidates(null).includes('http://localhost:3003'));
 assert.ok(!buildDevApiCandidates('http://localhost:3002').includes('http://localhost:3002'));
 
 const offline = formatSpeakNetworkError('Failed to fetch');
-assert.ok(offline.includes('Tools → Raven AI'));
+assert.ok(offline.includes('Raven → Start Raven') || offline.includes('Raven →'));
 
 const script = fs.readFileSync(path.join(__dirname, 'public/script.js'), 'utf8');
 assert.ok(!script.includes('localhost:3006/api/say'), 'Quick Say must not use wrong port');

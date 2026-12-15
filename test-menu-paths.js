@@ -8,14 +8,23 @@ const script = fs.readFileSync(path.join(__dirname, 'public/script.js'), 'utf8')
 const html = fs.readFileSync(path.join(__dirname, 'public/index.html'), 'utf8');
 const host = fs.readFileSync(path.join(__dirname, 'raven-host.js'), 'utf8');
 
-assert.ok(!script.includes('Tools → Alerts'), 'use Tools → Alert Widget');
-assert.ok(script.includes('Tools → Alert Widget'));
-assert.ok(!script.includes('or Raven AI →'), 'Raven paths must use Tools → Raven AI →');
-assert.ok(!script.includes('use Raven AI →'), 'Raven paths must use Tools → Raven AI →');
-assert.ok(script.includes('Tools → Raven AI → Restart Raven AI'));
+assert.ok(!script.includes('Tools → Alert Widget'), 'old Tools → Alert Widget paths should be gone');
+assert.ok(script.includes('Alerts → Alerts…') || script.includes('Alerts →'), 'use Alerts menu paths');
+assert.ok(!script.includes('Tools → Raven AI →'), 'Raven paths must use Raven → …');
+assert.ok(script.includes('Raven → Restart Raven') || script.includes('Raven → Start Raven'));
 
 assert.ok(html.includes('menu-tools-raven-restart'), 'title bar Restart Raven item');
-assert.ok(host.includes("label: 'Restart Raven AI'"), 'native Restart Raven menu item');
+assert.ok(html.includes('id="menu-stream"'), 'Stream top-level menu');
+assert.ok(html.includes('id="menu-raven"'), 'Raven top-level menu');
+assert.ok(html.includes('id="menu-look"'), 'Look top-level menu');
+assert.ok(html.includes('id="menu-settings"'), 'Settings top-level menu');
+assert.ok(html.includes('id="menu-alerts"'), 'Alerts top-level menu');
+assert.ok(html.includes('id="menu-chat"'), 'Chat top-level menu');
+assert.ok(html.includes('id="menu-deck"'), 'Deck top-level menu');
+assert.ok(html.includes('menu-stream-talk-reminders-toggle'), 'Talk Reminders on/off in Stream menu');
+assert.ok(html.includes('menu-tools-twitch-activity'), 'Twitch Setup surfaced in title-bar Settings');
+assert.ok(html.includes('menu-dropdown--anchored'), 'anchored scrollable menus');
+assert.ok(host.includes("label: 'Restart Raven AI'") || host.includes("label: 'Restart Raven'"), 'native Restart Raven menu item');
 
 const pre = fs.readFileSync(path.join(__dirname, 'preload.js'), 'utf8');
 assert.ok(pre.includes('raven-restart'), 'preload raven restart IPC');
@@ -24,9 +33,9 @@ assert.ok(pre.includes('restore-daily-checkins'), 'preload check-in restore IPC'
 assert.ok(pre.includes('backup-deck-layout'), 'preload deck layout backup IPC');
 assert.ok(pre.includes('restore-deck-layout'), 'preload deck layout restore IPC');
 
-assert.ok(html.includes('menu-tools-watch-streak'), 'tools menu watch streak alerts');
-assert.ok(html.includes('menu-tools-deck-backup'), 'tools menu backup deck layout');
-assert.ok(html.includes('menu-tools-checkins-backup'), 'tools menu backup check-ins');
+assert.ok(html.includes('menu-tools-watch-streak'), 'watch streak alerts menu item');
+assert.ok(html.includes('menu-tools-deck-backup'), 'deck layout backup menu item');
+assert.ok(html.includes('menu-tools-checkins-backup'), 'check-ins backup menu item');
 assert.ok(html.includes('preferences-deck-backup'), 'preferences backup deck layout');
 assert.ok(html.includes('preferences-checkins-backup'), 'preferences backup check-ins');
 assert.ok(html.includes('menu-help-feedback'), 'help menu feedback item');
@@ -54,5 +63,9 @@ const filtered = policy.filterMenuTemplateForPackaged(
 assert.strictEqual(filtered.length, 1);
 assert.strictEqual(filtered[0].label, 'OK');
 assert.strictEqual(filtered[0].submenu.length, 0);
+
+const css = fs.readFileSync(path.join(__dirname, 'public/styles.css'), 'utf8');
+assert.ok(css.includes('menu-dropdown-content--scroll'), 'scrollable menu content class');
+assert.ok(css.includes('max-height: min(70vh'), 'menu max-height for laptop clipping fix');
 
 console.log('✅ test-menu-paths.js passed');

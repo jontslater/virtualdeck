@@ -8221,7 +8221,7 @@ function setupOverlayWidget() {
         console.warn('Copilot mic list failed:', err);
         micSelect.innerHTML = '<option value="">Raven not ready</option>';
         if (micStatus) {
-          micStatus.textContent = 'Can’t reach Raven yet. Wait a few seconds after launch, or Tools → Raven AI → Start Raven AI, then Scan.';
+          micStatus.textContent = 'Can’t reach Raven yet. Wait a few seconds after launch, or Raven → Start Raven, then Scan.';
         }
         return false;
       }
@@ -8473,7 +8473,7 @@ function setupOverlayWidget() {
         applyWakeNameUi(data.primary, data.names);
         if (wakeStatus) {
           wakeStatus.textContent = data.requiresRavenRestart
-            ? 'Saved. Use Tools → Raven AI → Restart Raven AI to apply the new wake name.'
+            ? 'Saved. Use Raven → Restart Raven to apply the new wake name.'
             : 'Saved. Wake name will apply when Raven reloads raven.env.';
         }
       } catch (err) {
@@ -9417,7 +9417,7 @@ function setupOverlayWidget() {
         } else {
           updateConnectionStatus('disconnected');
           if (connectionStatusLabel) {
-            connectionStatusLabel.title = 'Start Raven: Tools → Raven AI → Start Raven AI';
+            connectionStatusLabel.title = 'Start Raven: Raven → Start Raven';
           }
         }
         renderAiConnectionDetails(result || {}, aiStatus);
@@ -13997,7 +13997,7 @@ let alertSystem = {
     const alertsOfType = this.alerts.filter(a => a.type === eventType);
     if (alertsOfType.length === 0) {
       console.log(`⚠️ No alerts found for event type: ${eventType}`);
-      console.log(`💡 Create a "${eventType}" alert in Tools → Alert Widget to fix this`);
+      console.log(`💡 Create a "${eventType}" alert in Alerts → Alerts… to fix this`);
       return;
     }
     
@@ -15193,7 +15193,7 @@ async function clearAllCheckins() {
 // Example integration location: TwitchConnected/tc.js or wherever Twitch EventSub
 // events are processed. Look for 'channel.channel_points_custom_reward_redemption' events.
 
-// Left app menu wiring: toggles File dropdown and wires Quit
+// Left app menu wiring: job-based top menus (File/Deck/Alerts/Chat/Stream/Raven/Look/Settings/Help)
 function setupLeftAppMenu() {
   const menuBtn = document.getElementById('menu-file-btn');
   const menuDropdown = document.getElementById('menu-file-dropdown');
@@ -15201,57 +15201,73 @@ function setupLeftAppMenu() {
 
   if (!menuBtn || !menuDropdown) return;
 
+  const TOP_MENU_PAIRS = [
+    ['menu-file-btn', 'menu-file-dropdown'],
+    ['menu-deck-btn', 'menu-deck-dropdown'],
+    ['menu-alerts-btn', 'menu-alerts-dropdown'],
+    ['menu-chat-btn', 'menu-chat-dropdown'],
+    ['menu-stream-btn', 'menu-stream-dropdown'],
+    ['menu-raven-btn', 'menu-raven-dropdown'],
+    ['menu-look-btn', 'menu-look-dropdown'],
+    ['menu-settings-btn', 'menu-settings-dropdown'],
+    ['menu-help-btn', 'menu-help-dropdown'],
+  ];
+
   function closeMenu() {
     menuDropdown.classList.add('hidden');
     menuBtn.setAttribute('aria-expanded', 'false');
   }
-  // Helper to close other menus (so only one menu is open at a time)
-  function closeOtherMenus(exceptDropdown) {
-    const toolsDropdown = document.getElementById('menu-tools-dropdown');
-    const toolsBtn = document.getElementById('menu-tools-btn');
-    const allDropdowns = [menuDropdown, viewDropdown, helpDropdown, editDropdown, toolsDropdown].filter(Boolean);
-    const allBtns = [menuBtn, viewBtn, helpBtn, editBtn, toolsBtn].filter(Boolean);
-    allDropdowns.forEach(dd => {
-      if (dd !== exceptDropdown) dd.classList.add('hidden');
-    });
-    allBtns.forEach(b => {
-      try {
-        const ctrlId = b.getAttribute && b.getAttribute('aria-controls');
-        const ctrlEl = ctrlId ? document.getElementById(ctrlId) : null;
-        if (ctrlEl !== exceptDropdown) b.setAttribute('aria-expanded', 'false');
-      } catch (e) { /* ignore */ }
-    });
-  }
-
-  menuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    // close any other open menus, but keep this one visible when toggling
-    closeOtherMenus(menuDropdown);
-    const isOpen = !menuDropdown.classList.contains('hidden');
-    if (isOpen) closeMenu(); else {
-      menuDropdown.classList.remove('hidden');
-      menuBtn.setAttribute('aria-expanded', 'true');
-    }
-  });
 
   function closeAllAppMenus() {
-    const pairs = [
-      ['menu-file-btn', 'menu-file-dropdown'],
-      ['menu-edit-btn', 'menu-edit-dropdown'],
-      ['menu-view-btn', 'menu-view-dropdown'],
-      ['menu-tools-btn', 'menu-tools-dropdown'],
-      ['menu-help-btn', 'menu-help-dropdown'],
-    ];
-    pairs.forEach(([btnId, ddId]) => {
+    TOP_MENU_PAIRS.forEach(([btnId, ddId]) => {
       const btn = document.getElementById(btnId);
       const dd = document.getElementById(ddId);
       if (dd) dd.classList.add('hidden');
       if (btn) btn.setAttribute('aria-expanded', 'false');
     });
+    // Legacy hidden aliases
+    ['menu-edit-btn', 'menu-view-btn', 'menu-tools-btn'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+    ['menu-edit-dropdown', 'menu-view-dropdown', 'menu-tools-dropdown'].forEach((id) => {
+      const d = document.getElementById(id);
+      // content wrappers may reuse these ids — only hide if they are .menu-dropdown
+      if (d && d.classList.contains('menu-dropdown')) d.classList.add('hidden');
+    });
   }
   window.closeAllAppMenus = closeAllAppMenus;
 
-  document.querySelectorAll('.menu-dropdown').forEach((dropdown) => {
+  function closeOtherMenus(exceptDropdown) {
+    TOP_MENU_PAIRS.forEach(([btnId, ddId]) => {
+      const btn = document.getElementById(btnId);
+      const dd = document.getElementById(ddId);
+      if (dd && dd !== exceptDropdown) dd.classList.add('hidden');
+      if (btn && dd !== exceptDropdown) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function bindTopMenu(btnId, ddId) {
+    const btn = document.getElementById(btnId);
+    const dd = document.getElementById(ddId);
+    if (!btn || !dd || btn.hasAttribute('hidden')) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeOtherMenus(dd);
+      const open = !dd.classList.contains('hidden');
+      if (open) {
+        dd.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      } else {
+        dd.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  }
+
+  TOP_MENU_PAIRS.forEach(([btnId, ddId]) => bindTopMenu(btnId, ddId));
+
+  document.querySelectorAll('.menu-dropdown.menu-dropdown--anchored').forEach((dropdown) => {
     dropdown.addEventListener('click', (e) => {
       if (e.target === dropdown) closeAllAppMenus();
     });
@@ -15278,33 +15294,26 @@ function setupLeftAppMenu() {
     });
   }
 
-  // View menu wiring (left app menu)
-  const viewBtn = document.getElementById('menu-view-btn');
-  const viewDropdown = document.getElementById('menu-view-dropdown');
+  // Look menu panel toggles (legacy View ids live inside Look)
+  const lookBtn = document.getElementById('menu-look-btn');
+  const lookDropdown = document.getElementById('menu-look-dropdown');
+  const viewBtn = lookBtn || document.getElementById('menu-view-btn');
+  const viewDropdown = lookDropdown || document.getElementById('menu-view-dropdown');
   const viewShowAll = document.getElementById('menu-view-showall');
   const viewHideAll = document.getElementById('menu-view-hideall');
 
   function closeViewMenu() {
-    if (viewDropdown) viewDropdown.classList.add('hidden');
-    if (viewBtn) viewBtn.setAttribute('aria-expanded', 'false');
+    closeAllAppMenus();
   }
 
-  if (viewBtn && viewDropdown) {
-    viewBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // close other menus first so only this one is visible
-      closeOtherMenus(viewDropdown);
-      const open = !viewDropdown.classList.contains('hidden');
-      if (open) { viewDropdown.classList.add('hidden'); viewBtn.setAttribute('aria-expanded', 'false'); }
-      else { viewDropdown.classList.remove('hidden'); viewBtn.setAttribute('aria-expanded', 'true'); }
-    });
-    document.addEventListener('click', (e) => {
-      if (!viewBtn.contains(e.target) && !viewDropdown.contains(e.target)) { viewDropdown.classList.add('hidden'); viewBtn.setAttribute('aria-expanded', 'false'); }
-    });
-  }
-
-  // Map view menu button data-toggle attributes to checkbox ids used in visibility prefs
-  const viewButtonToggles = viewDropdown ? Array.from(viewDropdown.querySelectorAll('[data-toggle]')) : [];
+  const panelToggleRoot = lookDropdown || document.getElementById('menu-view-dropdown');
+  const viewButtonToggles = panelToggleRoot
+    ? Array.from(panelToggleRoot.querySelectorAll('[data-toggle]'))
+    : [];
+  // Also bind Alert Queue / Raven Dashboard toggles living in other menus
+  document.querySelectorAll('#menu-alerts-dropdown [data-toggle], #menu-raven-dropdown [data-toggle]').forEach((btn) => {
+    if (!viewButtonToggles.includes(btn)) viewButtonToggles.push(btn);
+  });
   viewButtonToggles.forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -15314,9 +15323,7 @@ function setupLeftAppMenu() {
         checkbox.checked = !checkbox.checked;
         checkbox.dispatchEvent(new Event('change'));
       }
-      // Close the menu after selection
-      if (viewDropdown) viewDropdown.classList.add('hidden');
-      if (viewBtn) viewBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   });
 
@@ -15325,8 +15332,7 @@ function setupLeftAppMenu() {
       e.stopPropagation();
       const showBtn = document.getElementById('show-all-components');
       if (showBtn) showBtn.click();
-      if (viewDropdown) viewDropdown.classList.add('hidden');
-      if (viewBtn) viewBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
   if (viewHideAll) {
@@ -15334,81 +15340,90 @@ function setupLeftAppMenu() {
       e.stopPropagation();
       const hideBtn = document.getElementById('hide-all-components');
       if (hideBtn) hideBtn.click();
-      if (viewDropdown) viewDropdown.classList.add('hidden');
-      if (viewBtn) viewBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
-  // Help menu wiring
+
+  // Deck menu extras
+  const deckProfiles = document.getElementById('menu-deck-profiles');
+  if (deckProfiles) {
+    deckProfiles.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllAppMenus();
+      const panel = document.getElementById('profile-panel');
+      const toggle = document.getElementById('toggle-profile-panel');
+      if (toggle && !toggle.checked) {
+        toggle.checked = true;
+        toggle.dispatchEvent(new Event('change'));
+      }
+      if (panel) {
+        panel.classList.remove('hidden');
+        try { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+      }
+    });
+  }
+  const deckLock = document.getElementById('menu-deck-lock');
+  if (deckLock) {
+    deckLock.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllAppMenus();
+      const lockBtn = document.getElementById('toggle-drag-mode');
+      if (lockBtn) lockBtn.click();
+    });
+  }
+
+  const settingsUpdates = document.getElementById('menu-settings-updates');
+  if (settingsUpdates) {
+    settingsUpdates.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllAppMenus();
+      try {
+        if (window.electronAPI && typeof window.electronAPI.checkForUpdates === 'function') {
+          window.electronAPI.checkForUpdates();
+        } else if (window.electronAPI && typeof window.electronAPI.send === 'function') {
+          window.electronAPI.send('check-for-updates');
+        }
+      } catch (_) {}
+    });
+  }
+
+  // Help menu item handlers
   const helpBtn = document.getElementById('menu-help-btn');
   const helpDropdown = document.getElementById('menu-help-dropdown');
   const helpAbout = document.getElementById('menu-help-about');
-  if (helpBtn && helpDropdown) {
-    helpBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // close other menus before opening help
-      closeOtherMenus(helpDropdown);
-      const open = !helpDropdown.classList.contains('hidden');
-      if (open) { helpDropdown.classList.add('hidden'); helpBtn.setAttribute('aria-expanded', 'false'); }
-      else { helpDropdown.classList.remove('hidden'); helpBtn.setAttribute('aria-expanded', 'true'); }
-    });
-    document.addEventListener('click', (e) => {
-      if (!helpBtn.contains(e.target) && !helpDropdown.contains(e.target)) { helpDropdown.classList.add('hidden'); helpBtn.setAttribute('aria-expanded', 'false'); }
-    });
-  }
   if (helpAbout) {
     helpAbout.addEventListener('click', (e) => {
       e.stopPropagation();
-      // Trigger the same action as the main menu: send or open about modal
       if (window.electronAPI && typeof window.electronAPI.send === 'function') {
         try { window.electronAPI.send('show-about'); } catch (err) { /* ignore */ }
       }
-      // Fallback: call local helper directly
       try { openAboutModal(); } catch (err) {}
-      if (helpDropdown) helpDropdown.classList.add('hidden');
-      if (helpBtn) helpBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
-  
-  
-  // Placeholders Guide menu item
+
   const helpPlaceholders = document.getElementById('menu-help-placeholders');
   if (helpPlaceholders) {
     helpPlaceholders.addEventListener('click', (e) => {
       e.stopPropagation();
       openPlaceholdersGuide();
-      if (helpDropdown) helpDropdown.classList.add('hidden');
-      if (helpBtn) helpBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
-  
+
   const helpCommands = document.getElementById('menu-help-commands');
   if (helpCommands) {
     helpCommands.addEventListener('click', (e) => {
       e.stopPropagation();
       openCommandsGuide();
-      if (helpDropdown) helpDropdown.classList.add('hidden');
-      if (helpBtn) helpBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
 
-  // Edit menu wiring
-  const editBtn = document.getElementById('menu-edit-btn');
-  const editDropdown = document.getElementById('menu-edit-dropdown');
+  const editBtn = document.getElementById('menu-settings-btn') || document.getElementById('menu-edit-btn');
+  const editDropdown = document.getElementById('menu-settings-dropdown') || document.getElementById('menu-edit-dropdown');
   const prefBtn = document.getElementById('menu-edit-preferences');
-  if (editBtn && editDropdown) {
-    editBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // close other open menus first
-      closeOtherMenus(editDropdown);
-      const open = !editDropdown.classList.contains('hidden');
-      if (open) { editDropdown.classList.add('hidden'); editBtn.setAttribute('aria-expanded', 'false'); }
-      else { editDropdown.classList.remove('hidden'); editBtn.setAttribute('aria-expanded', 'true'); }
-    });
-    document.addEventListener('click', (e) => {
-      if (!editBtn.contains(e.target) && !editDropdown.contains(e.target)) { editDropdown.classList.add('hidden'); editBtn.setAttribute('aria-expanded', 'false'); }
-    });
-  }
-  
+
   // Profile Manager button (on dashboard)
   const openProfileManagerBtn = document.getElementById('open-profile-manager-btn');
   if (openProfileManagerBtn) {
@@ -15416,8 +15431,8 @@ function setupLeftAppMenu() {
       openProfileModal();
     });
   }
-  
-  // Tools menu wiring (new)
+
+  // Legacy Tools aliases (compat for handlers below)
   const toolsBtn = document.getElementById('menu-tools-btn');
   const toolsDropdown = document.getElementById('menu-tools-dropdown');
   const toolsDevtools = document.getElementById('menu-tools-devtools');
@@ -15432,19 +15447,6 @@ function setupLeftAppMenu() {
 
   function closeToolsSubmenus(except) {
     try { if (toolsTwitchDropdown && toolsTwitchDropdown !== except) toolsTwitchDropdown.classList.add('hidden'); } catch (e) {}
-  }
-
-  if (toolsBtn && toolsDropdown) {
-    toolsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeOtherMenus(toolsDropdown);
-      const open = !toolsDropdown.classList.contains('hidden');
-      if (open) { toolsDropdown.classList.add('hidden'); toolsBtn.setAttribute('aria-expanded', 'false'); }
-      else { toolsDropdown.classList.remove('hidden'); toolsBtn.setAttribute('aria-expanded', 'true'); }
-    });
-    document.addEventListener('click', (e) => {
-      if (!toolsBtn.contains(e.target) && !toolsDropdown.contains(e.target)) { toolsDropdown.classList.add('hidden'); toolsBtn.setAttribute('aria-expanded', 'false'); }
-    });
   }
 
   // Developer Tools
@@ -15553,8 +15555,7 @@ function setupLeftAppMenu() {
     toolsOverlay.addEventListener('click', (e) => {
       e.stopPropagation();
       showOverlayWidget();
-      if (toolsDropdown) toolsDropdown.classList.add('hidden');
-      if (toolsBtn) toolsBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
   
@@ -15564,14 +15565,12 @@ function setupLeftAppMenu() {
     toolsAlerts.addEventListener('click', (e) => {
       e.stopPropagation();
       showAlertWidget();
-      if (toolsDropdown) toolsDropdown.classList.add('hidden');
-      if (toolsBtn) toolsBtn.setAttribute('aria-expanded', 'false');
+      closeAllAppMenus();
     });
   }
 
   function closeToolsMenu() {
-    if (toolsDropdown) toolsDropdown.classList.add('hidden');
-    if (toolsBtn) toolsBtn.setAttribute('aria-expanded', 'false');
+    closeAllAppMenus();
   }
 
   const toolsRavenStart = document.getElementById('menu-tools-raven-start');
@@ -15892,6 +15891,7 @@ function setupLeftAppMenu() {
   if (prefBtn) {
     prefBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      closeAllAppMenus();
       openPreferencesModal();
     });
   }
@@ -18509,7 +18509,7 @@ function setupButtonTypeSelection() {
       if (typeof window.createNewMacro === 'function') {
         window.createNewMacro();
       } else if (typeof showCustomAlert === 'function') {
-        showCustomAlert('Macro editor is not loaded yet. Try Edit → Preferences → Manage Macros.', 'error');
+        showCustomAlert('Macro editor is not loaded yet. Try Settings → Preferences → Manage Macros.', 'error');
       }
     });
   }
@@ -19324,9 +19324,9 @@ window.testTwitchEventPipeline = function() {
   if (alerts.length === 0) {
     console.log('❌ NO ALERTS CONFIGURED!');
     console.log('💡 This is why you\'re not seeing alerts.');
-    console.log('💡 Go to Tools → Alert Widget to create alerts.');
+    console.log('💡 Go to Alerts → Alerts… to create alerts.');
     console.log('');
-    alert('⚠️ No alerts configured!\n\nYou need to create alerts in Tools → Alert Widget first.\n\nCreate at least:\n• 1 "Follower" alert\n• 1 "Subscriber" alert');
+    alert('⚠️ No alerts configured!\n\nYou need to create alerts in Alerts → Alerts… first.\n\nCreate at least:\n• 1 "Follower" alert\n• 1 "Subscriber" alert');
     return;
   }
   
@@ -19417,7 +19417,7 @@ window.testTwitchEventPipeline = function() {
     const alertsForType = alerts.filter(a => a.type === alertType && a.enabled !== false);
     if (alertsForType.length === 0) {
       console.log(`❌ No enabled alerts found for type "${alertType}"!`);
-      console.log('💡 Create a "Follower" alert in Tools → Alert Widget');
+      console.log('💡 Create a "Follower" alert in Alerts → Alerts…');
     } else {
       console.log(`✅ Found ${alertsForType.length} enabled alert(s) for "${alertType}"`);
       
@@ -19499,7 +19499,7 @@ window.testTwitchEventPipeline = function() {
     const alertsForType = alerts.filter(a => a.type === alertType && a.enabled !== false);
     if (alertsForType.length === 0) {
       console.log(`❌ No enabled alerts found for type "${alertType}"!`);
-      console.log('💡 Create a "Subscriber" alert in Tools → Alert Widget');
+      console.log('💡 Create a "Subscriber" alert in Alerts → Alerts…');
     } else {
       console.log(`✅ Found ${alertsForType.length} enabled alert(s) for "${alertType}"`);
       
@@ -19553,7 +19553,7 @@ window.testTwitchEventPipeline = function() {
   console.log('─────────────────────────────────────────────────────────');
   console.log('1. Did you see alerts appear on screen?');
   console.log('2. Check the console messages above for errors');
-  console.log('3. Make sure you have alerts created in Tools → Alert Widget');
+  console.log('3. Make sure you have alerts created in Alerts → Alerts…');
   console.log('4. Make sure your alerts are ENABLED (not disabled)');
   console.log('5. Check if you have an overlay URL open in OBS');
   console.log('6. Look for any error messages in red above');
@@ -19561,10 +19561,10 @@ window.testTwitchEventPipeline = function() {
   console.log('🔍 If alerts didn\'t show:');
   console.log('─────────────────────────────────────────────────────────');
   if (enabledFollowerAlerts.length === 0) {
-    console.log('❌ Create/enable a "Follower" alert in Tools → Alert Widget');
+    console.log('❌ Create/enable a "Follower" alert in Alerts → Alerts…');
   }
   if (enabledSubscriberAlerts.length === 0) {
-    console.log('❌ Create/enable a "Subscriber" alert in Tools → Alert Widget');
+    console.log('❌ Create/enable a "Subscriber" alert in Alerts → Alerts…');
   }
   console.log('• Check that your overlay is properly connected');
   console.log('• Verify alert queue is working (check alertQueue in console)');
@@ -19585,7 +19585,7 @@ window.testTwitchEventPipeline = function() {
     if (enabledSubscriberAlerts.length === 0) {
       summaryMessage += '• No enabled subscriber alerts\n';
     }
-    summaryMessage += '\n💡 Create/enable alerts in Tools → Alert Widget';
+    summaryMessage += '\n💡 Create/enable alerts in Alerts → Alerts…';
   } else {
     summaryMessage += '✅ Alerts are configured correctly!\n\n';
     summaryMessage += 'Check console (F12) for detailed logs.\n';
