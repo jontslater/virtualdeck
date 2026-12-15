@@ -234,6 +234,11 @@ function renderWatchStreakTiers() {
     host.appendChild(row);
   });
   hydrateWatchStreakPreviews();
+  if (window.vdVariablePicker && typeof window.vdVariablePicker.attach === 'function') {
+    document.querySelectorAll('.ws-tier-text, .ws-tier-chat').forEach((el) => {
+      window.vdVariablePicker.attach(el, 'watch-streak');
+    });
+  }
 }
 
 async function hydrateWatchStreakPreviews() {

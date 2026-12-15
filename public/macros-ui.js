@@ -705,6 +705,9 @@ function createStepCard(step, index) {
     });
     msgGroup.appendChild(msgInput);
     argsContainer.appendChild(msgGroup);
+    if (window.vdVariablePicker && typeof window.vdVariablePicker.attach === 'function') {
+      window.vdVariablePicker.attach(msgInput, 'macro-chat');
+    }
 
     if (!step.arguments) step.arguments = { length: 60 };
     if (step.arguments.length == null) step.arguments.length = 60;
@@ -732,6 +735,15 @@ function createStepCard(step, index) {
         step.arguments[argName] = e.target.value;
       });
       argGroup.appendChild(input);
+      if (
+        (argName === 'message' || argName === 'chatMessage' || /message/i.test(argName)) &&
+        window.vdVariablePicker &&
+        typeof window.vdVariablePicker.attach === 'function'
+      ) {
+        const catalog =
+          step.tool === 'discord_send_message' ? 'discord-message' : 'macro-chat';
+        window.vdVariablePicker.attach(input, catalog);
+      }
 
       argsContainer.appendChild(argGroup);
     });

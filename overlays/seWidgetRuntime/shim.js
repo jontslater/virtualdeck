@@ -7,7 +7,10 @@
 
   function wsUrl() {
     var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return proto + '//' + location.host + '?overlay=se-widget';
+    var widgetQs = window.__VD_SE_WIDGET_ID
+      ? '&widget=' + encodeURIComponent(window.__VD_SE_WIDGET_ID)
+      : '';
+    return proto + '//' + location.host + '?overlay=se-widget' + widgetQs;
   }
 
   function dispatchSeEvent(name, detail) {

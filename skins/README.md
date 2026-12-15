@@ -60,6 +60,10 @@ Skins can override any of the built-in CSS variables:
 ## Examples
 
 See the included example skins:
+- `christmas-neon.json` - Dark neon Christmas skin (falling snow + dashboard “Falling snow” toggle). Bundled and synced on upgrade; also importable as a JSON theme file.
+- `christmas.json` - Christmas (Cartoon)
 - `neon-cyber.json` - Cyberpunk-inspired neon theme
 - `nature-forest.json` - Earthy forest theme
 - `minimal-white.json` - Clean minimal white theme
+
+`thanksgiving.json` remains in the repo for historical builds but is **hidden from Tools → Themes**.

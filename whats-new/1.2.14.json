@@ -1,0 +1,47 @@
+{
+  "version": "1.2.14",
+  "headline": "Owner QA polish: Pro feedback, skins, overlays, widgets",
+  "intro": "Fixes from the 1.2.13 Windows install test — clearer Pro activation feedback, Christmas Neon skin, live overlay updates, drag reorder, and multi-widget OBS URLs.",
+  "features": [
+    {
+      "id": "license-feedback",
+      "title": "Pro activate / re-check feedback",
+      "body": "Preferences → License now shows a clear success toast (what Pro unlocks) or the Lemon Squeezy error when Activate or Re-check fails."
+    },
+    {
+      "id": "christmas-neon-skin",
+      "title": "Christmas Neon skin",
+      "body": "Christmas (Neon) appears in Tools → Themes (including upgrades that already had skins). Thanksgiving is removed from Themes. Falling snow toggle still works on the neon skin."
+    },
+    {
+      "id": "overlay-fit",
+      "title": "Watch streak & subathon fit OBS",
+      "body": "Watch streak alerts and the subathon timer scale and center inside common browser source sizes (1280×720 and 1920×1080) without cropping."
+    },
+    {
+      "id": "variable-picker-everywhere",
+      "title": "Variable picker in message fields",
+      "body": "{ } and typing { work in counters, raid shoutout, alerts, watch streak, and macro chat/Discord message steps."
+    },
+    {
+      "id": "deck-drag-fix",
+      "title": "Edit layout drag reorder",
+      "body": "You can grab and drag deck buttons again in Edit layout; order still saves to the profile."
+    },
+    {
+      "id": "live-widget-look",
+      "title": "Live hydration & goal widget look",
+      "body": "Hydration Tracker and Custom Goal Widget push style changes to the OBS browser source as you edit. Custom Goal fonts are a dropdown with preview, and you can run multiple widgets each with its own copyable URL."
+    },
+    {
+      "id": "raid-shoutout-save",
+      "title": "Raid Shoutout save",
+      "body": "Add New → Raid Shoutout saves and persists after restart."
+    },
+    {
+      "id": "popout-button-wrap",
+      "title": "Pop-out buttons wrap",
+      "body": "In the pop-out window only, the deck button bar wraps into multiple rows instead of a single horizontal scrollbar. The main dashboard deck layout is unchanged."
+    }
+  ]
+}

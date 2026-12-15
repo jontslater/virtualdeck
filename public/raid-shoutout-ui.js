@@ -310,6 +310,17 @@
     delete settingsForm.dataset.editingId;
     const audioFileSection = document.getElementById('audio-file-section');
     const appFileSection = document.getElementById('app-file-section');
+    const fileInput = document.getElementById('file-input');
+    const appFileInput = document.getElementById('app-file-input');
+    // Hidden required file inputs block native form submit for non-file button types.
+    if (fileInput) {
+      fileInput.required = false;
+      fileInput.value = '';
+    }
+    if (appFileInput) {
+      appFileInput.required = false;
+      appFileInput.value = '';
+    }
     if (typeof hideMeldSceneSection === 'function') hideMeldSceneSection();
     if (typeof hideRunAdSection === 'function') hideRunAdSection();
     if (typeof hideSpeakTtsSection === 'function') hideSpeakTtsSection();

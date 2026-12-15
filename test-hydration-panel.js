@@ -9,6 +9,7 @@ assert.ok(
   !/await api\('getHydrationUrl'\)[^(\s]/m.test(panelJs.replace(/await api\('getHydrationUrl'\)\(\)/g, '')),
   'no bare await api(getHydrationUrl) without ()',
 );
+assert.match(panelJs, /scheduleLiveOverlaySave/, 'hydration look changes push live to OBS');
 
 const html = fs.readFileSync(path.join(__dirname, 'public/index.html'), 'utf8');
 assert.match(html, /id="hydration-panel-modal" class="alert-widget/);

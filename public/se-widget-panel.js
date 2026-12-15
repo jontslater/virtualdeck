@@ -3,6 +3,29 @@
  */
 (function () {
   const state = { panel: null, overlayUrl: '', previewReady: false };
+  let liveSaveTimer = null;
+
+  const FONT_OPTIONS = [
+    { value: 'Roboto', label: 'Roboto (Google)' },
+    { value: 'Open Sans', label: 'Open Sans (Google)' },
+    { value: 'Montserrat', label: 'Montserrat (Google)' },
+    { value: 'Poppins', label: 'Poppins (Google)' },
+    { value: 'Inter', label: 'Inter (Google)' },
+    { value: 'Oswald', label: 'Oswald (Google)' },
+    { value: 'Raleway', label: 'Raleway (Google)' },
+    { value: 'Nunito', label: 'Nunito (Google)' },
+    { value: 'Lato', label: 'Lato (Google)' },
+    { value: 'Source Sans 3', label: 'Source Sans 3 (Google)' },
+    { value: 'Arial', label: 'Arial (web-safe)' },
+    { value: 'Helvetica', label: 'Helvetica (web-safe)' },
+    { value: 'Verdana', label: 'Verdana (web-safe)' },
+    { value: 'Tahoma', label: 'Tahoma (web-safe)' },
+    { value: 'Trebuchet MS', label: 'Trebuchet MS (web-safe)' },
+    { value: 'Georgia', label: 'Georgia (web-safe)' },
+    { value: 'Times New Roman', label: 'Times New Roman (web-safe)' },
+    { value: 'Courier New', label: 'Courier New (web-safe)' },
+    { value: 'Segoe UI', label: 'Segoe UI (system)' },
+  ];
 
   function $(id) {
     return document.getElementById(id);
@@ -24,12 +47,18 @@
   }
 
   async function refreshPreviewUrl() {
+    const widgetId = state.panel?.activeWidgetId;
     let url = '';
-    if (api('getSeWidgetUrl')) url = await api('getSeWidgetUrl')();
-    if (!url) url = 'http://localhost:8080/se-widget';
+    if (api('getSeWidgetUrl')) url = await api('getSeWidgetUrl')(widgetId);
+    if (!url) {
+      url = widgetId
+        ? `http://localhost:8080/se-widget/${encodeURIComponent(widgetId)}`
+        : 'http://localhost:8080/se-widget';
+    }
     state.overlayUrl = url;
     const el = $('se-widget-overlay-url');
     if (el) el.textContent = url;
+    renderWidgetUrlList(state.panel);
     const frame = $('se-widget-preview-frame');
     if (frame) {
       state.previewReady = false;
@@ -40,6 +69,43 @@
       frame.src = `${url.split('?')[0]}?preview=1&t=${Date.now()}`;
     }
     fitPreview();
+  }
+
+  function renderWidgetUrlList(payload) {
+    const host = $('se-widget-url-list');
+    if (!host) return;
+    host.innerHTML = '';
+    const widgets = (payload && payload.widgets) || [];
+    widgets.forEach((w) => {
+      const row = document.createElement('div');
+      row.className = 'hydration-row se-widget-url-row';
+      const label = document.createElement('span');
+      label.textContent = w.builtin ? `${w.name} (sample)` : w.name;
+      label.style.minWidth = '120px';
+      const code = document.createElement('code');
+      const path = w.overlayPath || `/se-widget/${encodeURIComponent(w.id)}`;
+      const full = `http://localhost:8080${path}`;
+      code.textContent = full;
+      code.style.flex = '1';
+      code.style.fontSize = '11px';
+      code.style.wordBreak = 'break-all';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'action-btn secondary';
+      copy.textContent = 'Copy';
+      copy.title = 'Copy browser source URL';
+      copy.addEventListener('click', () => {
+        navigator.clipboard?.writeText(full).then(() => {
+          if (typeof showCustomAlert === 'function') {
+            showCustomAlert(`Copied URL for ${w.name}`, 'success');
+          }
+        });
+      });
+      row.appendChild(label);
+      row.appendChild(code);
+      row.appendChild(copy);
+      host.appendChild(row);
+    });
   }
 
   function renderFieldInput(field, value) {
@@ -101,14 +167,34 @@
         input.value = value != null ? String(value) : '';
         row.appendChild(input);
         break;
-      case 'googleFont':
-        input = document.createElement('input');
-        input.type = 'text';
+      case 'googleFont': {
+        input = document.createElement('select');
         input.id = id;
-        input.placeholder = 'Roboto';
-        input.value = value != null ? String(value) : '';
+        input.className = 'se-font-select';
+        const current = value != null ? String(value) : 'Roboto';
+        const known = new Set(FONT_OPTIONS.map((f) => f.value));
+        FONT_OPTIONS.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.value;
+          opt.textContent = f.label;
+          opt.style.fontFamily = f.value;
+          if (f.value === current) opt.selected = true;
+          input.appendChild(opt);
+        });
+        if (current && !known.has(current)) {
+          const opt = document.createElement('option');
+          opt.value = current;
+          opt.textContent = `${current} (custom)`;
+          opt.selected = true;
+          input.appendChild(opt);
+        }
+        input.addEventListener('change', () => {
+          input.style.fontFamily = input.value;
+        });
+        input.style.fontFamily = current;
         row.appendChild(input);
         break;
+      }
       default:
         input = document.createElement('input');
         input.type = 'text';
@@ -206,13 +292,25 @@
     await refreshPreviewUrl();
   }
 
-  async function saveFields() {
+  async function saveFields(opts) {
+    const silent = !!(opts && opts.silent);
     const root = $('se-widget-fields-root');
     if (!root || !state.panel) return;
     const fieldData = readFieldValues(root, state.panel.fieldsUi);
     await api('seWidgetSaveFields')({ fieldData, widgetId: state.panel.activeWidgetId });
     if (api('seWidgetReloadOverlay')) await api('seWidgetReloadOverlay')();
-    await loadPanel();
+    if (!silent) await loadPanel();
+    else {
+      // Refresh preview iframe so look changes appear live without full panel reload.
+      await refreshPreviewUrl();
+    }
+  }
+
+  function scheduleLiveFieldSave() {
+    clearTimeout(liveSaveTimer);
+    liveSaveTimer = setTimeout(() => {
+      saveFields({ silent: true }).catch((err) => console.warn('[SE Widget] live save failed', err));
+    }, 400);
   }
 
   async function saveGoals() {
@@ -286,13 +384,37 @@
     $('se-widget-import-btn')?.addEventListener('click', async () => {
       const res = await api('seWidgetImportZip')();
       if (res?.ok) await loadPanel();
-      else if (res?.errors?.length && !res.cancelled) alert(res.errors.join('\n'));
+      else if (res?.errors?.length && !res.cancelled) {
+        if (typeof showCustomAlert === 'function') showCustomAlert(res.errors.join('\n'), 'error');
+        else alert(res.errors.join('\n'));
+      }
+    });
+    $('se-widget-duplicate-btn')?.addEventListener('click', async () => {
+      const res = await api('seWidgetDuplicate')?.(state.panel?.activeWidgetId);
+      if (res?.ok) {
+        await loadPanel();
+        if (typeof showCustomAlert === 'function') {
+          showCustomAlert('Added another tracking widget with its own OBS URL.', 'success');
+        }
+      } else if (res?.errors?.length) {
+        if (window.vdLicense && /Pro/i.test(res.errors.join(' '))) {
+          window.vdLicense.showUpsell(res.errors.join('\n'), 'aiPro');
+        } else if (typeof showCustomAlert === 'function') {
+          showCustomAlert(res.errors.join('\n'), 'error');
+        } else alert(res.errors.join('\n'));
+      }
     });
     $('se-widget-save-fields-btn')?.addEventListener('click', () => saveFields().catch(console.error));
     $('se-widget-save-goals-btn')?.addEventListener('click', () => saveGoals().catch(console.error));
     $('se-widget-select')?.addEventListener('change', async (e) => {
       await api('seWidgetSetActive')(e.target.value);
       await loadPanel();
+    });
+    $('se-widget-copy-url-btn')?.addEventListener('click', () => {
+      const text = state.overlayUrl || $('se-widget-overlay-url')?.textContent || '';
+      navigator.clipboard?.writeText(text).then(() => {
+        if (typeof showCustomAlert === 'function') showCustomAlert('Widget URL copied.', 'success');
+      });
     });
     $('se-widget-reset-session-btn')?.addEventListener('click', async () => {
       await api('seWidgetResetSession')();
@@ -303,6 +425,9 @@
         await api('seWidgetSimulate')(btn.getAttribute('data-se-sim'));
       });
     });
+    const fieldsRoot = $('se-widget-fields-root');
+    fieldsRoot?.addEventListener('input', scheduleLiveFieldSave);
+    fieldsRoot?.addEventListener('change', scheduleLiveFieldSave);
     api('onSeWidgetStateChanged')?.((data) => {
       if (data) applyPanelState(data);
     });

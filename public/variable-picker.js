@@ -57,6 +57,31 @@
       { token: 'display_name', label: 'Display name' },
     ],
     'commercial-chat': [{ token: 'user', label: "Viewer's name" }],
+    'raid-shoutout': [
+      { token: 'raider', label: 'Raider login' },
+      { token: 'viewers', label: 'Raid viewer count' },
+      { token: 'game', label: 'Raider last game' },
+      { token: 'title', label: 'Raider stream title' },
+    ],
+    'watch-streak': [
+      { token: 'user', label: "Viewer's name" },
+      { token: 'username', label: 'Username' },
+      { token: 'display_name', label: 'Display name' },
+      { token: 'count', label: 'Streak count' },
+      { token: 'streak', label: 'Streak count' },
+    ],
+    'macro-chat': [
+      { token: 'user', label: "Viewer's name" },
+      { token: 'username', label: 'Username' },
+      { token: 'streamer', label: "Streamer's name" },
+      { token: 'message', label: 'Trigger message' },
+    ],
+    'discord-message': [
+      { token: 'user', label: "Viewer's name" },
+      { token: 'username', label: 'Username' },
+      { token: 'streamer', label: "Streamer's name" },
+      { token: 'message', label: 'Message text' },
+    ],
   };
 
   const PREVIEW_SAMPLES = {
@@ -114,6 +139,31 @@
       display_name: 'CoolViewer',
     },
     'commercial-chat': { user: 'CoolViewer' },
+    'raid-shoutout': {
+      raider: 'coolstreamer',
+      viewers: '250',
+      game: 'Just Chatting',
+      title: 'Raid night!',
+    },
+    'watch-streak': {
+      user: 'CoolViewer',
+      username: 'coolviewer',
+      display_name: 'CoolViewer',
+      count: '50',
+      streak: '50',
+    },
+    'macro-chat': {
+      user: 'CoolViewer',
+      username: 'coolviewer',
+      streamer: 'StreamerName',
+      message: 'Hello chat!',
+    },
+    'discord-message': {
+      user: 'CoolViewer',
+      username: 'coolviewer',
+      streamer: 'StreamerName',
+      message: 'Clip time!',
+    },
   };
 
   /** @type {null | { field: HTMLInputElement | HTMLTextAreaElement, catalogId: string, popover: HTMLElement, mode: string, braceIndex: number, activeIndex: number, items: object[], braceBtn: HTMLButtonElement }} */
@@ -355,9 +405,8 @@
     }
   }
 
-  function attach(fieldId, catalogId) {
-    const field = document.getElementById(fieldId);
-    if (!field || field.dataset.vdVarPicker === '1') return;
+  function attachToField(field, catalogId) {
+    if (!field || field.dataset.vdVarPicker === '1') return null;
     field.dataset.vdVarPicker = '1';
 
     const wrap = document.createElement('div');
@@ -366,7 +415,7 @@
     shell.className = 'vd-var-input-shell';
 
     const parent = field.parentNode;
-    if (!parent) return;
+    if (!parent) return null;
     parent.insertBefore(wrap, field);
     shell.appendChild(field);
     wrap.appendChild(shell);
@@ -404,6 +453,13 @@
     });
 
     updatePreview(wrap, field, catalogId);
+    return wrap;
+  }
+
+  function attach(fieldIdOrEl, catalogId) {
+    const field =
+      typeof fieldIdOrEl === 'string' ? document.getElementById(fieldIdOrEl) : fieldIdOrEl;
+    return attachToField(field, catalogId);
   }
 
   function initDefaultPickers() {
@@ -414,10 +470,17 @@
     attach('alert-tts-text', 'alert-tts');
     attach('speak-tts-text', 'speak-tts');
     attach('commercial-chat-message', 'commercial-chat');
+    attach('raid-shoutout-template', 'raid-shoutout');
+    attach('watch-streak-simple-text', 'watch-streak');
+    attach('watch-streak-simple-chat', 'watch-streak');
+    document.querySelectorAll('.ws-tier-text, .ws-tier-chat').forEach((el) => {
+      attach(el, 'watch-streak');
+    });
   }
 
   global.vdVariablePicker = {
     attach,
+    attachToField,
     initDefaultPickers,
     closePopover,
     fillPreview,

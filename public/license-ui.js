@@ -73,6 +73,25 @@
     }
   }
 
+  function showLicenseFeedback(message, type) {
+    const text = String(message || '').trim();
+    if (!text) return;
+    if (typeof showCustomAlert === 'function') {
+      showCustomAlert(text, type || 'info');
+      return;
+    }
+    alert(text);
+  }
+
+  function proUnlockSummary(status) {
+    const bits = [];
+    if (status && status.aiAssistant) bits.push('Raven AI');
+    bits.push('unlimited deck buttons');
+    bits.push('unlimited macros');
+    bits.push('custom goal widget imports');
+    return bits.join(', ');
+  }
+
   async function refreshUpgradeBanners() {
     if (!window.vdUpgradePrompt) return;
     if (typeof window.vdUpgradePrompt.syncButtonCapBanner === 'function') {
@@ -171,46 +190,93 @@
       activateBtn.addEventListener('click', async () => {
         const key = keyInput ? keyInput.value.trim() : '';
         if (!key) {
-          showUpsell('Enter your license key first.');
+          showLicenseFeedback('Enter your license key first.', 'error');
           return;
         }
-        const result = await window.electronAPI.licenseActivate(key);
-        if (result && result.success) {
-          await refreshLicenseStatus();
-          await refreshDeckEntitlements();
-          paintLicensePreferences(result.status || cachedStatus);
-          if (window.vdRavenSetup && typeof window.vdRavenSetup.promptAfterLicenseActivation === 'function') {
-            await window.vdRavenSetup.promptAfterLicenseActivation();
+        activateBtn.disabled = true;
+        try {
+          const result = await window.electronAPI.licenseActivate(key);
+          if (result && result.success) {
+            await refreshLicenseStatus();
+            await refreshDeckEntitlements();
+            const status = result.status || cachedStatus;
+            paintLicensePreferences(status);
+            if (window.vdRavenSetup && typeof window.vdRavenSetup.promptAfterLicenseActivation === 'function') {
+              await window.vdRavenSetup.promptAfterLicenseActivation();
+            }
+            if (window.vdRavenSetup && typeof window.vdRavenSetup.applyAiDashboardVisibility === 'function') {
+              await window.vdRavenSetup.applyAiDashboardVisibility();
+            }
+            await refreshUpgradeBanners();
+            showLicenseFeedback(
+              `Pro activated — unlocked: ${proUnlockSummary(status)}. Thank you for supporting VirtualDeck!`,
+              'success',
+            );
+          } else {
+            showLicenseFeedback((result && result.error) || 'Activation failed.', 'error');
           }
-          if (window.vdRavenSetup && typeof window.vdRavenSetup.applyAiDashboardVisibility === 'function') {
-            await window.vdRavenSetup.applyAiDashboardVisibility();
-          }
-          showUpsell('License activated. Thank you for supporting VirtualDeck!');
-        } else {
-          showUpsell((result && result.error) || 'Activation failed.');
+        } catch (err) {
+          showLicenseFeedback((err && err.message) || 'Activation failed.', 'error');
+        } finally {
+          activateBtn.disabled = false;
         }
       });
     }
 
     if (deactivateBtn) {
       deactivateBtn.addEventListener('click', async () => {
-        const result = await window.electronAPI.licenseDeactivate();
-        if (result && result.success) {
-          await refreshLicenseStatus();
-          await refreshDeckEntitlements();
-          paintLicensePreferences(result.status || cachedStatus);
-          if (window.vdRavenSetup && typeof window.vdRavenSetup.applyAiDashboardVisibility === 'function') {
-            await window.vdRavenSetup.applyAiDashboardVisibility();
+        deactivateBtn.disabled = true;
+        try {
+          const result = await window.electronAPI.licenseDeactivate();
+          if (result && result.success) {
+            await refreshLicenseStatus();
+            await refreshDeckEntitlements();
+            paintLicensePreferences(result.status || cachedStatus);
+            if (window.vdRavenSetup && typeof window.vdRavenSetup.applyAiDashboardVisibility === 'function') {
+              await window.vdRavenSetup.applyAiDashboardVisibility();
+            }
+            await refreshUpgradeBanners();
+            showLicenseFeedback('License deactivated on this PC. You are on the Free plan.', 'info');
+          } else {
+            showLicenseFeedback((result && result.error) || 'Deactivate failed.', 'error');
           }
+        } catch (err) {
+          showLicenseFeedback((err && err.message) || 'Deactivate failed.', 'error');
+        } finally {
+          deactivateBtn.disabled = false;
         }
       });
     }
 
     if (revalidateBtn) {
       revalidateBtn.addEventListener('click', async () => {
-        await window.electronAPI.licenseRevalidate();
-        await refreshLicenseStatus();
-        paintLicensePreferences(cachedStatus);
+        revalidateBtn.disabled = true;
+        try {
+          const result = await window.electronAPI.licenseRevalidate();
+          await refreshLicenseStatus();
+          await refreshDeckEntitlements();
+          const status = (result && result.status) || cachedStatus;
+          paintLicensePreferences(status);
+          await refreshUpgradeBanners();
+          if (result && result.skipped) {
+            showLicenseFeedback('No license key saved on this PC to re-check.', 'info');
+          } else if (status && status.licensed) {
+            showLicenseFeedback(
+              `License OK — Pro is active (${proUnlockSummary(status)}).`,
+              'success',
+            );
+          } else {
+            const reason =
+              (status && status.message) ||
+              (result && result.error) ||
+              'License check failed. Enter a valid key or try again.';
+            showLicenseFeedback(reason, 'error');
+          }
+        } catch (err) {
+          showLicenseFeedback((err && err.message) || 'License re-check failed.', 'error');
+        } finally {
+          revalidateBtn.disabled = false;
+        }
       });
     }
   }
@@ -287,6 +353,7 @@
     applyLockedStylesToCard,
     loadLicensePreferencesPanel,
     showUpsell,
+    showLicenseFeedback,
     refreshUpgradeBanners,
   };
 

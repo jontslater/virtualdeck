@@ -17,14 +17,22 @@ assert.ok(html.includes('se-widget-panel.js'));
 
 assert.ok(panelJs.includes('seWidgetImportZip'));
 assert.ok(panelJs.includes('data-se-sim'));
+assert.ok(panelJs.includes('scheduleLiveFieldSave'));
+assert.ok(panelJs.includes('se-font-select') || panelJs.includes('googleFont'));
+assert.ok(panelJs.includes('seWidgetDuplicate'));
+assert.ok(html.includes('se-widget-duplicate-btn'));
+assert.ok(html.includes('se-widget-copy-url-btn'));
+assert.ok(html.includes('se-widget-url-list'));
 
 assert.ok(preload.includes('seWidgetGetPanelState'));
 assert.ok(preload.includes('get-se-widget-url'));
+assert.ok(preload.includes('seWidgetDuplicate'));
 assert.ok(preload.includes('se-widget-open-help'));
 assert.ok(preload.includes('seWidgetOpenHelp'));
 
 assert.ok(main.includes('/se-widget'));
 assert.ok(main.includes('se-widget-import-zip'));
+assert.ok(main.includes('se-widget-duplicate'));
 assert.ok(main.includes('se-widget-open-help'));
 
 const constants = fs.readFileSync(path.join(__dirname, 'lib/se-widget/constants.js'), 'utf8');

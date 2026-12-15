@@ -85,4 +85,7 @@ assertAa('Activity notice on cream', '#3B2314', '#F3E6D3');
 assertAa('Lock status on sound strip', '#3B2314', '#FFF8EB');
 assertAa('Master label on cream', '#3B2314', '#F3E6D3');
 
+const { isHiddenSkinId } = require('./lib/skins-catalog');
+assert.strictEqual(isHiddenSkinId('thanksgiving'), true, 'Thanksgiving must stay hidden from Themes');
+
 console.log('✅ test-thanksgiving-skin.js passed (including WCAG AA contrast checks)');

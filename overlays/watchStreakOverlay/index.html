@@ -7,8 +7,9 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 1920px;
-      height: 1080px;
+      width: 100%;
+      height: 100%;
+      margin: 0;
       overflow: hidden;
       background: transparent;
       font-family: 'Segoe UI', system-ui, sans-serif;
@@ -26,18 +27,23 @@
     #stage {
       width: 1920px;
       height: 1080px;
-      position: relative;
+      position: absolute;
+      left: 50%;
+      top: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       pointer-events: none;
+      transform-origin: center center;
     }
     #fx-canvas {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      left: 50%;
+      top: 50%;
+      width: 1920px;
+      height: 1080px;
       pointer-events: none;
+      transform-origin: center center;
     }
   </style>
   <style>
@@ -65,12 +71,12 @@
     }
     #alert-root.visible {
       opacity: 1;
-      transform: translateY(0) scale(var(--ws-scale, 1));
+      transform: translateY(0) scale(calc(var(--ws-scale, 1) * var(--ws-fit, 1)));
     }
     #alert-root.hold-peak {
       animation: none !important;
       opacity: 1 !important;
-      transform: translateY(0) scale(var(--ws-scale, 1)) !important;
+      transform: translateY(0) scale(calc(var(--ws-scale, 1) * var(--ws-fit, 1))) !important;
       filter: brightness(1.12);
     }
     #alert-root.builtin-card-off {
@@ -214,11 +220,27 @@
 
       function fitStage() {
         const stage = document.getElementById('stage');
+        const canvas = document.getElementById('fx-canvas');
         const sx = window.innerWidth / 1920;
         const sy = window.innerHeight / 1080;
         const s = Math.min(sx, sy) || 1;
-        stage.style.transformOrigin = '0 0';
-        stage.style.transform = s === 1 ? 'none' : 'scale(' + s + ')';
+        const transform = 'translate(-50%, -50%) scale(' + s + ')';
+        if (stage) stage.style.transform = transform;
+        if (canvas) canvas.style.transform = transform;
+        // Shrink oversized alert content so high-tier scales never crop.
+        const root = document.getElementById('alert-root');
+        if (root && root.classList.contains('visible')) {
+          root.style.setProperty('--ws-fit', '1');
+          const pad = 24;
+          const maxW = 1920 - pad * 2;
+          const maxH = 1080 - pad * 2;
+          const rect = root.getBoundingClientRect();
+          // Convert viewport rect back to stage coords (stage is scaled by s).
+          const w = s > 0 ? rect.width / s : rect.width;
+          const h = s > 0 ? rect.height / s : rect.height;
+          const fit = Math.min(1, maxW / Math.max(w, 1), maxH / Math.max(h, 1));
+          root.style.setProperty('--ws-fit', String(fit > 0 ? fit : 1));
+        }
       }
       window.addEventListener('resize', fitStage);
       fitStage();
@@ -403,6 +425,7 @@
         if (hasMedia) mountMedia(payload);
         requestAnimationFrame(function () {
           root.classList.add('visible');
+          requestAnimationFrame(fitStage);
         });
         if (effect === 'epic' || effect === 'confetti' || effect === 'burst' || effect === 'flare') {
           sparkBurst(Number(payload.streakCount) || 10);

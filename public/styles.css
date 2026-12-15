@@ -5533,6 +5533,21 @@ input[type="color"]::-webkit-color-swatch {
   background: rgba(255, 107, 107, 0.06);
   border-radius: 8px;
   box-sizing: border-box;
+  /* Occupied cells sit above cards — must not steal pointerdown or drag never starts. */
+  pointer-events: none;
+}
+
+/* Enable cell hit-testing only while a drag is in progress. */
+body.vd-dragging .drop-slot.drop-slot-cell {
+  pointer-events: auto;
+}
+
+#sound-grid.drag-mode .sound-card:not(#add-sound-card) {
+  cursor: grab;
+}
+
+#sound-grid.drag-mode .sound-card.dragging {
+  cursor: grabbing;
 }
 
 .drop-slot.drop-slot-cell.slot-active {

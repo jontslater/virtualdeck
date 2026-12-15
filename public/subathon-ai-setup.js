@@ -63,9 +63,26 @@
     return false;
   }
 
+  async function promptProRequired() {
+    await refreshSubathonAiGate();
+    if (window.vdUpgradePrompt && typeof window.vdUpgradePrompt.promptAtMoment === 'function') {
+      await window.vdUpgradePrompt.promptAtMoment('aiPro', {
+        benefit:
+          'Set up subathon rewards from an image or voice with VirtualDeck Pro (bring your own AI API key).',
+      });
+      return;
+    }
+    if (window.vdLicense && typeof window.vdLicense.showUpsell === 'function') {
+      window.vdLicense.showUpsell(
+        'Set up from image or voice is a Pro feature. Open Preferences → License to upgrade.',
+        'aiPro',
+      );
+    }
+  }
+
   async function runExtract({ text, imageDataUrl }) {
     if (!(await hasProAi())) {
-      await refreshSubathonAiGate();
+      await promptProRequired();
       return;
     }
     if (!(await ensureApiKeyOrPrompt())) return;
@@ -96,7 +113,7 @@
 
   async function onImageFile(file) {
     if (!(await hasProAi())) {
-      await refreshSubathonAiGate();
+      await promptProRequired();
       return;
     }
     if (!file || !file.type.startsWith('image/')) {
@@ -148,7 +165,7 @@
 
     $('subathon-ai-voice-btn')?.addEventListener('click', async () => {
       if (!(await hasProAi())) {
-        await refreshSubathonAiGate();
+        await promptProRequired();
         return;
       }
       const text = window.prompt(
@@ -159,7 +176,7 @@
 
     $('subathon-ai-text-btn')?.addEventListener('click', async () => {
       if (!(await hasProAi())) {
-        await refreshSubathonAiGate();
+        await promptProRequired();
         return;
       }
       const text = $('subathon-ai-text-input')?.value?.trim();
