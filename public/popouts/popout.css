@@ -520,6 +520,7 @@ body {
   display: none;
 }
 
+/* Pop-out deck button bar only — main dashboard #sound-grid stays a CSS grid. */
 .popout-box-buttons-row {
   display: flex;
   flex-direction: row;

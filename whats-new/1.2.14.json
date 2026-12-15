@@ -41,7 +41,7 @@
     {
       "id": "popout-button-wrap",
       "title": "Pop-out buttons wrap",
-      "body": "Dashboard/pop-out deck buttons wrap into multiple rows instead of a single horizontal scrollbar."
+      "body": "In the pop-out window only, the deck button bar wraps into multiple rows instead of a single horizontal scrollbar. The main dashboard deck layout is unchanged."
     }
   ]
 }

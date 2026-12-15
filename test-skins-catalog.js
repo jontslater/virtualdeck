@@ -44,6 +44,17 @@ const dragCss = fs.readFileSync(path.join(__dirname, 'public/styles.css'), 'utf8
 assert.ok(dragCss.includes('body.vd-dragging .drop-slot.drop-slot-cell'), 'drag cells enable on drag');
 
 const popCss = fs.readFileSync(path.join(__dirname, 'public/popouts/popout.css'), 'utf8');
-assert.ok(popCss.includes('flex-wrap: wrap'), 'popout buttons wrap');
+assert.ok(/\.popout-box-buttons-row\s*\{[^}]*flex-wrap:\s*wrap/s.test(popCss), 'popout buttons wrap');
+assert.ok(!/overflow-x:\s*auto/.test(popCss.match(/\.popout-box-buttons-row\s*\{[^}]*\}/s)?.[0] || ''), 'popout buttons no H-scroll');
+
+const mainDeckCss = fs.readFileSync(path.join(__dirname, 'public/styles.css'), 'utf8');
+assert.ok(
+  /#sound-grid\s*\{[^}]*grid-template-columns:\s*repeat\(\s*auto-fit/s.test(mainDeckCss),
+  'main deck keeps CSS grid auto-fit columns'
+);
+assert.ok(
+  !/\.popout-box-buttons-row/.test(mainDeckCss),
+  'main styles.css does not redefine pop-out button wrap'
+);
 
 console.log('✅ test-skins-catalog.js passed');
