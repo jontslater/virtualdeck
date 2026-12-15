@@ -149,7 +149,7 @@
       }
     }
     if (typeof showCustomAlert === 'function') {
-      showCustomAlert('This feature opens from the Tools menu once it is available in your build.', 'info');
+      showCustomAlert('This feature opens from the Stream or Raven menus once it is available in your build.', 'info');
     }
   }
 
@@ -222,7 +222,7 @@
         {
           id: 'talk-prompts-entry',
           title: 'Talk prompts and random facts',
-          body: 'Under Tools → Raven AI → Talk Prompts and Random Facts, configure streamer-only reminders and Pro “Did you know…” talking points (never sent to Twitch chat).',
+          body: 'Under Raven → Talk Prompts & Random Facts, configure streamer-only reminders and Pro “Did you know…” talking points (never sent to Twitch chat).',
         },
         {
           id: 'deck-grid-toolbar',
