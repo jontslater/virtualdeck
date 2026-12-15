@@ -55,7 +55,8 @@ assert.strictEqual(giftSec, 360);
 const multCfg = migrateSubathonConfig({ multiplier: 2, multiplierExpiresAtMs: Date.now() + 60000 });
 assert.strictEqual(getActiveMultiplier(multCfg), 2);
 
-const cap = applyMaxEndCap(10000, 20000, Date.now() + 15000);
+const nowFixed = 1_700_000_000_000;
+const cap = applyMaxEndCap(10000, 20000, nowFixed + 15000, nowFixed);
 assert.strictEqual(cap.addedMs, 5000);
 
 assert.strictEqual(formatDurationMs(3661000), '1:01:01');

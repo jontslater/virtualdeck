@@ -1,7 +1,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body {
-  width: 1920px;
-  height: 1080px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: transparent;
 }
@@ -10,11 +10,22 @@ html.subathon-embed-preview body {
   width: 100%;
   height: 100%;
 }
+#subathon-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center center;
+  pointer-events: none;
+}
 #subathon-root {
   position: absolute;
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
+  max-width: 96%;
+  max-height: 96%;
 }
 .hidden { display: none !important; }
 

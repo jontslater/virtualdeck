@@ -2186,6 +2186,7 @@
               <div class="hydration-row">
                 <select id="se-widget-select" style="flex:1"></select>
                 <button type="button" id="se-widget-import-btn" class="action-btn secondary">Import .zip…</button>
+                <button type="button" id="se-widget-duplicate-btn" class="action-btn secondary" title="Add another tracker with its own OBS URL">Add another…</button>
               </div>
             </details>
             <details class="se-widget-section" open>
@@ -2234,7 +2235,12 @@
             </details>
             <details class="se-widget-section" open>
               <summary><h4 style="display:inline;margin:0">OBS browser source</h4></summary>
-              <code id="se-widget-overlay-url">http://localhost:8080/se-widget</code>
+              <p style="font-size:11px;color:var(--text-tertiary);margin:0 0 8px">Each widget has its own URL — add one Browser Source per tracker. Look changes push live; Save still persists.</p>
+              <div class="hydration-row">
+                <code id="se-widget-overlay-url" style="flex:1;word-break:break-all">http://localhost:8080/se-widget</code>
+                <button type="button" id="se-widget-copy-url-btn" class="action-btn secondary">Copy</button>
+              </div>
+              <div id="se-widget-url-list" style="margin-top:10px;display:flex;flex-direction:column;gap:6px"></div>
             </details>
           </div>
           <aside>
@@ -2287,11 +2293,12 @@
               </div>
             </details>
             <details class="subathon-section" open>
-              <summary><strong>Set up from image or voice (AI)</strong></summary>
+              <summary><strong>Set up from image or voice (AI)</strong> <span class="pro-badge pro-badge-inline" title="VirtualDeck Pro feature">PRO</span></summary>
               <div id="subathon-ai-free-upsell" class="subathon-ai-upsell hidden">
                 <p class="subathon-ai-upsell-copy">
                   <strong>Update your subathon goals easier:</strong> drop in your rules image or just say them.
-                  <strong>Pro feature</strong> — uses <strong>your own AI API key</strong> (bring your own key; VirtualDeck does not include model access).
+                  <span class="pro-badge pro-badge-inline" title="VirtualDeck Pro feature">PRO</span>
+                  — uses <strong>your own AI API key</strong> (bring your own key; VirtualDeck does not include model access).
                 </p>
                 <p class="subathon-ai-byok-note">You can still set all reward fields manually in the sections below on the free plan.</p>
                 <div class="subathon-row subathon-ai-upsell-actions">

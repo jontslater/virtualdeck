@@ -4,6 +4,7 @@
 (function () {
   const state = { config: null, overlayUrl: '', previewReady: false };
   let previewTimer = null;
+  let liveSaveTimer = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -182,6 +183,32 @@
   function schedulePreview() {
     if (previewTimer) clearTimeout(previewTimer);
     previewTimer = setTimeout(() => pushPreviewToFrame(), 80);
+  }
+
+  function scheduleLiveOverlaySave() {
+    clearTimeout(liveSaveTimer);
+    liveSaveTimer = setTimeout(async () => {
+      if (!api('saveHydrationConfig')) return;
+      try {
+        const existing = state.config || (await api('getHydrationConfig')());
+        const merged = collectForm(existing);
+        merged.currentProgress = existing?.currentProgress;
+        merged.progressHistory = existing?.progressHistory;
+        merged.dailyStreak = existing?.dailyStreak;
+        const res = await api('saveHydrationConfig')(merged);
+        if (res && res.success) {
+          state.config = merged;
+          pushPreviewToFrame();
+        }
+      } catch (err) {
+        console.warn('[Hydration] live overlay save failed', err);
+      }
+    }, 450);
+  }
+
+  function onAppearanceInput() {
+    schedulePreview();
+    scheduleLiveOverlaySave();
   }
 
   function collectForm(existing) {
@@ -387,7 +414,7 @@
     $('hydration-reward-select')?.addEventListener('change', () => {
       const opt = $('hydration-reward-select')?.options[$('hydration-reward-select').selectedIndex];
       if ($('hydration-reward-id')) $('hydration-reward-id').value = opt?.dataset?.rewardId || '';
-      schedulePreview();
+      onAppearanceInput();
     });
     $('hydration-match-theme')?.addEventListener('change', async (e) => {
       if (!e.target.checked) return;
@@ -402,15 +429,15 @@
       setField('hydration-plate-color-hex', parsed.hex);
       setField('hydration-plate-opacity', parsed.opacity);
       syncPlateHiddenField();
-      schedulePreview();
+      onAppearanceInput();
     });
     $('hydration-plate-opacity')?.addEventListener('input', () => {
       syncPlateHiddenField();
-      schedulePreview();
+      onAppearanceInput();
     });
     const scroll = document.querySelector('#hydration-panel-modal .hydration-scroll');
-    scroll?.addEventListener('input', schedulePreview);
-    scroll?.addEventListener('change', schedulePreview);
+    scroll?.addEventListener('input', onAppearanceInput);
+    scroll?.addEventListener('change', onAppearanceInput);
 
     if (api('onHydrationStateChanged')) {
       api('onHydrationStateChanged')((data) => {

@@ -50,6 +50,15 @@
     return cfg.backgroundColor || 'rgba(12, 16, 24, 0.82)';
   }
 
+  function fitStage() {
+    const stage = document.getElementById('subathon-stage');
+    if (!stage) return;
+    const sx = window.innerWidth / 1920;
+    const sy = window.innerHeight / 1080;
+    const s = Math.min(sx, sy) || 1;
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+
   function applyLayout() {
     const root = document.getElementById('subathon-root');
     const plate = document.getElementById('subathon-plate');
@@ -58,8 +67,9 @@
     const ring = document.getElementById('subathon-progress-ring');
     if (!root || !plate) return;
 
+    // Default near vertical center so the timer is not clipped at the top of common OBS sizes.
     root.style.left = `${currentConfig.positionX ?? 50}%`;
-    root.style.top = `${currentConfig.positionY ?? 12}%`;
+    root.style.top = `${currentConfig.positionY ?? 50}%`;
 
     const layout = currentConfig.layoutStyle || 'boxed';
     plate.className = `subathon-plate layout-${layout}`;
@@ -184,6 +194,9 @@
   });
 
   window.__subathonDemoUpdate = (data) => updateSubathon(data);
+
+  window.addEventListener('resize', fitStage);
+  fitStage();
 
   if (isPreviewMode()) {
     document.documentElement.classList.add('subathon-embed-preview');
