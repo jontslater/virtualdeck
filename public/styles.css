@@ -2075,6 +2075,18 @@ body.vd-dragging .sound-card.draggable:hover {
 .modal-close { position: absolute; right: 8px; top: 8px; background: transparent; border: none; color: #bbb; font-size: 18px; cursor: pointer; }
 .about-version { margin-top: 6px; font-size: 14px; color: #ccc; }
 .about-desc { margin-top: 8px; color: #bbb; font-size: 13px; }
+.about-privacy-note {
+  margin-top: 14px;
+  max-width: 360px;
+  color: #999;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.usage-stats-prefs-link {
+  color: var(--accent, #6cb6ff);
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* Make the about modal absolutely centered and independent of other modals */
 #about-modal {

@@ -701,6 +701,10 @@
         <img src="logo.png" alt="VirtualDeck" class="about-logo">
         <div id="about-version" class="about-version">Version: ...</div>
         <p id="about-desc" class="about-desc">Loading description...</p>
+        <p class="about-privacy-note">
+          Privacy: optional anonymous daily usage stats (install id, version, platform, first-run day, Pro status only).
+          Turn them off anytime in Preferences → Privacy.
+        </p>
       </div>
     </div>
   </div>
@@ -1655,6 +1659,18 @@
             <button type="button" id="preferences-whats-new-btn" class="preference-button">What&apos;s new…</button>
             <button type="button" id="preferences-feedback-btn" class="preference-button">Send feedback / Request a feature…</button>
             <small>Tell us how VirtualDeck is working and what you want next. Optional email if you want a reply.</small>
+          </div>
+        </div>
+
+        <!-- Privacy / anonymous usage stats -->
+        <div class="preferences-section" id="preferences-privacy-section">
+          <h3>Privacy</h3>
+          <div class="preference-item">
+            <label for="usage-stats-enabled-checkbox">
+              <input type="checkbox" id="usage-stats-enabled-checkbox" checked />
+              Share anonymous usage stats
+            </label>
+            <small>Once per day VirtualDeck sends only a random install id, app version, platform, first-run day, and whether Pro is active — no Twitch names, tokens, or deck content.</small>
           </div>
         </div>
 
@@ -3873,6 +3889,7 @@
   <script src="upgrade-prompt.js"></script>
   <script src="license-ui.js"></script>
   <script src="feedback-ui.js"></script>
+  <script src="usage-stats-ui.js"></script>
   <script src="whats-new-ui.js"></script>
   <script src="help-links.js"></script>
   <script src="setup-guides-viewer.js"></script>

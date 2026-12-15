@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/api/feedback", "destination": "/api/feedback" }]
+  "rewrites": [
+    { "source": "/api/feedback", "destination": "/api/feedback" },
+    { "source": "/api/ping", "destination": "/api/ping" },
+    { "source": "/api/stats", "destination": "/api/stats" }
+  ]
 }
