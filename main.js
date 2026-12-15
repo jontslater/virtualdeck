@@ -704,10 +704,19 @@ function ensureUserData() {
   }
 
   try {
-    if (!fs.existsSync(userSkinsDir)) {
-      fs.mkdirSync(userSkinsDir, { recursive: true });
-      if (fs.existsSync(defaultSkinsDir)) {
+    fs.mkdirSync(userSkinsDir, { recursive: true });
+    if (fs.existsSync(defaultSkinsDir)) {
+      // First install: full tree. Upgrades: copy only missing bundled skins
+      // (e.g. christmas-neon added after an older install already had skins/).
+      const { syncBundledSkins } = require('./lib/skins-catalog');
+      const seededEmpty = fs.readdirSync(userSkinsDir).length === 0;
+      if (seededEmpty) {
         copyTreeSync(defaultSkinsDir, userSkinsDir);
+      } else {
+        const { copied } = syncBundledSkins(defaultSkinsDir, userSkinsDir);
+        if (copied.length) {
+          console.log('[ensureUserData] Synced missing bundled skins:', copied.join(', '));
+        }
       }
     }
   } catch (err) {
@@ -1384,7 +1393,11 @@ function startOverlayServer() {
         });
         res.end(html);
       });
-    } else if (url.pathname === '/se-widget' || url.pathname === '/se-widget/') {
+    } else if (
+      url.pathname === '/se-widget' ||
+      url.pathname === '/se-widget/' ||
+      url.pathname.startsWith('/se-widget/')
+    ) {
       if (!seWidgetService) {
         res.writeHead(503);
         res.end('SE widget service unavailable');
@@ -1393,7 +1406,15 @@ function startOverlayServer() {
       try {
         seWidgetService.ensureSampleInstalled();
         const previewBg = url.searchParams.get('preview') === '1' ? '#0d0d14' : undefined;
-        const html = seWidgetService.buildHostHtml(undefined, previewBg ? { previewBackground: previewBg } : {});
+        let widgetId;
+        const pathMatch = url.pathname.match(/^\/se-widget\/([^/]+)\/?$/);
+        if (pathMatch) {
+          widgetId = decodeURIComponent(pathMatch[1]);
+        }
+        const html = seWidgetService.buildHostHtml(
+          widgetId,
+          previewBg ? { previewBackground: previewBg } : {},
+        );
         if (!html) {
           res.writeHead(404);
           res.end('No active widget');
@@ -1774,14 +1795,14 @@ function startOverlayServer() {
     if (overlayName === 'se-widget' && seWidgetService) {
       try {
         seWidgetService.ensureSampleInstalled();
-        ws.send(JSON.stringify({
-          type: 'seWidgetInit',
-          load: seWidgetService.buildLoadPayload({
-            username: twitchUserName || 'virtualdeck',
-            displayName: twitchUserName || 'VirtualDeck',
-          }),
-          kvStore: seWidgetService.getKvStore(),
-        }));
+        // Prefer widget id from ?widget=… query (per-URL browser sources).
+        const qWidget = url.searchParams.get('widget');
+        if (qWidget) ws.seWidgetId = qWidget;
+        ws.send(
+          JSON.stringify(
+            seWidgetService.makeWsMessages(ws.seWidgetId),
+          ),
+        );
       } catch (seErr) {
         console.warn('Failed to send SE widget init:', seErr.message || seErr);
       }
@@ -1828,6 +1849,19 @@ function startOverlayServer() {
             type: 'error', 
             message: 'Authentication required for this message type. Add ?token=YOUR_TOKEN to connection URL.' 
           }));
+          return;
+        }
+
+        if (data.type === 'seWidgetHello' && overlayName === 'se-widget') {
+          const wid = data.widgetId != null ? String(data.widgetId).trim() : '';
+          if (wid) ws.seWidgetId = wid;
+          if (seWidgetService) {
+            try {
+              ws.send(JSON.stringify(seWidgetService.makeWsMessages(ws.seWidgetId)));
+            } catch (helloErr) {
+              console.warn('SE widget hello reload failed:', helloErr.message || helloErr);
+            }
+          }
           return;
         }
 
@@ -3503,9 +3537,28 @@ ipcMain.handle('se-widget-reload-overlay', async () => {
   return { ok: true };
 });
 
-ipcMain.handle('get-se-widget-url', async () => {
+ipcMain.handle('get-se-widget-url', async (_event, widgetId) => {
   const port = overlayServerPort || 8080;
-  return seWidgetService ? seWidgetService.getSeWidgetUrl(port) : `http://localhost:${port}/se-widget`;
+  return seWidgetService
+    ? seWidgetService.getSeWidgetUrl(port, widgetId)
+    : `http://localhost:${port}/se-widget`;
+});
+
+ipcMain.handle('se-widget-duplicate', async (_event, sourceId) => {
+  if (!seWidgetService) return { ok: false, errors: ['Service unavailable'] };
+  try {
+    const result = seWidgetService.duplicateWidget(sourceId);
+    if (result.ok) {
+      seWidgetService.sendWidgetLoad(overlayClients, overlayRegistry, {
+        username: twitchUserName || 'virtualdeck',
+        displayName: twitchUserName || 'VirtualDeck',
+      });
+      notifySeWidgetRenderer();
+    }
+    return result;
+  } catch (e) {
+    return { ok: false, errors: [e.message || String(e)] };
+  }
 });
 
 ipcMain.handle('se-widget-open-help', async () => {
@@ -5597,38 +5650,12 @@ function findSkinFiles(dir, baseDir = dir, files = []) {
 // Get available skins from the skins directory
 ipcMain.handle('get-available-skins', async () => {
   try {
-    const skins = [];
-    if (!fs.existsSync(userSkinsDir)) {
-      return skins;
+    const { listAvailableSkins, syncBundledSkins } = require('./lib/skins-catalog');
+    // Ensure newly bundled skins (e.g. christmas-neon) appear after upgrades.
+    if (fs.existsSync(defaultSkinsDir)) {
+      syncBundledSkins(defaultSkinsDir, userSkinsDir);
     }
-    
-    // Find all JSON files recursively
-    const skinFiles = findSkinFiles(userSkinsDir);
-    
-    for (const skinPath of skinFiles) {
-      try {
-        const skinData = JSON.parse(fs.readFileSync(skinPath, 'utf-8'));
-        if (skinData.name && skinData.version) {
-          // Get relative path from userSkinsDir for id generation
-          const relativePath = path.relative(userSkinsDir, skinPath);
-          const id = relativePath.replace(/\\/g, '/').replace(/\.json$/, '');
-          
-          skins.push({
-            id: id,
-            name: skinData.name,
-            description: skinData.description || '',
-            version: skinData.version,
-            author: skinData.author || '',
-            filename: path.basename(skinPath),
-            fullPath: relativePath
-          });
-        }
-      } catch (err) {
-        console.warn(`Failed to parse skin file ${skinPath}:`, err);
-      }
-    }
-    
-    return skins.sort((a, b) => a.name.localeCompare(b.name));
+    return listAvailableSkins(userSkinsDir);
   } catch (error) {
     console.error('Error loading available skins:', error);
     return [];
@@ -5692,33 +5719,8 @@ ipcMain.handle('show-import-skin-dialog', async () => {
 // Handle delete skin dialog
 ipcMain.handle('show-delete-skin-dialog', async () => {
   try {
-    // Get available skins using the same recursive function
-    const skins = [];
-    if (fs.existsSync(userSkinsDir)) {
-      const skinFiles = findSkinFiles(userSkinsDir);
-      
-      for (const skinPath of skinFiles) {
-        try {
-          const skinData = JSON.parse(fs.readFileSync(skinPath, 'utf-8'));
-          if (skinData.name && skinData.version) {
-            const relativePath = path.relative(userSkinsDir, skinPath);
-            const id = relativePath.replace(/\\/g, '/').replace(/\.json$/, '');
-            
-            skins.push({
-              id: id,
-              name: skinData.name,
-              description: skinData.description || '',
-              version: skinData.version,
-              author: skinData.author || '',
-              filename: path.basename(skinPath),
-              fullPath: relativePath
-            });
-          }
-        } catch (err) {
-          console.warn(`Failed to parse skin file ${skinPath}:`, err);
-        }
-      }
-    }
+    const { listAvailableSkins } = require('./lib/skins-catalog');
+    const skins = listAvailableSkins(userSkinsDir);
     
     if (skins.length === 0) {
       return { canceled: true, message: 'No custom themes found to delete.' };
@@ -8266,34 +8268,11 @@ app.whenReady().then(() => {
   async function rebuildMenu() {
     try {
       console.log('Rebuilding menu with themes and skins...');
-      // Get available skins using recursive search
-      const skins = [];
-      if (fs.existsSync(userSkinsDir)) {
-        const skinFiles = findSkinFiles(userSkinsDir);
-        console.log(`Found ${skinFiles.length} skin files in skins directory (including subdirectories)`);
-        
-        for (const skinPath of skinFiles) {
-          try {
-            const skinData = JSON.parse(fs.readFileSync(skinPath, 'utf-8'));
-            if (skinData.name && skinData.version) {
-              const relativePath = path.relative(userSkinsDir, skinPath);
-              const id = relativePath.replace(/\\/g, '/').replace(/\.json$/, '');
-              
-              skins.push({
-                id: id,
-                name: skinData.name,
-                description: skinData.description || '',
-                version: skinData.version,
-                author: skinData.author || '',
-                filename: path.basename(skinPath)
-              });
-            }
-          } catch (err) {
-            console.warn(`Failed to parse skin file ${skinPath}:`, err);
-          }
-        }
+      const { listAvailableSkins, syncBundledSkins } = require('./lib/skins-catalog');
+      if (fs.existsSync(defaultSkinsDir)) {
+        syncBundledSkins(defaultSkinsDir, userSkinsDir);
       }
-      const sortedSkins = skins.sort((a, b) => a.name.localeCompare(b.name));
+      const sortedSkins = listAvailableSkins(userSkinsDir);
       console.log(`Loaded ${sortedSkins.length} skins:`, sortedSkins.map(s => s.name));
       
       // Build integrated themes submenu (themes + skins)
