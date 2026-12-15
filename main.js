@@ -82,6 +82,14 @@ const {
 const { sanitizeFeedbackPayload, postFeedbackPayload } = require('./lib/feedback/submit');
 const { FEEDBACK_PROMPT_DELAY_MS } = require('./lib/feedback/constants');
 const { isFeedbackEndpointConfigured } = require('./lib/feedback/config');
+const {
+  ensureUsageStatsIdentity,
+  getUsageStatsState,
+  shouldSendUsagePing,
+  markUsagePingSent,
+  patchUsageStatsInPreferences,
+} = require('./lib/usage-stats/state');
+const { buildUsageStatsPayload, postUsageStatsPing } = require('./lib/usage-stats/ping');
 const { createHydrationService } = require('./lib/hydration-service');
 
 process.on('unhandledRejection', (reason) => {
@@ -4414,6 +4422,46 @@ ipcMain.handle('feedback-submit', async (_event, body) => {
   return postFeedbackPayload(sanitized.payload);
 });
 
+ipcMain.handle('usage-stats-get-state', async () => {
+  try {
+    const { preferences, usageStats, created } = ensureUsageStatsIdentity(getStoredPreferences());
+    if (created) {
+      saveStoredPreferences(preferences);
+    }
+    return {
+      enabled: usageStats.enabled !== false,
+      privacyNoticeShown: Boolean(usageStats.privacyNoticeShown),
+      firstRunDay: usageStats.firstRunDay || null,
+    };
+  } catch (error) {
+    return { enabled: true, privacyNoticeShown: true, error: error && error.message };
+  }
+});
+
+ipcMain.handle('usage-stats-set-enabled', async (_event, enabled) => {
+  try {
+    const next = patchUsageStatsInPreferences(getStoredPreferences(), {
+      enabled: enabled !== false,
+    });
+    saveStoredPreferences(next);
+    return { ok: true, enabled: getUsageStatsState(next).enabled !== false };
+  } catch (error) {
+    return { ok: false, error: error && error.message };
+  }
+});
+
+ipcMain.handle('usage-stats-ack-privacy-notice', async () => {
+  try {
+    const next = patchUsageStatsInPreferences(getStoredPreferences(), {
+      privacyNoticeShown: true,
+    });
+    saveStoredPreferences(next);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error && error.message };
+  }
+});
+
 // Get connected overlays
 ipcMain.handle('get-connected-overlays', async () => {
   try {
@@ -6752,6 +6800,53 @@ function recordFeedbackAppSession() {
   }
 }
 
+function readAppVersionForStats() {
+  try {
+    const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8'));
+    return packageJson.version || 'unknown';
+  } catch (_) {
+    return 'unknown';
+  }
+}
+
+/**
+ * Anonymous usage ping: at most once per local calendar day, main process only.
+ * Fire-and-forget — never blocks or slows startup.
+ */
+function maybeSendUsageStatsPing() {
+  try {
+    const { preferences, usageStats } = ensureUsageStatsIdentity(getStoredPreferences());
+    saveStoredPreferences(preferences);
+    if (!shouldSendUsagePing(usageStats)) {
+      return;
+    }
+    const proLicense = Boolean(
+      licenseManager &&
+        licenseManager.getEntitlements &&
+        licenseManager.getEntitlements().licensed,
+    );
+    const built = buildUsageStatsPayload(usageStats, {
+      appVersion: readAppVersionForStats(),
+      platform: process.platform,
+      proLicense,
+    });
+    if (!built.ok) {
+      return;
+    }
+    // Mark the day before awaiting so a slow/failed network never retries in a loop today.
+    saveStoredPreferences(markUsagePingSent(getStoredPreferences()));
+    void postUsageStatsPing(built.payload).then((result) => {
+      if (!result || !result.ok) {
+        // Silent by design — do not bother the user or block startup.
+      }
+    }).catch(() => {
+      /* ignore */
+    });
+  } catch (error) {
+    console.warn('[UsageStats] Ping skipped:', error && error.message);
+  }
+}
+
 function initAppUpdater() {
   if (appUpdater) return appUpdater;
   appUpdater = createAppUpdater({
@@ -6787,6 +6882,7 @@ app.whenReady().then(() => {
   }
   createWindow();
   recordFeedbackAppSession();
+  maybeSendUsageStatsPing();
   try {
     initTwitchOAuthHost();
     setTimeout(() => {
@@ -7516,11 +7612,25 @@ app.whenReady().then(() => {
     try {
       console.log('Saving preferences:', preferences);
       const existing = getStoredPreferences();
+      const incoming = preferences && typeof preferences === 'object' ? preferences : {};
       const merged = {
         ...existing,
-        ...(preferences && typeof preferences === 'object' ? preferences : {}),
-        feedback: (existing && existing.feedback) || (preferences && preferences.feedback),
+        ...incoming,
+        feedback: (existing && existing.feedback) || incoming.feedback,
+        usageStats: {
+          ...getUsageStatsState(existing),
+          ...(incoming.usageStats && typeof incoming.usageStats === 'object'
+            ? incoming.usageStats
+            : {}),
+          // Prefer explicit checkbox from renderer when present
+          enabled:
+            typeof incoming.usageStatsEnabled === 'boolean'
+              ? incoming.usageStatsEnabled
+              : getUsageStatsState(existing).enabled,
+        },
       };
+      delete merged.usageStatsEnabled;
+      merged.usageStats = getUsageStatsState(merged);
       saveStoredPreferences(merged);
       if (preferences && Array.isArray(preferences.socials)) {
         const profile = loadProfile(currentActiveProfile);

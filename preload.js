@@ -164,6 +164,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   feedbackGetState: async () => ipcRenderer.invoke('feedback-get-state'),
   feedbackPatchState: async (patch) => ipcRenderer.invoke('feedback-patch-state', patch),
   feedbackSubmit: async (body) => ipcRenderer.invoke('feedback-submit', body),
+  usageStatsGetState: async () => ipcRenderer.invoke('usage-stats-get-state'),
+  usageStatsSetEnabled: async (enabled) => ipcRenderer.invoke('usage-stats-set-enabled', enabled),
+  usageStatsAckPrivacyNotice: async () => ipcRenderer.invoke('usage-stats-ack-privacy-notice'),
   // Profile Management
   getProfiles: async () => ipcRenderer.invoke('get-profiles'),
   getProfile: async (profileId) => ipcRenderer.invoke('get-profile', profileId),

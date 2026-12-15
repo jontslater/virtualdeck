@@ -301,6 +301,16 @@ if (process.env.VD_LICENSE_PROVIDER) {
   console.log('✅ Wrote feedback ingest URL:', feedbackPackagedPath);
 }
 
+{
+  const usageStatsPingUrl = String(process.env.VD_USAGE_STATS_PING_URL || '').trim();
+  const usageStatsPackaged = {
+    VD_USAGE_STATS_PING_URL: usageStatsPingUrl || 'https://virtualdeck.app/api/ping',
+  };
+  const usageStatsPackagedPath = path.join(__dirname, 'lib', 'usage-stats', 'packaged-endpoint.json');
+  fs.writeFileSync(usageStatsPackagedPath, JSON.stringify(usageStatsPackaged, null, 2));
+  console.log('✅ Wrote usage stats ping URL:', usageStatsPackagedPath);
+}
+
 console.log('🎉 Build preparation complete!');
 console.log(`📁 Test media files copied to: ${userDataPath}`);
 console.log('📋 Build info saved to: build-info.json');
