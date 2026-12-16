@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Games Overlay</title>
+  <link rel="stylesheet" href="/chat-games-overlay.css" />
+</head>
+<body>
+  <div id="cg-stage">
+    <header class="cg-header">
+      <div class="cg-brand" id="cg-brand">Chat Games</div>
+      <div class="cg-round-status" id="cg-round-status">Idle</div>
+    </header>
+
+    <section class="cg-word-panel" aria-label="Word game leaderboard">
+      <h2 class="cg-heading">Closest guesses</h2>
+      <p class="cg-sub" id="cg-sub">Waiting for the streamer to start a round…</p>
+      <ol id="cg-top-guesses" class="cg-guess-list"></ol>
+      <div id="cg-winner" class="cg-winner hidden"></div>
+      <div id="cg-secret" class="cg-secret hidden"></div>
+    </section>
+
+    <section class="cg-feed-panel" aria-label="Combined chat">
+      <h2 class="cg-heading">Combined chat</h2>
+      <div id="cg-tiktok-error" class="cg-error hidden"></div>
+      <div id="cg-feed" class="cg-feed"></div>
+    </section>
+  </div>
+  <script src="/chat-games-overlay.js"></script>
+</body>
+</html>
