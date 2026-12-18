@@ -1,13 +1,13 @@
 {
   "name": "Veedries",
-  "description": "Virtualdeck Veedries edition — near-black V monogram backdrop, pixel cyan accents, chunky silver deck buttons, fluffy white puppy mascot.",
-  "version": "1.0.0",
+  "description": "Virtualdeck Veedries edition — lightened deep slate/indigo surfaces, official V-in-lightbulb emblem, pixel cyan accents, chunky silver deck buttons.",
+  "version": "1.1.0",
   "author": "VirtualDeck × Veedries",
   "variables": {
-    "--bg-primary": "#070605",
-    "--bg-secondary": "#000014",
-    "--bg-tertiary": "#23064B",
-    "--bg-quaternary": "#1A0A36",
+    "--bg-primary": "#16142A",
+    "--bg-secondary": "#1E1B38",
+    "--bg-tertiary": "#332066",
+    "--bg-quaternary": "#3D2878",
     "--bg-quinary": "#41C4EC",
     "--text-primary": "#FFFFFF",
     "--text-secondary": "#D0D2D3",
@@ -22,28 +22,30 @@
     "--accent-secondary": "#F4CE25",
     "--accent-tertiary": "#C2FE13",
     "--accent-quaternary": "#DB80B1",
-    "--hover-bg": "#23064B",
-    "--active-bg": "#000014",
-    "--focus-bg": "#2E0A5E",
-    "--shadow-color": "rgba(0,0,0,0.65)",
+    "--hover-bg": "#3D2878",
+    "--active-bg": "#1E1B38",
+    "--focus-bg": "#3D2878",
+    "--shadow-color": "rgba(0,0,0,0.45)",
     "--shadow-hover": "rgba(65,196,236,0.45)",
     "--success-color": "#C2FE13",
     "--warning-color": "#F4CE25",
     "--error-color": "#DB80B1",
     "--info-color": "#41C4EC",
-    "--master-volume-track": "#23064B",
+    "--master-volume-track": "#332066",
     "--master-volume-thumb": "#41C4EC"
   },
-  "css": "body{background:#070605 !important;color:#FFFFFF !important} body::before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4gPCEtLSBEaWFnb25hbCBWIG1vbm9ncmFtIHRpbGUgaW5zcGlyZWQgYnkgVmVlZHJpZXMgYmFubmVyIChvcmlnaW5hbCBsaW5lIGFydCkgLS0+IDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ4IDQ4KSByb3RhdGUoLTI4KSB0cmFuc2xhdGUoLTQ4IC00OCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgb3BhY2l0eT0iMSI+IDwhLS0gTGlnaHRidWxiIG91dGxpbmUgLS0+IDxwYXRoIGQ9Ik00OCAxOCBDMzYgMTggMjggMjggMjggNDAgQzI4IDQ4IDMyIDU0IDM2IDU4IEwzNiA2NCBMNjAgNjQgTDYwIDU4IEM2NCA1NCA2OCA0OCA2OCA0MCBDNjggMjggNjAgMTggNDggMTggWiIvPiA8bGluZSB4MT0iMzgiIHkxPSI2OCIgeDI9IjU4IiB5Mj0iNjgiLz4gPGxpbmUgeDE9IjQwIiB5MT0iNzIiIHgyPSI1NiIgeTI9IjcyIi8+IDwhLS0gViAtLT4gPHBhdGggZD0iTTM4IDM0IEw0OCA1NCBMNTggMzQiIHN0cm9rZS13aWR0aD0iMy4yIi8+IDwhLS0gU3BhcmtzIC0tPiA8cmVjdCB4PSIyMiIgeT0iMzAiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8cmVjdCB4PSI3MCIgeT0iMzYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8Y2lyY2xlIGN4PSIyNCIgY3k9IjQ4IiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8Y2lyY2xlIGN4PSI3MiIgY3k9IjUyIiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8L2c+IDwvc3ZnPg==);background-repeat:repeat;background-size:112px 112px;opacity:0.1} body>.container,.app-shell,#app-root{position:relative;z-index:2} #app-menu-left{background:#000014 !important;border-bottom:3px solid #000 !important;box-shadow:0 4px 0 rgba(0,0,0,0.55)} .app-menu-left .menu-button{color:#D0D2D3 !important;font-weight:800 !important;text-transform:uppercase;letter-spacing:0.04em} .app-menu-left .menu-button:hover,.app-menu-left .menu-button[aria-expanded=\"true\"]{background:#41C4EC !important;color:#15224A !important;border:2px solid #000 !important;box-shadow:3px 3px 0 #000} #twitch-chat-container{background:#000014 url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4gPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMDAwMDE0Ii8+IDxnIG9wYWNpdHk9IjAuMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIxLjQiPiA8cGF0aCBkPSJNMjQgMjAgQzE4IDIwIDE0IDI1IDE0IDMxIEMxNCAzNSAxNiAzOCAxOCA0MCBMMTggNDMgTDMwIDQzIEwzMCA0MCBDMzIgMzggMzQgMzUgMzQgMzEgQzM0IDI1IDMwIDIwIDI0IDIwIFoiLz4gPHBhdGggZD0iTTIwIDI4IEwyNCAzNiBMMjggMjgiIHN0cm9rZS13aWR0aD0iMS44Ii8+IDwvZz4gPHJlY3QgeD0iNzAiIHk9IjU4IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBmaWxsPSIjNDFDNEVDIiBvcGFjaXR5PSIwLjI1Ii8+IDxyZWN0IHg9IjE4IiB5PSI3MCIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI0RCODBCMSIgb3BhY2l0eT0iMC4yMiIvPiA8L3N2Zz4=) repeat !important;border:3px solid #000 !important;box-shadow:5px 5px 0 rgba(0,0,0,0.65) !important;border-radius:0 !important} #twitch-chat-container .chat-header{background:#23064B !important;border-bottom:3px solid #000 !important} #twitch-chat-container .chat-title{color:#FFFFFF !important;font-weight:900 !important;text-transform:uppercase;letter-spacing:0.06em;text-shadow:2px 2px 0 #000} #twitch-chat-container .toggle-chat-btn{background:#D0D2D3 !important;color:#000 !important;border:2px solid #000 !important;border-radius:0 !important;box-shadow:3px 3px 0 #000} #twitch-chat-container .toggle-chat-btn:hover{background:#41C4EC !important;color:#15224A !important} .status-indicator,.status-indicator.connected{background:#C2FE13 !important;border:2px solid #000 !important;box-shadow:none !important} .status-indicator.disconnected{background:#DB80B1 !important;border:2px solid #000 !important} #twitch-chat-messages > div{color:#D0D2D3 !important;background:rgba(35,6,75,0.55) !important;border:2px solid #000 !important;border-radius:0 !important} #twitch-chat-messages > div strong{color:#41C4EC !important} #twitch-chat-messages .activity-message,.chat-messages .activity-message{color:#000 !important;background:#F4CE25 !important;border:2px solid #000 !important;font-weight:800 !important} .chat-messages::-webkit-scrollbar-track{background:#000014} .chat-messages::-webkit-scrollbar-thumb{background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDEwIDQ4Ij4gPHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjQ4IiBmaWxsPSIjRDBEMkQzIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMS41Ii8+IDxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSI2IiBoZWlnaHQ9IjQiIGZpbGw9IiM0MUM0RUMiLz4gPC9zdmc+) repeat-y center/100% auto} .master-volume-label{color:#D0D2D3 !important}",
+  "css": "body{background:#16142A !important;color:#FFFFFF !important} body>.container,.app-shell,#app-root{position:relative;z-index:2} #app-menu-left{background:#1E1B38 !important;border-bottom:3px solid #000 !important;box-shadow:0 4px 0 rgba(0,0,0,0.4)} .app-menu-left .menu-button{color:#D0D2D3 !important;font-weight:800 !important;text-transform:uppercase;letter-spacing:0.04em} .app-menu-left .menu-button:hover,.app-menu-left .menu-button[aria-expanded=\"true\"]{background:#41C4EC !important;color:#15224A !important;border:2px solid #000 !important;box-shadow:3px 3px 0 #000} #twitch-chat-container{background:#1E1B38 url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4gPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMUUxQjM4Ii8+IDxnIG9wYWNpdHk9IjAuMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIxLjUiPiA8cGF0aCBkPSJNNDggMTggQzM2IDE4IDI4IDI4IDI4IDQwIEMyOCA0OCAzMiA1NCAzNiA1OCBMMzYgNjQgTDYwIDY0IEw2MCA1OCBDNjQgNTQgNjggNDggNjggNDAgQzY4IDI4IDYwIDE4IDQ4IDE4IFoiLz4gPHBhdGggZD0iTTQwIDM2IEw0OCA1NCBMNTYgMzYiIHN0cm9rZS13aWR0aD0iMi4yIi8+IDwvZz4gPHJlY3QgeD0iNzAiIHk9IjU4IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBmaWxsPSIjNDFDNEVDIiBvcGFjaXR5PSIwLjIyIi8+IDxyZWN0IHg9IjE4IiB5PSI3MCIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI0Y0Q0UyNSIgb3BhY2l0eT0iMC4yIi8+IDwvc3ZnPg==) repeat !important;border:3px solid #000 !important;box-shadow:5px 5px 0 rgba(0,0,0,0.45) !important;border-radius:0 !important} #twitch-chat-container .chat-header{background:#332066 !important;border-bottom:3px solid #000 !important} #twitch-chat-container .chat-title{color:#FFFFFF !important;font-weight:900 !important;text-transform:uppercase;letter-spacing:0.06em;text-shadow:2px 2px 0 #000} #twitch-chat-container .toggle-chat-btn{background:#D0D2D3 !important;color:#000 !important;border:2px solid #000 !important;border-radius:0 !important;box-shadow:3px 3px 0 #000} #twitch-chat-container .toggle-chat-btn:hover{background:#41C4EC !important;color:#15224A !important} .status-indicator,.status-indicator.connected{background:#C2FE13 !important;border:2px solid #000 !important;box-shadow:none !important} .status-indicator.disconnected{background:#DB80B1 !important;border:2px solid #000 !important} #twitch-chat-messages > div{color:#D0D2D3 !important;background:rgba(51,32,102,0.55) !important;border:2px solid #000 !important;border-radius:0 !important} #twitch-chat-messages > div strong{color:#41C4EC !important} #twitch-chat-messages .activity-message,.chat-messages .activity-message{color:#000 !important;background:#F4CE25 !important;border:2px solid #000 !important;font-weight:800 !important} .chat-messages::-webkit-scrollbar-track{background:#1E1B38} .chat-messages::-webkit-scrollbar-thumb{background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDEwIDQ4Ij4gPHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjQ4IiBmaWxsPSIjRDBEMkQzIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMS41Ii8+IDxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSI2IiBoZWlnaHQ9IjQiIGZpbGw9IiM0MUM0RUMiLz4gPC9zdmc+) repeat-y center/100% auto} .master-volume-label{color:#D0D2D3 !important} .app-menu-logo{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAgMjAwIiBmaWxsPSJub25lIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlZlZWRyaWVzIFYgbGlnaHRidWxiIGVtYmxlbSI+IDwhLS0gT2ZmaWNpYWwgVmVlZHJpZXMgVi1pbi1saWdodGJ1bGIgbWFyayAoZmFpdGhmdWwgcmVjcmVhdGlvbiBmcm9tIFR3aXRjaCBiYW5uZXIgbW9ub2dyYW0pIC0tPiA8ZyBmaWxsPSIjRThFQUVDIiBzdHJva2U9Im5vbmUiPiA8IS0tIFBpeGVsIC8gc3BhcmsgZG90cyAtLT4gPGNpcmNsZSBjeD0iMzQiIGN5PSI0OCIgcj0iNC4yIi8+IDxjaXJjbGUgY3g9IjI4IiBjeT0iNjgiIHI9IjMuMiIvPiA8Y2lyY2xlIGN4PSI0MiIgY3k9IjgyIiByPSIyLjYiLz4gPGNpcmNsZSBjeD0iMTE4IiBjeT0iNDIiIHI9IjMuMCIvPiA8Y2lyY2xlIGN4PSIxMzIiIGN5PSI3MiIgcj0iMi44Ii8+IDxjaXJjbGUgY3g9IjEyNCIgY3k9Ijk2IiByPSIyLjQiLz4gPCEtLSBTbWFsbCBnZWFyICh0b3AtcmlnaHQgb2YgYnVsYikgLS0+IDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExOCA1OCkiPiA8Y2lyY2xlIHI9IjkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjIuNCIvPiA8Y2lyY2xlIHI9IjMuMiIvPiA8cmVjdCB4PSItMiIgeT0iLTEyLjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjQiIHJ4PSIwLjYiLz4gPHJlY3QgeD0iLTIiIHk9IjguNSIgd2lkdGg9IjQiIGhlaWdodD0iNCIgcng9IjAuNiIvPiA8cmVjdCB4PSItMTIuNSIgeT0iLTIiIHdpZHRoPSI0IiBoZWlnaHQ9IjQiIHJ4PSIwLjYiLz4gPHJlY3QgeD0iOC41IiB5PSItMiIgd2lkdGg9IjQiIGhlaWdodD0iNCIgcng9IjAuNiIvPiA8cmVjdCB4PSItOS41IiB5PSItOS41IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjMuNiIgcng9IjAuNSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgLTcuNyAtNy43KSIvPiA8cmVjdCB4PSI1LjkiIHk9Ii05LjUiIHdpZHRoPSIzLjYiIGhlaWdodD0iMy42IiByeD0iMC41IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSA3LjcgLTcuNykiLz4gPHJlY3QgeD0iLTkuNSIgeT0iNS45IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjMuNiIgcng9IjAuNSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgLTcuNyA3LjcpIi8+IDxyZWN0IHg9IjUuOSIgeT0iNS45IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjMuNiIgcng9IjAuNSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgNy43IDcuNykiLz4gPC9nPiA8L2c+IDwhLS0gTGlnaHRidWxiIG91dGxpbmUgLS0+IDxwYXRoIGQ9Ik04MCAxOCBDNTQgMTggMzYgMzggMzYgNjIgQzM2IDc4IDQ0IDkwIDUyIDk4IEw1MiAxMTIgTDEwOCAxMTIgTDEwOCA5OCBDMTE2IDkwIDEyNCA3OCAxMjQgNjIgQzEyNCAzOCAxMDYgMTggODAgMTggWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+IDwhLS0gTmVjayAtLT4gPHBhdGggZD0iTTU2IDExMiBMMTA0IDExMiIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPiA8IS0tIFNjcmV3IGJhc2UgcmlkZ2VzIC0tPiA8bGluZSB4MT0iNjAiIHkxPSIxMjQiIHgyPSIxMDAiIHkyPSIxMjQiIHN0cm9rZT0iI0U4RUFFQyIgc3Ryb2tlLXdpZHRoPSI0LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPiA8bGluZSB4MT0iNjIiIHkxPSIxMzQiIHgyPSI5OCIgeTI9IjEzNCIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+IDxsaW5lIHgxPSI2NiIgeTE9IjE0NCIgeDI9Ijk0IiB5Mj0iMTQ0IiBzdHJva2U9IiNFOEVBRUMiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4gPCEtLSBCb2xkIFYgLS0+IDxwYXRoIGQ9Ik01NCA0OCBMODAgMTA4IEwxMDYgNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0U4RUFFQyIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPiA8L3N2Zz4=) !important;background-size:contain !important;background-repeat:no-repeat !important;background-position:center !important;width:36px !important;height:36px !important;padding:0 !important;object-position:-9999px !important;overflow:hidden !important}",
   "components": {
     ".app-menu-logo": {
       "filter": "none",
       "width": "36px",
       "height": "36px",
-      "background": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDAgMTQwIiBmaWxsPSJub25lIj4gPGVsbGlwc2UgY3g9IjcwIiBjeT0iMTMyIiByeD0iMzYiIHJ5PSI1IiBmaWxsPSIjMDAwMDAwIiBvcGFjaXR5PSIwLjE2Ii8+IDxlbGxpcHNlIGN4PSI3MCIgY3k9IjEwMCIgcng9IjM0IiByeT0iMjgiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+IDxjaXJjbGUgY3g9IjcwIiBjeT0iNTYiIHI9IjM2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iNCIvPiA8ZWxsaXBzZSBjeD0iNDIiIGN5PSIzMCIgcng9IjE0IiByeT0iMjAiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHRyYW5zZm9ybT0icm90YXRlKC0xNiA0MiAzMCkiLz4gPGVsbGlwc2UgY3g9Ijk4IiBjeT0iMzAiIHJ4PSIxNCIgcnk9IjIwIiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMy41IiB0cmFuc2Zvcm09InJvdGF0ZSgxNiA5OCAzMCkiLz4gPGVsbGlwc2UgY3g9IjU4IiBjeT0iNTQiIHJ4PSI2IiByeT0iOCIgZmlsbD0iIzAwMDAwMCIvPiA8ZWxsaXBzZSBjeD0iODIiIGN5PSI1NCIgcng9IjYiIHJ5PSI4IiBmaWxsPSIjMDAwMDAwIi8+IDxjaXJjbGUgY3g9IjYwIiBjeT0iNTEiIHI9IjIiIGZpbGw9IiNGRkZGRkYiLz4gPGNpcmNsZSBjeD0iODQiIGN5PSI1MSIgcj0iMiIgZmlsbD0iI0ZGRkZGRiIvPiA8ZWxsaXBzZSBjeD0iNzAiIGN5PSI2NiIgcng9IjUuNSIgcnk9IjQiIGZpbGw9IiMwMDAwMDAiLz4gPHBhdGggZD0iTTY0IDcyIFE3MCA3NyA3NiA3MiIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+IDxlbGxpcHNlIGN4PSI1MCIgY3k9IjY0IiByeD0iNSIgcnk9IjMiIGZpbGw9IiNEQjgwQjEiIG9wYWNpdHk9IjAuNCIvPiA8ZWxsaXBzZSBjeD0iOTAiIGN5PSI2NCIgcng9IjUiIHJ5PSIzIiBmaWxsPSIjREI4MEIxIiBvcGFjaXR5PSIwLjQiLz4gPGVsbGlwc2UgY3g9IjU0IiBjeT0iMTE4IiByeD0iMTEiIHJ5PSI4IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMy4yIi8+IDxlbGxpcHNlIGN4PSI4NiIgY3k9IjExOCIgcng9IjExIiByeT0iOCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjMuMiIvPiA8L3N2Zz4=) center / contain no-repeat"
+      "border-radius": "0",
+      "object-fit": "contain",
+      "background": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAgMjAwIiBmaWxsPSJub25lIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlZlZWRyaWVzIFYgbGlnaHRidWxiIGVtYmxlbSI+IDwhLS0gT2ZmaWNpYWwgVmVlZHJpZXMgVi1pbi1saWdodGJ1bGIgbWFyayAoZmFpdGhmdWwgcmVjcmVhdGlvbiBmcm9tIFR3aXRjaCBiYW5uZXIgbW9ub2dyYW0pIC0tPiA8ZyBmaWxsPSIjRThFQUVDIiBzdHJva2U9Im5vbmUiPiA8IS0tIFBpeGVsIC8gc3BhcmsgZG90cyAtLT4gPGNpcmNsZSBjeD0iMzQiIGN5PSI0OCIgcj0iNC4yIi8+IDxjaXJjbGUgY3g9IjI4IiBjeT0iNjgiIHI9IjMuMiIvPiA8Y2lyY2xlIGN4PSI0MiIgY3k9IjgyIiByPSIyLjYiLz4gPGNpcmNsZSBjeD0iMTE4IiBjeT0iNDIiIHI9IjMuMCIvPiA8Y2lyY2xlIGN4PSIxMzIiIGN5PSI3MiIgcj0iMi44Ii8+IDxjaXJjbGUgY3g9IjEyNCIgY3k9Ijk2IiByPSIyLjQiLz4gPCEtLSBTbWFsbCBnZWFyICh0b3AtcmlnaHQgb2YgYnVsYikgLS0+IDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExOCA1OCkiPiA8Y2lyY2xlIHI9IjkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjIuNCIvPiA8Y2lyY2xlIHI9IjMuMiIvPiA8cmVjdCB4PSItMiIgeT0iLTEyLjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjQiIHJ4PSIwLjYiLz4gPHJlY3QgeD0iLTIiIHk9IjguNSIgd2lkdGg9IjQiIGhlaWdodD0iNCIgcng9IjAuNiIvPiA8cmVjdCB4PSItMTIuNSIgeT0iLTIiIHdpZHRoPSI0IiBoZWlnaHQ9IjQiIHJ4PSIwLjYiLz4gPHJlY3QgeD0iOC41IiB5PSItMiIgd2lkdGg9IjQiIGhlaWdodD0iNCIgcng9IjAuNiIvPiA8cmVjdCB4PSItOS41IiB5PSItOS41IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjMuNiIgcng9IjAuNSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgLTcuNyAtNy43KSIvPiA8cmVjdCB4PSI1LjkiIHk9Ii05LjUiIHdpZHRoPSIzLjYiIGhlaWdodD0iMy42IiByeD0iMC41IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSA3LjcgLTcuNykiLz4gPHJlY3QgeD0iLTkuNSIgeT0iNS45IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjMuNiIgcng9IjAuNSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgLTcuNyA3LjcpIi8+IDxyZWN0IHg9IjUuOSIgeT0iNS45IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjMuNiIgcng9IjAuNSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgNy43IDcuNykiLz4gPC9nPiA8L2c+IDwhLS0gTGlnaHRidWxiIG91dGxpbmUgLS0+IDxwYXRoIGQ9Ik04MCAxOCBDNTQgMTggMzYgMzggMzYgNjIgQzM2IDc4IDQ0IDkwIDUyIDk4IEw1MiAxMTIgTDEwOCAxMTIgTDEwOCA5OCBDMTE2IDkwIDEyNCA3OCAxMjQgNjIgQzEyNCAzOCAxMDYgMTggODAgMTggWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+IDwhLS0gTmVjayAtLT4gPHBhdGggZD0iTTU2IDExMiBMMTA0IDExMiIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPiA8IS0tIFNjcmV3IGJhc2UgcmlkZ2VzIC0tPiA8bGluZSB4MT0iNjAiIHkxPSIxMjQiIHgyPSIxMDAiIHkyPSIxMjQiIHN0cm9rZT0iI0U4RUFFQyIgc3Ryb2tlLXdpZHRoPSI0LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPiA8bGluZSB4MT0iNjIiIHkxPSIxMzQiIHgyPSI5OCIgeTI9IjEzNCIgc3Ryb2tlPSIjRThFQUVDIiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+IDxsaW5lIHgxPSI2NiIgeTE9IjE0NCIgeDI9Ijk0IiB5Mj0iMTQ0IiBzdHJva2U9IiNFOEVBRUMiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4gPCEtLSBCb2xkIFYgLS0+IDxwYXRoIGQ9Ik01NCA0OCBMODAgMTA4IEwxMDYgNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0U4RUFFQyIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPiA8L3N2Zz4=) center / contain no-repeat"
     },
     ".hotkey-info": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "color": "#D0D2D3 !important",
       "border": "2px solid #000 !important",
       "border-radius": "0 !important",
@@ -54,7 +56,7 @@
       "font-weight": "800 !important"
     },
     ".stat-item": {
-      "background": "#23064B !important",
+      "background": "#332066 !important",
       "border": "3px solid #000 !important",
       "border-radius": "0 !important",
       "box-shadow": "4px 4px 0 #000 !important"
@@ -78,7 +80,7 @@
       "box-shadow": "2px 2px 0 #000"
     },
     "#recent-activity-container, #recent-activity-container > div": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "border": "2px solid #000 !important",
       "border-radius": "0 !important"
     },
@@ -90,19 +92,19 @@
       "color": "#FFFFFF !important"
     },
     ".sound-controls": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "border": "3px solid #000 !important",
       "border-radius": "0 !important",
       "box-shadow": "4px 4px 0 #000"
     },
     ".main-content": {
-      "background": "linear-gradient(165deg, #070605 0%, #000014 60%, #23064B 100%) !important",
+      "background": "linear-gradient(165deg, #16142A 0%, #1E1B38 55%, #332066 100%) !important",
       "border": "3px solid #000 !important",
       "border-radius": "0 !important",
-      "box-shadow": "inset 0 0 0 1px rgba(65,196,236,0.15) !important"
+      "box-shadow": "inset 0 0 0 1px rgba(65,196,236,0.12) !important"
     },
     ".queue-control-widget": {
-      "background": "#23064B !important",
+      "background": "#332066 !important",
       "border": "3px solid #000 !important",
       "border-radius": "0 !important",
       "box-shadow": "4px 4px 0 #000 !important"
@@ -113,7 +115,7 @@
       "text-transform": "uppercase"
     },
     ".queue-widget-status": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "color": "#FFFFFF !important",
       "border": "2px solid #000 !important"
     },
@@ -151,7 +153,7 @@
       "color": "#D0D2D3 !important"
     },
     ".add-card": {
-      "background": "#23064B !important",
+      "background": "#3D2878 !important",
       "border": "3px dashed #41C4EC !important",
       "color": "#41C4EC !important",
       "border-radius": "0 !important",
@@ -209,13 +211,13 @@
       "box-shadow": "2px 2px 0 #000"
     },
     "#twitch-stats-container": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "border": "3px solid #000 !important",
       "border-radius": "0 !important",
       "box-shadow": "4px 4px 0 #000 !important"
     },
     ".chat-messages": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "color": "#D0D2D3 !important"
     },
     ".activity-message,.chat-messages .activity-message,#twitch-chat-messages .activity-message": {
@@ -224,16 +226,16 @@
       "border": "2px solid #000 !important"
     },
     "body": {
-      "background": "#070605 !important",
+      "background": "#16142A !important",
       "color": "#FFFFFF !important"
     },
     ".selection-option": {
-      "background": "#23064B !important",
+      "background": "#332066 !important",
       "border": "2px solid #000 !important",
       "border-radius": "0 !important"
     },
     ".modal-content": {
-      "background": "#000014 !important",
+      "background": "#1E1B38 !important",
       "color": "#FFFFFF !important",
       "border": "3px solid #41C4EC !important",
       "border-radius": "0 !important",
@@ -251,10 +253,10 @@
       "font-weight": "900 !important"
     },
     "#volume-input[type='range']": {
-      "background": "#23064B !important"
+      "background": "#332066 !important"
     },
     "#master-volume-input[type='range']": {
-      "background": "#23064B !important"
+      "background": "#332066 !important"
     },
     "input[type='range']::-webkit-slider-thumb": {
       "background": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDIyIDIyIj4gPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiBmaWxsPSIjNDFDNEVDIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMiIvPiA8cmVjdCB4PSI3IiB5PSI3IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjMTUyMjRBIi8+IDwvc3ZnPg==) no-repeat center / contain",

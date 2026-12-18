@@ -679,8 +679,8 @@ function createSplashWindow() {
   const edition = getEdition();
   try {
     splashWindow = new BrowserWindow({
-      width: 480,
-      height: 300,
+      width: 380,
+      height: 520,
       frame: false,
       transparent: false,
       resizable: false,
@@ -692,7 +692,7 @@ function createSplashWindow() {
       alwaysOnTop: true,
       center: true,
       show: false,
-      backgroundColor: '#070605',
+      backgroundColor: '#16142A',
       title: edition.windowTitle,
       webPreferences: {
         contextIsolation: true,

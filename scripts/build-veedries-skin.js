@@ -12,9 +12,11 @@ const ROOT = path.join(__dirname, '..');
 const ASSETS = path.join(ROOT, 'skins', 'veedries-assets');
 const OUT = path.join(ROOT, 'skins', 'veedries.json');
 
-const BASE = '#070605';
-const PANEL = '#000014';
-const RAISE = '#23064B';
+// Lightened deep slate / indigo-purple surfaces (same accent palette)
+const BASE = '#16142A';
+const PANEL = '#1E1B38';
+const RAISE = '#332066';
+const RAISE_HI = '#3D2878';
 const SILVER = '#D0D2D3';
 const WHITE = '#FFFFFF';
 const CYAN = '#41C4EC';
@@ -37,20 +39,17 @@ function inlineSvgDataUrl(svg) {
   return `data:image/svg+xml;base64,${Buffer.from(compact).toString('base64')}`;
 }
 
-const monogramTile = svgDataUrl('v-monogram-tile.svg');
-const puppySit = svgDataUrl('puppy-sit.svg');
-const puppyWave = svgDataUrl('puppy-wave.svg');
-const pixelHeart = svgDataUrl('pixel-heart.svg');
+const logo = svgDataUrl('v-lightbulb-logo.svg');
 
 const chatBg = inlineSvgDataUrl(`
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
   <rect width="96" height="96" fill="${PANEL}"/>
-  <g opacity="0.12" fill="none" stroke="${WHITE}" stroke-width="1.4">
-    <path d="M24 20 C18 20 14 25 14 31 C14 35 16 38 18 40 L18 43 L30 43 L30 40 C32 38 34 35 34 31 C34 25 30 20 24 20 Z"/>
-    <path d="M20 28 L24 36 L28 28" stroke-width="1.8"/>
+  <g opacity="0.14" fill="none" stroke="${WHITE}" stroke-width="1.5">
+    <path d="M48 18 C36 18 28 28 28 40 C28 48 32 54 36 58 L36 64 L60 64 L60 58 C64 54 68 48 68 40 C68 28 60 18 48 18 Z"/>
+    <path d="M40 36 L48 54 L56 36" stroke-width="2.2"/>
   </g>
-  <rect x="70" y="58" width="3" height="3" fill="${CYAN}" opacity="0.25"/>
-  <rect x="18" y="70" width="3" height="3" fill="${PINK}" opacity="0.22"/>
+  <rect x="70" y="58" width="3" height="3" fill="${CYAN}" opacity="0.22"/>
+  <rect x="18" y="70" width="3" height="3" fill="${YELLOW}" opacity="0.2"/>
 </svg>`);
 
 const scrollbarThumb = inlineSvgDataUrl(`
@@ -67,19 +66,18 @@ const sliderThumb = inlineSvgDataUrl(`
 
 const css = [
   `body{background:${BASE} !important;color:${WHITE} !important}`,
-  `body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url(${monogramTile});background-repeat:repeat;background-size:112px 112px;opacity:0.1}`,
   `body>.container,.app-shell,#app-root{position:relative;z-index:2}`,
-  `#app-menu-left{background:${PANEL} !important;border-bottom:3px solid #000 !important;box-shadow:0 4px 0 rgba(0,0,0,0.55)}`,
+  `#app-menu-left{background:${PANEL} !important;border-bottom:3px solid #000 !important;box-shadow:0 4px 0 rgba(0,0,0,0.4)}`,
   `.app-menu-left .menu-button{color:${SILVER} !important;font-weight:800 !important;text-transform:uppercase;letter-spacing:0.04em}`,
   `.app-menu-left .menu-button:hover,.app-menu-left .menu-button[aria-expanded="true"]{background:${CYAN} !important;color:${NAVY} !important;border:2px solid #000 !important;box-shadow:3px 3px 0 #000}`,
-  `#twitch-chat-container{background:${PANEL} url(${chatBg}) repeat !important;border:3px solid #000 !important;box-shadow:5px 5px 0 rgba(0,0,0,0.65) !important;border-radius:0 !important}`,
+  `#twitch-chat-container{background:${PANEL} url(${chatBg}) repeat !important;border:3px solid #000 !important;box-shadow:5px 5px 0 rgba(0,0,0,0.45) !important;border-radius:0 !important}`,
   `#twitch-chat-container .chat-header{background:${RAISE} !important;border-bottom:3px solid #000 !important}`,
   `#twitch-chat-container .chat-title{color:${WHITE} !important;font-weight:900 !important;text-transform:uppercase;letter-spacing:0.06em;text-shadow:2px 2px 0 #000}`,
   `#twitch-chat-container .toggle-chat-btn{background:${SILVER} !important;color:#000 !important;border:2px solid #000 !important;border-radius:0 !important;box-shadow:3px 3px 0 #000}`,
   `#twitch-chat-container .toggle-chat-btn:hover{background:${CYAN} !important;color:${NAVY} !important}`,
   `.status-indicator,.status-indicator.connected{background:${LIME} !important;border:2px solid #000 !important;box-shadow:none !important}`,
   `.status-indicator.disconnected{background:${PINK} !important;border:2px solid #000 !important}`,
-  `#twitch-chat-messages > div{color:${SILVER} !important;background:rgba(35,6,75,0.55) !important;border:2px solid #000 !important;border-radius:0 !important}`,
+  `#twitch-chat-messages > div{color:${SILVER} !important;background:rgba(51,32,102,0.55) !important;border:2px solid #000 !important;border-radius:0 !important}`,
   `#twitch-chat-messages > div strong{color:${CYAN} !important}`,
   `#twitch-chat-messages .activity-message,.chat-messages .activity-message{color:#000 !important;background:${YELLOW} !important;border:2px solid #000 !important;font-weight:800 !important}`,
   `.chat-messages::-webkit-scrollbar-track{background:${PANEL}}`,
@@ -90,14 +88,14 @@ const css = [
 const skin = {
   name: 'Veedries',
   description:
-    'Virtualdeck Veedries edition — near-black V monogram backdrop, pixel cyan accents, chunky silver deck buttons, fluffy white puppy mascot.',
-  version: '1.0.0',
+    'Virtualdeck Veedries edition — lightened deep slate/indigo surfaces, official V-in-lightbulb emblem, pixel cyan accents, chunky silver deck buttons.',
+  version: '1.1.0',
   author: 'VirtualDeck × Veedries',
   variables: {
     '--bg-primary': BASE,
     '--bg-secondary': PANEL,
     '--bg-tertiary': RAISE,
-    '--bg-quaternary': '#1A0A36',
+    '--bg-quaternary': RAISE_HI,
     '--bg-quinary': CYAN,
     '--text-primary': WHITE,
     '--text-secondary': SILVER,
@@ -112,10 +110,10 @@ const skin = {
     '--accent-secondary': YELLOW,
     '--accent-tertiary': LIME,
     '--accent-quaternary': PINK,
-    '--hover-bg': RAISE,
+    '--hover-bg': RAISE_HI,
     '--active-bg': PANEL,
-    '--focus-bg': '#2E0A5E',
-    '--shadow-color': 'rgba(0,0,0,0.65)',
+    '--focus-bg': RAISE_HI,
+    '--shadow-color': 'rgba(0,0,0,0.45)',
     '--shadow-hover': 'rgba(65,196,236,0.45)',
     '--success-color': LIME,
     '--warning-color': YELLOW,
@@ -130,7 +128,9 @@ const skin = {
       filter: 'none',
       width: '36px',
       height: '36px',
-      background: `url(${puppySit}) center / contain no-repeat`,
+      'border-radius': '0',
+      'object-fit': 'contain',
+      background: `url(${logo}) center / contain no-repeat`,
     },
     '.hotkey-info': {
       background: `${PANEL} !important`,
@@ -186,10 +186,10 @@ const skin = {
       'box-shadow': '4px 4px 0 #000',
     },
     '.main-content': {
-      background: `linear-gradient(165deg, ${BASE} 0%, ${PANEL} 60%, ${RAISE} 100%) !important`,
+      background: `linear-gradient(165deg, ${BASE} 0%, ${PANEL} 55%, ${RAISE} 100%) !important`,
       border: '3px solid #000 !important',
       'border-radius': '0 !important',
-      'box-shadow': 'inset 0 0 0 1px rgba(65,196,236,0.15) !important',
+      'box-shadow': 'inset 0 0 0 1px rgba(65,196,236,0.12) !important',
     },
     '.queue-control-widget': {
       background: `${RAISE} !important`,
@@ -241,7 +241,7 @@ const skin = {
       color: `${SILVER} !important`,
     },
     '.add-card': {
-      background: `${RAISE} !important`,
+      background: `${RAISE_HI} !important`,
       border: `3px dashed ${CYAN} !important`,
       color: `${CYAN} !important`,
       'border-radius': '0 !important',
@@ -370,6 +370,9 @@ const skin = {
     },
   },
 };
+
+// Apply logo via CSS on .app-menu-logo (img.src may still be logo.png; hide bitmap when skin sets background)
+skin.css += ` .app-menu-logo{background-image:url(${logo}) !important;background-size:contain !important;background-repeat:no-repeat !important;background-position:center !important;width:36px !important;height:36px !important;padding:0 !important;object-position:-9999px !important;overflow:hidden !important}`;
 
 fs.writeFileSync(OUT, `${JSON.stringify(skin, null, 2)}\n`, 'utf8');
 console.log('Wrote', OUT, `(${Math.round(fs.statSync(OUT).size / 1024)} KB)`);

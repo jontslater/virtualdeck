@@ -35,18 +35,23 @@ assert.ok(fs.existsSync(splashPath), 'splash.html exists');
 const splash = fs.readFileSync(splashPath, 'utf8');
 assert.ok(splash.includes('VIRTUALDECK'), 'splash has VIRTUALDECK logo');
 assert.ok(splash.includes('Veedries edition'), 'splash has edition subtitle');
-assert.ok(splash.includes('#070605') || splash.includes('--base: #070605'), 'splash near-black bg');
-assert.ok(splash.includes('#41C4EC') || splash.includes('--cyan: #41C4EC'), 'splash cyan loader');
+assert.ok(splash.includes('#16142A') || splash.includes('--base: #16142A'), 'splash lightened base');
 assert.ok(splash.includes('#F4CE25') || splash.includes('--yellow: #F4CE25'), 'splash yellow subtitle');
-assert.ok(splash.includes('puppy-wave.svg'), 'splash uses waving puppy');
-assert.ok(splash.includes('pixel-heart.svg'), 'splash uses pixel hearts');
-assert.ok(splash.includes('v-monogram-tile.svg'), 'splash uses V monogram tile');
+assert.ok(splash.includes('v-lightbulb-logo.svg'), 'splash uses official V lightbulb logo');
+assert.ok(splash.includes('VeedriesScript') || splash.includes('cursive'), 'splash uses cursive subtitle');
+assert.ok(!splash.includes('41C4EC'), 'splash has no cyan accent');
+assert.ok(!splash.includes('loader'), 'splash has no loading bar');
+assert.ok(!/puppy|pixel-heart|bear/i.test(splash), 'splash has no puppy/hearts');
+assert.ok(
+  fs.existsSync(path.join(__dirname, 'public', 'veedries', 'fonts', 'DancingScript-Bold.ttf')),
+  'cursive font bundled',
+);
 
 const mainSrc = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 assert.ok(mainSrc.includes("require('./lib/edition')"), 'main loads edition module');
 assert.ok(mainSrc.includes('createSplashWindow'), 'main creates splash');
 assert.ok(mainSrc.includes('closeSplashWindow'), 'main closes splash');
-assert.ok(mainSrc.includes('Virtualdeck Veedries edition') || mainSrc.includes('edition.windowTitle'));
+assert.ok(mainSrc.includes('width: 380') || mainSrc.includes('height: 520'), 'splash is portrait');
 
 const scriptSrc = fs.readFileSync(path.join(__dirname, 'public', 'script.js'), 'utf8');
 assert.ok(
@@ -56,5 +61,9 @@ assert.ok(
 assert.ok(scriptSrc.includes("this.currentTheme = 'veedries'"), 'ThemeManager defaults to veedries');
 
 assert.ok(fs.existsSync(path.join(__dirname, 'skins', 'veedries.json')), 'bundled veedries skin');
+assert.ok(
+  fs.existsSync(path.join(__dirname, 'skins', 'veedries-assets', 'v-lightbulb-logo.svg')),
+  'bundled V lightbulb logo',
+);
 
 console.log('✅ test-veedries-edition.js passed');

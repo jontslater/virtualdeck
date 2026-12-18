@@ -12,9 +12,10 @@ const skin = JSON.parse(raw);
 const LAYOUT_SELECTORS = ['#sound-grid', '.stats-grid', '.stat-content'];
 
 const PALETTE = [
-  '#070605',
-  '#000014',
-  '#23064B',
+  '#16142A',
+  '#1E1B38',
+  '#332066',
+  '#3D2878',
   '#D0D2D3',
   '#41C4EC',
   '#7EE9F9',
@@ -23,7 +24,6 @@ const PALETTE = [
   '#F4CE25',
   '#C2FE13',
   '#5D3FFF',
-  '#DB80B1',
 ];
 
 function parseHex(hex) {
@@ -73,14 +73,16 @@ for (const hex of PALETTE) {
   assert.ok(raw.includes(hex), `palette color ${hex} appears in skin`);
 }
 
+assert.ok(!raw.includes('#070605'), 'pitch-black #070605 removed from skin');
+assert.ok(!raw.includes('#000014'), 'pitch-black #000014 removed from skin');
+assert.ok(!/puppy|pixel-heart|bear/i.test(raw), 'no puppy/bear/heart assets in skin');
 assert.ok(!/\burl\((?!data:image)/i.test(raw), 'only data:image url() references');
 assert.ok(skin.components['.sound-card'], 'sound card styling');
 assert.ok(skin.components['#twitch-stats-container'], 'stats container');
 assert.ok(skin.components['.stat-item'], 'stat item colors');
 assert.ok(skin.components['.sound-hotkey'], 'hotkey badge styling');
 assert.ok(skin.css.includes('#twitch-chat-container'), 'chat container rules in css');
-assert.ok(skin.css.includes('070605') || skin.css.includes('#070605'), 'near-black base in css');
-assert.ok(skin.css.includes('pointer-events:none'), 'backdrop ignores pointer events');
+assert.ok(skin.css.includes('16142A') || skin.css.includes('#16142A'), 'lightened base in css');
 assert.ok(raw.includes('base64,'), 'svg assets use base64 data urls');
 assert.ok(skin.variables['--master-volume-track'], 'master volume track variable');
 assert.ok(skin.variables['--master-volume-thumb'], 'master volume thumb variable');
@@ -90,27 +92,23 @@ assert.ok(
   'silver deck button fill',
 );
 assert.ok(
-  JSON.stringify(skin.components['.sound-card']).includes('3px solid #000') ||
-    JSON.stringify(skin.components['.sound-card']).includes('3px solid #000000'),
-  'chunky black outline on deck buttons',
-);
-assert.ok(
   !skin.css.match(/#[0-9A-Fa-f]{3,8}\s+[#.[]/),
   'injected skin css rules must close before the next selector',
 );
 
 const assetsDir = path.join(__dirname, 'skins', 'veedries-assets');
-for (const file of ['puppy-wave.svg', 'puppy-sit.svg', 'pixel-heart.svg', 'v-monogram-tile.svg']) {
-  const p = path.join(assetsDir, file);
-  assert.ok(fs.existsSync(p), `asset ${file} exists`);
-  const svg = fs.readFileSync(p, 'utf8');
-  assert.ok(svg.includes('<svg'), `${file} is svg`);
-  assert.ok(!svg.includes('emotes_panels_sheet'), `${file} is original artwork`);
-}
+assert.ok(fs.existsSync(path.join(assetsDir, 'v-lightbulb-logo.svg')), 'V lightbulb logo asset');
+const logo = fs.readFileSync(path.join(assetsDir, 'v-lightbulb-logo.svg'), 'utf8');
+assert.ok(logo.includes('<svg'), 'logo is svg');
+assert.ok(/lightbulb|Veedries|letter "V"|Bold V/i.test(logo) || logo.includes('M54 48 L80 108'), 'logo contains V mark');
+assert.ok(!fs.existsSync(path.join(assetsDir, 'puppy-wave.svg')), 'puppy assets removed');
+assert.ok(!fs.existsSync(path.join(assetsDir, 'pixel-heart.svg')), 'heart assets removed');
 
-assertAa('White label on near-black', '#FFFFFF', '#070605');
-assertAa('Silver text on panel', '#D0D2D3', '#000014');
+assert.ok(skin.css.includes('app-menu-logo') || skin.components['.app-menu-logo'], 'menu logo themed');
+
+assertAa('White label on lightened base', '#FFFFFF', '#16142A');
+assertAa('Silver text on panel', '#D0D2D3', '#1E1B38');
 assertAa('Navy on cyan hotkey', '#15224A', '#41C4EC');
-assertAa('Cyan accent on purple raise', '#41C4EC', '#23064B');
+assertAa('Cyan accent on raised purple', '#41C4EC', '#332066');
 
 console.log('✅ test-veedries-skin.js passed');
