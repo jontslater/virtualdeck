@@ -67,7 +67,7 @@ const sliderThumb = inlineSvgDataUrl(`
 
 const css = [
   `body{background:${BASE} !important;color:${WHITE} !important}`,
-  `body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url(${monogramTile});background-repeat:repeat;background-size:112px 112px;opacity:0.08}`,
+  `body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url(${monogramTile});background-repeat:repeat;background-size:112px 112px;opacity:0.1}`,
   `body>.container,.app-shell,#app-root{position:relative;z-index:2}`,
   `#app-menu-left{background:${PANEL} !important;border-bottom:3px solid #000 !important;box-shadow:0 4px 0 rgba(0,0,0,0.55)}`,
   `.app-menu-left .menu-button{color:${SILVER} !important;font-weight:800 !important;text-transform:uppercase;letter-spacing:0.04em}`,

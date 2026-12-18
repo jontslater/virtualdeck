@@ -47,25 +47,28 @@
     .mascot-wrap {
       position: relative;
       z-index: 1;
-      width: 112px;
-      height: 112px;
+      width: 120px;
+      height: 120px;
+      flex-shrink: 0;
     }
-    .mascot-wrap img {
-      width: 100%;
-      height: 100%;
+    .mascot-wrap .puppy {
+      width: 120px;
+      height: 120px;
       display: block;
       filter: drop-shadow(3px 3px 0 #000);
       animation: wave-bob 1.1s steps(2, end) infinite;
     }
     .heart {
       position: absolute;
-      width: 18px;
-      height: 16px;
+      width: 20px;
+      height: 18px;
       image-rendering: pixelated;
+      pointer-events: none;
+      filter: drop-shadow(1px 1px 0 #000);
       animation: heart-pop 1.4s steps(2, end) infinite;
     }
-    .heart.a { top: 6px; left: -8px; animation-delay: 0s; }
-    .heart.b { top: 18px; right: -10px; animation-delay: 0.35s; }
+    .heart.a { top: 4px; left: -14px; animation-delay: 0s; }
+    .heart.b { top: 14px; right: -16px; animation-delay: 0.35s; }
     .brand {
       position: relative;
       z-index: 1;
@@ -129,9 +132,9 @@
 <body>
   <div class="stage">
     <div class="mascot-wrap" aria-hidden="true">
-      <img src="./puppy-wave.svg" alt="" />
-      <img class="heart a" src="./pixel-heart.svg" alt="" />
-      <img class="heart b" src="./pixel-heart.svg" alt="" />
+      <img class="puppy" src="./puppy-wave.svg" width="120" height="120" alt="" />
+      <img class="heart a" src="./pixel-heart.svg" width="20" height="18" alt="" />
+      <img class="heart b" src="./pixel-heart.svg" width="20" height="18" alt="" />
     </div>
     <div class="brand">
       <div class="logo">VIRTUALDECK</div>
