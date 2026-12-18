@@ -305,6 +305,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSubathonUrl: async () => ipcRenderer.invoke('get-subathon-url'),
   testSubathon: async () => ipcRenderer.invoke('test-subathon'),
   onSubathonStateChanged: (callback) => ipcRenderer.on('subathon-state-changed', (_event, data) => callback(data)),
+  chatGamesGetStatus: async () => ipcRenderer.invoke('chat-games-get-status'),
+  chatGamesGetConfig: async () => ipcRenderer.invoke('chat-games-get-config'),
+  chatGamesSaveConfig: async (config) => ipcRenderer.invoke('chat-games-save-config', config || {}),
+  chatGamesControl: async (payload) => ipcRenderer.invoke('chat-games-control', payload || {}),
+  chatGamesGetFeed: async (limit) => ipcRenderer.invoke('chat-games-get-feed', limit),
+  chatGamesGetOverlayUrl: async () => ipcRenderer.invoke('chat-games-get-overlay-url'),
+  onChatGamesStatus: (callback) =>
+    ipcRenderer.on('chat-games-status', (_event, data) => callback(data)),
+  onChatGamesChat: (callback) =>
+    ipcRenderer.on('chat-games-chat', (_event, data) => callback(data)),
+  onChatGamesWordGame: (callback) =>
+    ipcRenderer.on('chat-games-word-game', (_event, data) => callback(data)),
   aiLlmGetSettings: async () => ipcRenderer.invoke('ai-llm-get-settings'),
   aiLlmSaveSettings: async (payload) => ipcRenderer.invoke('ai-llm-save-settings', payload || {}),
   aiLlmTestConnection: async (payload) => ipcRenderer.invoke('ai-llm-test-connection', payload || {}),

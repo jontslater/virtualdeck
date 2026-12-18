@@ -43,6 +43,7 @@ const { fetchVoicePreviewAudio, validateVoicePreviewRequest } = require('./lib/a
 const { readMediaFileAsDataUrl } = require('./lib/media-file');
 const { WAKE_NAMES_REQUIRE_RAVEN_RESTART } = require('./lib/wake-names');
 const { copyTreeSync, copyFileSyncSafe } = require('./lib/copy-tree-sync');
+const { getEdition, resolveDefaultTheme, isVeedriesEdition } = require('./lib/edition');
 const RaidFavoritesStore = require('./lib/raid-favorites-store');
 const { RaidHelixClient } = require('./lib/raid-helix');
 const { buildTwitchAuthorizeUrl, getTwitchOAuthClientId } = require('./lib/twitch-oauth');
@@ -131,6 +132,7 @@ const {
 const { createHydrationService } = require('./lib/hydration-service');
 const { createSeWidgetService } = require('./lib/se-widget-service');
 const { createSubathonService } = require('./lib/subathon-service');
+const { createChatGamesService } = require('./lib/chat-games');
 const { createPopoutManager } = require('./lib/popouts/popout-manager');
 const { enrichButtonForPopout } = require('./lib/popouts/deck-button-enrich');
 const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
@@ -427,6 +429,33 @@ try {
 let hydrationStreamLiveState = null;
 const subathonConfigPath = path.join(userDataPath, 'subathon-config.json');
 const subathonService = createSubathonService(subathonConfigPath);
+const chatGamesConfigPath = path.join(userDataPath, 'chat-games-config.json');
+/** @type {ReturnType<typeof createChatGamesService> | null} */
+let chatGamesService = null;
+try {
+  chatGamesService = createChatGamesService({
+    configPath: chatGamesConfigPath,
+    getOverlayClients: () => overlayClients,
+    getMainWindow: () => win,
+    getOverlayPort: () => overlayServerPort || 8080,
+    broadcastToAllRenderers: (channel, payload) => broadcastToAllRenderers(channel, payload),
+    canUseChatGames: () => {
+      // Pro gating hook — currently open for friend beta (requiresPro stays false in config).
+      if (!licenseManager) return { allowed: true };
+      const cfg = chatGamesService ? chatGamesService.loadConfig() : {};
+      if (!cfg.requiresPro) return { allowed: true };
+      const gate = licenseManager.canUseAiAssistant
+        ? licenseManager.canUseAiAssistant()
+        : { allowed: Boolean(licenseManager.getEntitlements?.().licensed) };
+      return gate.allowed ? { allowed: true } : { allowed: false, error: 'PRO_REQUIRED' };
+    },
+    BrowserWindow,
+  });
+  console.log('✅ Chat Games beta service initialized');
+} catch (err) {
+  console.error('❌ Chat Games service failed:', err);
+  chatGamesService = null;
+}
 
 function getMainWindow() {
   return win;
@@ -626,7 +655,10 @@ function appendAiEventSubToLog(subscriptionType, ev, messageId) {
 // Profile management globals
 let currentActiveProfile = 'default';
 /** Latest theme applied in this session (kept in sync via sync-theme). */
-let runtimeActiveTheme = 'dark';
+let runtimeActiveTheme = resolveDefaultTheme(null);
+let splashWindow = null;
+let splashShownAt = 0;
+let splashClosed = false;
 
 function getRuntimeActiveTheme() {
   try {
@@ -635,11 +667,82 @@ function getRuntimeActiveTheme() {
       (profile.uiSettings && profile.uiSettings.theme) ||
       profile.theme ||
       null;
-    if (fromProfile) return fromProfile;
+    if (fromProfile) return resolveDefaultTheme(fromProfile);
   } catch {
     /* non-fatal */
   }
-  return runtimeActiveTheme || 'dark';
+  return resolveDefaultTheme(runtimeActiveTheme);
+}
+
+function createSplashWindow() {
+  if (!isVeedriesEdition()) return null;
+  const edition = getEdition();
+  try {
+    splashWindow = new BrowserWindow({
+      width: 380,
+      height: 520,
+      frame: false,
+      transparent: false,
+      resizable: false,
+      movable: false,
+      maximizable: false,
+      minimizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      center: true,
+      show: false,
+      backgroundColor: '#16142A',
+      title: edition.windowTitle,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    splashShownAt = Date.now();
+    splashClosed = false;
+    splashWindow.loadFile(path.join(__dirname, 'public', 'veedries', 'splash.html'));
+    splashWindow.once('ready-to-show', () => {
+      try {
+        if (splashWindow && !splashWindow.isDestroyed()) splashWindow.show();
+      } catch (e) {
+        console.warn('[splash] show failed:', e && e.message);
+      }
+    });
+    const failsafeMs = edition.splashFailsafeMs || 12000;
+    setTimeout(() => closeSplashWindow('failsafe'), failsafeMs);
+    return splashWindow;
+  } catch (e) {
+    console.warn('[splash] create failed:', e && e.message);
+    splashWindow = null;
+    return null;
+  }
+}
+
+function closeSplashWindow(reason) {
+  if (splashClosed) return;
+  const edition = getEdition();
+  const minMs = (edition && edition.splashMinMs) || 1400;
+  const elapsed = Date.now() - (splashShownAt || Date.now());
+  const wait = Math.max(0, minMs - elapsed);
+
+  const doClose = () => {
+    if (splashClosed) return;
+    splashClosed = true;
+    try {
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.close();
+      }
+    } catch (e) {
+      console.warn('[splash] close failed:', e && e.message);
+    }
+    splashWindow = null;
+    if (reason) console.log('[splash] closed:', reason);
+  };
+
+  if (wait > 0) setTimeout(doClose, wait);
+  else doClose();
 }
 
 // Cooldown tracking for !checkin command (username -> timestamp)
@@ -834,7 +937,7 @@ function loadProfile(profileId) {
   return {
     buttons: [],
     uiSettings: {
-      theme: null,
+      theme: resolveDefaultTheme(null),
       componentVisibility: {},
       chatWidth: null,
       soundButtonOrder: [],
@@ -1249,6 +1352,7 @@ let overlayServerPort;
 let jarvisServer = null;
 
 function createWindow() {
+  const edition = isVeedriesEdition() ? getEdition() : null;
   win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -1258,7 +1362,8 @@ function createWindow() {
     frame: false,
     movable: true,
     resizable: true,
-    title: 'VirtualDeck BETA',
+    title: (edition && edition.windowTitle) || 'VirtualDeck BETA',
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1278,7 +1383,9 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'public/index.html'));
   // Show window only when ready-to-show to avoid initial mis-sizing
   win.once('ready-to-show', () => {
+    closeSplashWindow('main-ready');
     try { win.show(); } catch (e) {}
+    try { win.focus(); } catch (e) {}
     try { win.webContents.send('renderer-ready'); } catch (e) {}
   });
 
@@ -1529,6 +1636,135 @@ function startOverlayServer() {
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type, X-VD-Auth, Authorization',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/chat-games') {
+      const cgPath = path.join(__dirname, 'overlays', 'chatGamesOverlay', 'index.html');
+      fs.readFile(cgPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading chat games overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/chat-games-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'chatGamesOverlay', 'chat-games-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading chat games overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/chat-games-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'chatGamesOverlay', 'chat-games-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading chat games overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/leaderboard') {
+      const lbPath = path.join(__dirname, 'overlays', 'leaderboardOverlay', 'index.html');
+      fs.readFile(lbPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading leaderboard overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/leaderboard-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'leaderboardOverlay', 'leaderboard-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading leaderboard overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/leaderboard-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'leaderboardOverlay', 'leaderboard-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading leaderboard overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/combined-chat') {
+      const ccPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'index.html');
+      fs.readFile(ccPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading combined chat overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/combined-chat-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'combined-chat-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading combined chat overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/combined-chat-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'combined-chat-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading combined chat overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
         });
         res.end(data);
       });
@@ -3677,6 +3913,62 @@ ipcMain.handle('test-subathon', async () => {
   } catch (error) {
     return { success: false, error: error.message };
   }
+});
+
+// ============================================================================
+// CHAT GAMES BETA IPC
+// ============================================================================
+
+ipcMain.handle('chat-games-get-status', async () => {
+  if (!chatGamesService) return { enabled: false, error: 'Chat Games service unavailable' };
+  return chatGamesService.getStatus();
+});
+
+ipcMain.handle('chat-games-get-config', async () => {
+  if (!chatGamesService) return {};
+  return chatGamesService.loadConfig();
+});
+
+ipcMain.handle('chat-games-save-config', async (_event, patch) => {
+  if (!chatGamesService) return { success: false, error: 'Chat Games service unavailable' };
+  try {
+    return await chatGamesService.saveConfig(patch || {});
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('chat-games-control', async (_event, payload) => {
+  if (!chatGamesService) return { success: false, error: 'Chat Games service unavailable' };
+  try {
+    return await chatGamesService.control(payload || {});
+  } catch (error) {
+    console.error('[ChatGames] control failed:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('chat-games-get-feed', async (_event, limit) => {
+  if (!chatGamesService) return { messages: [] };
+  return { messages: chatGamesService.getFeed(limit) };
+});
+
+ipcMain.handle('chat-games-get-overlay-url', async () => {
+  if (!chatGamesService) {
+    return {
+      wordGuess: 'http://127.0.0.1:8080/chat-games',
+      leaderboard: 'http://127.0.0.1:8080/leaderboard',
+      combinedChat: 'http://127.0.0.1:8080/combined-chat',
+      // legacy string shape for older callers
+      url: 'http://127.0.0.1:8080/chat-games',
+    };
+  }
+  return {
+    wordGuess: chatGamesService.getWordGuessOverlayUrl(),
+    leaderboard: chatGamesService.getLeaderboardOverlayUrl(),
+    combinedChat: chatGamesService.getCombinedChatOverlayUrl(),
+    url: chatGamesService.getOverlayUrl(),
+  };
 });
 
 // ============================================================================
@@ -6436,6 +6728,19 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
         source: 'real-twitch' // Debug: identify event source
       });
     }
+    // Chat Games beta: merge Twitch into combined feed only when beta is enabled.
+    if (chatGamesService) {
+      try {
+        chatGamesService.onTwitchChatMessage({
+          user: tags.username,
+          displayName: tags['display-name'] || tags.username,
+          message,
+          badges: tags.badges || {},
+        });
+      } catch (err) {
+        console.warn('[ChatGames] Twitch hook failed:', err && err.message);
+      }
+    }
     // Trigger buttons with chat commands enabled if message starts with '!'
     if (message.startsWith('!')) {
       const commandText = message.split(' ')[0].substring(1).toLowerCase();
@@ -8063,7 +8368,15 @@ app.whenReady().then(() => {
   } else {
     console.log('[AI Audio] Command watcher not started (VirtualDeck Pro license required)');
   }
+  createSplashWindow();
   createWindow();
+  if (chatGamesService) {
+    try {
+      void chatGamesService.startFromDisk();
+    } catch (e) {
+      console.warn('[ChatGames] startFromDisk failed:', e && e.message);
+    }
+  }
   streamerReminderService = createStreamerReminderService({
     getConfig: () => (popoutManager ? popoutManager.getConfig() : null),
     broadcast: (channel, payload) => {
@@ -9163,6 +9476,9 @@ app.on('before-quit', () => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   try { subathonService.shutdown(); } catch (e) {}
+  try {
+    if (chatGamesService) void chatGamesService.shutdown();
+  } catch (e) {}
   try { ravenHost.stopRaven(); } catch (e) {}
 });
 

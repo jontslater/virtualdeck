@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtualdeck Veedries edition</title>
+  <style>
+    @font-face {
+      font-family: "VeedriesScript";
+      src: url("./fonts/DancingScript-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      --base: #16142A;
+      --yellow: #F4CE25;
+      --white: #FFFFFF;
+      --silver: #E8EAEC;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--base);
+      font-family: "Segoe UI", "Arial Black", Arial, sans-serif;
+      color: var(--white);
+      user-select: none;
+      -webkit-app-region: drag;
+    }
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 36px 28px 40px;
+      background:
+        radial-gradient(ellipse at 50% 28%, rgba(61, 40, 120, 0.45) 0%, transparent 58%),
+        linear-gradient(180deg, #1E1B38 0%, #16142A 55%, #1A1632 100%);
+    }
+    .logo-wrap {
+      width: 168px;
+      height: 210px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.35));
+    }
+    .logo-wrap img {
+      width: 168px;
+      height: 210px;
+      display: block;
+      object-fit: contain;
+    }
+    .brand {
+      text-align: center;
+      max-width: 92%;
+    }
+    .logo-text {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--white);
+      text-shadow:
+        2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000,
+        3px 3px 0 rgba(0, 0, 0, 0.55);
+      line-height: 1.05;
+    }
+    .subtitle {
+      margin-top: 10px;
+      font-family: "VeedriesScript", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive;
+      font-size: 30px;
+      font-weight: 700;
+      font-style: normal;
+      letter-spacing: 0.02em;
+      color: var(--yellow);
+      text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+      line-height: 1.15;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="logo-wrap" aria-hidden="true">
+      <img src="./v-lightbulb-logo.svg" width="168" height="210" alt="" />
+    </div>
+    <div class="brand">
+      <div class="logo-text">VIRTUALDECK</div>
+      <div class="subtitle">Veedries edition</div>
+    </div>
+  </div>
+</body>
+</html>

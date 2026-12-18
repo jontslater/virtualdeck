@@ -4,12 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virtual Deck</title>
+  <title>Virtualdeck Veedries edition</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="AddEditButtonForm.css" />
   <link rel="stylesheet" href="hydration-panel.css" />
   <link rel="stylesheet" href="se-widget-panel.css" />
   <link rel="stylesheet" href="subathon-panel.css" />
+  <link rel="stylesheet" href="chat-games-panel.css" />
   <link rel="stylesheet" href="counters-panel.css" />
   <link rel="stylesheet" href="variable-picker.css" />
   <!-- Google Material Icons -->
@@ -74,6 +75,7 @@
               <button id="menu-tools-counters" class="menu-dropdown-item" role="menuitem">Counters…</button>
               <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem">Custom Goal Widget…</button>
               <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
+              <button id="menu-tools-chat-games" class="menu-dropdown-item" role="menuitem">Chat Games (beta)…</button>
               <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
               <button id="menu-tools-raid-favorites" class="menu-dropdown-item" role="menuitem">Raid Favorites</button>
               <button id="menu-tools-watch-streak" class="menu-dropdown-item" role="menuitem">Watch Streak (Alert Widget)…</button>
@@ -704,6 +706,11 @@
         <p class="about-privacy-note">
           Privacy: optional anonymous daily usage stats (install id, version, platform, first-run day, Pro status only).
           Turn them off anytime in Preferences → Privacy.
+        </p>
+        <p class="about-privacy-note" id="about-third-party-note">
+          Third-party: when Chat Games beta is used, TikTok LIVE chat is read locally via
+          tiktok-live-connector (AGPL-3.0 with §§18–21 permissions for local overlays/games/bots;
+          not for hosted relays). Full notice: docs/third-party/tiktok-live-connector-LICENSE.txt
         </p>
       </div>
     </div>
@@ -2252,6 +2259,101 @@
             </div>
           </aside>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="chat-games-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="chat-games-panel-title" aria-modal="true">
+    <div id="chat-games-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content subathon-widget-content">
+      <div class="widget-header">
+        <h3 id="chat-games-panel-title"><span id="chat-games-panel-title-text">Chat Games</span> (beta)</h3>
+        <button id="chat-games-panel-close" class="close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="widget-content subathon-widget-body">
+        <p style="margin-bottom: 10px; color: var(--text-secondary); font-size: 13px;">
+          Off by default. When disabled, Twitch chat and existing features are unchanged. TikTok runs only on this PC (never through VirtualDeck servers).
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom: 12px;">
+          <span id="cg-enabled-pill" class="cg-status-pill off">Beta OFF</span>
+          <span id="cg-tiktok-pill" class="cg-status-pill off">TikTok: idle</span>
+          <label style="display:inline-flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="cg-enabled-toggle" />
+            Enable Chat Games beta
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="cg-test-mode-toggle" />
+            Offline test mode (simulated Twitch + TikTok chat)
+          </label>
+        </div>
+        <div class="cg-overlay-urls" style="margin-bottom: 14px;">
+          <p class="url-display" style="margin-bottom: 8px">
+            Word Guess:
+            <span id="cg-word-guess-url">http://127.0.0.1:8080/chat-games</span>
+            <button type="button" id="cg-copy-word-guess-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+            <button type="button" id="cg-open-word-guess-btn" class="action-btn secondary">Open overlay window</button>
+          </p>
+          <p class="url-display" style="margin-bottom: 8px">
+            Leaderboard:
+            <span id="cg-leaderboard-url">http://127.0.0.1:8080/leaderboard</span>
+            <button type="button" id="cg-copy-leaderboard-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+            <button type="button" id="cg-open-leaderboard-btn" class="action-btn secondary">Open overlay window</button>
+          </p>
+          <p class="url-display" style="margin-bottom: 0">
+            Combined Chat:
+            <span id="cg-combined-chat-url">http://127.0.0.1:8080/combined-chat</span>
+            <button type="button" id="cg-copy-combined-chat-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+            <button type="button" id="cg-open-combined-chat-btn" class="action-btn secondary">Open overlay window</button>
+          </p>
+        </div>
+        <div class="chat-games-grid">
+          <div>
+            <h4 style="margin: 0 0 8px;">TikTok LIVE (any public username)</h4>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
+              Read-only. Connect to your own LIVE or someone else’s public LIVE to test without going live yourself.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
+              <input id="cg-tiktok-username" class="preference-input" placeholder="tiktok_username" style="min-width: 180px;" />
+              <button type="button" id="cg-save-tiktok-btn" class="action-btn primary">Connect</button>
+              <button type="button" id="cg-disconnect-tiktok-btn" class="action-btn secondary">Disconnect</button>
+              <button type="button" id="cg-inject-burst-btn" class="action-btn secondary">Inject test messages</button>
+            </div>
+            <p id="cg-tiktok-error" style="font-size: 12px; color: #fbbf24; min-height: 1.2em;"></p>
+            <h4 style="margin: 12px 0 8px;">Combined chat</h4>
+            <div id="cg-feed" class="cg-feed-box"></div>
+          </div>
+          <div>
+            <h4 style="margin: 0 0 8px;">Word Guess</h4>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
+              Chatters guess with a bare single word (no !guess). Ranked by semantic closeness.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom: 8px;">
+              <label for="cg-round-duration" style="font-size: 12px; color: var(--text-secondary);">Round timer</label>
+              <select id="cg-round-duration" class="preference-input" style="min-width: 110px;">
+                <option value="60">1 min</option>
+                <option value="120">2 min</option>
+                <option value="180" selected>3 min</option>
+                <option value="300">5 min</option>
+              </select>
+              <span id="cg-word-timer" class="cg-panel-timer">3:00</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
+              <button type="button" id="cg-word-start-btn" class="action-btn primary">Start round</button>
+              <button type="button" id="cg-word-skip-btn" class="action-btn secondary">Skip</button>
+              <button type="button" id="cg-word-reveal-btn" class="action-btn secondary">Reveal</button>
+            </div>
+            <p id="cg-word-state" style="font-size: 13px;">No active round</p>
+            <p id="cg-word-winner" style="font-size: 13px; color: #34d399;"></p>
+            <div id="cg-guesses" class="cg-guess-box"></div>
+            <h4 style="margin: 14px 0 8px;">Leaderboard</h4>
+            <div id="cg-leaderboard" class="cg-guess-box"></div>
+            <button type="button" id="cg-reset-leaderboard-btn" class="action-btn secondary" style="margin-top: 8px;">Reset leaderboard</button>
+          </div>
+        </div>
+        <details style="margin-top: 12px;">
+          <summary>Third-party notice (tiktok-live-connector)</summary>
+          <pre id="cg-third-party-notice" class="cg-notice"></pre>
+        </details>
       </div>
     </div>
   </div>
@@ -3931,6 +4033,7 @@
   <script src="subathon-format.js"></script>
   <script src="subathon-panel.js"></script>
   <script src="subathon-ai-setup.js"></script>
+  <script src="chat-games-panel.js"></script>
   <script src="ai-audio-modal.js"></script>
   <script src="../TwitchConnected/tc.js"></script>
 </body>

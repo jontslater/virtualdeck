@@ -1,0 +1,117 @@
+#chat-games-panel-modal .chat-games-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  #chat-games-panel-modal .chat-games-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Primary buttons must stay visible under skins that only set --accent-primary */
+#chat-games-panel-modal .action-btn.primary {
+  background: var(--accent-primary, var(--accent-color, #41c4ec));
+  color: #0b1220;
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #41c4ec) 70%, #000);
+  font-weight: 700;
+}
+
+#chat-games-panel-modal .action-btn.primary:hover {
+  background: var(--accent-secondary, var(--accent-primary, #5eead4));
+  filter: brightness(1.05);
+}
+
+#chat-games-panel-modal .action-btn.secondary {
+  background: var(--bg-quaternary, rgba(148, 163, 184, 0.16));
+  color: var(--text-primary, #f4f7fb);
+  border: 1px solid var(--border-secondary, rgba(148, 163, 184, 0.35));
+}
+
+.cg-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.cg-status-pill.on {
+  background: rgba(52, 211, 153, 0.2);
+  color: #34d399;
+}
+
+.cg-status-pill.off {
+  color: var(--text-secondary, #9aa8bc);
+}
+
+.cg-status-pill.err {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+}
+
+.cg-feed-box {
+  height: 220px;
+  overflow: auto;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 13px;
+}
+
+.cg-feed-line {
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.cg-plat {
+  display: inline-block;
+  min-width: 52px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-right: 6px;
+}
+
+.cg-plat.twitch { background: #9146ff; color: #fff; }
+.cg-plat.tiktok { background: #fe2c55; color: #fff; }
+
+.cg-guess-box {
+  min-height: 120px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.cg-panel-timer {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-primary, #41c4ec);
+  min-width: 3.5em;
+}
+
+.cg-panel-timer.urgent {
+  color: #fb7185;
+}
+
+.cg-notice {
+  font-size: 11px;
+  color: var(--text-secondary, #9aa8bc);
+  max-height: 90px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.cg-overlay-urls .url-display span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
