@@ -3,28 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chat Games Overlay</title>
+  <title>Word Guess Overlay</title>
   <link rel="stylesheet" href="/chat-games-overlay.css" />
 </head>
 <body>
   <div id="cg-stage">
     <header class="cg-header">
-      <div class="cg-brand" id="cg-brand">Chat Games</div>
-      <div class="cg-round-status" id="cg-round-status">Idle</div>
+      <div class="cg-brand" id="cg-brand">Word Guess</div>
+      <div class="cg-header-meta">
+        <div class="cg-timer" id="cg-timer" aria-live="polite">3:00</div>
+        <div class="cg-round-status" id="cg-round-status">Idle</div>
+      </div>
     </header>
 
-    <section class="cg-word-panel" aria-label="Word game leaderboard">
-      <h2 class="cg-heading">Closest guesses</h2>
+    <section class="cg-word-panel" aria-label="Word Guess">
       <p class="cg-sub" id="cg-sub">Waiting for the streamer to start a round…</p>
       <ol id="cg-top-guesses" class="cg-guess-list"></ol>
-      <div id="cg-winner" class="cg-winner hidden"></div>
-      <div id="cg-secret" class="cg-secret hidden"></div>
+      <div id="cg-winner" class="cg-winner hidden" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="cg-feed-panel" aria-label="Combined chat">
-      <h2 class="cg-heading">Combined chat</h2>
-      <div id="cg-tiktok-error" class="cg-error hidden"></div>
-      <div id="cg-feed" class="cg-feed"></div>
+    <section class="cg-leaderboard-panel" aria-label="Leaderboard">
+      <h2 class="cg-heading">Leaderboard</h2>
+      <ol id="cg-leaderboard" class="cg-leaderboard-list"></ol>
+      <p id="cg-leaderboard-empty" class="cg-sub">Win a round to appear here.</p>
     </section>
   </div>
   <script src="/chat-games-overlay.js"></script>

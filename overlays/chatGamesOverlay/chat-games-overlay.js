@@ -2,7 +2,6 @@
 (function () {
   'use strict';
 
-  let ws = null;
   let reconnectTimer = null;
 
   function $(id) {
@@ -19,20 +18,73 @@
     return `<span class="cg-badge ${p}">${p}</span>`;
   }
 
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatMmSs(totalSec) {
+    const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function renderTimer(state) {
+    const el = $('cg-timer');
+    if (!el) return;
+    const remaining =
+      state && state.remainingSec != null
+        ? state.remainingSec
+        : state && state.durationSec != null
+          ? state.durationSec
+          : 180;
+    el.textContent = formatMmSs(remaining);
+    el.classList.toggle('urgent', state && state.status === 'active' && remaining <= 30);
+  }
+
+  function renderLeaderboard(board) {
+    const list = $('cg-leaderboard');
+    const empty = $('cg-leaderboard-empty');
+    if (!list) return;
+    const top = (board && board.top) || (Array.isArray(board) ? board : []) || [];
+    list.innerHTML = '';
+    if (!top.length) {
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+    if (empty) empty.classList.add('hidden');
+    top.forEach((row) => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span class="cg-rank">#${row.rank}</span>
+        <span class="cg-word">${escapeHtml(row.displayName || row.user)}${platformBadge(row.platform)}</span>
+        <span class="cg-wins">${row.wins} win${row.wins === 1 ? '' : 's'}</span>
+      `;
+      list.appendChild(li);
+    });
+  }
+
   function renderWordGame(state) {
     if (!state) return;
     const statusEl = $('cg-round-status');
     const sub = $('cg-sub');
     const list = $('cg-top-guesses');
     const winner = $('cg-winner');
-    const secret = $('cg-secret');
 
     const status = state.status || 'idle';
-    statusEl.textContent = status;
+    statusEl.textContent = status === 'revealed' && state.winner ? 'Winner' : status;
     if (status === 'preparing') sub.textContent = 'Preparing semantic rankings…';
     else if (status === 'active') sub.textContent = 'Type a single word in chat to guess.';
-    else if (status === 'revealed') sub.textContent = 'Round revealed.';
+    else if (status === 'revealed' && state.winner) sub.textContent = '';
+    else if (status === 'revealed' && state.timedOut) sub.textContent = "Time's up — start a new round.";
+    else if (status === 'revealed') sub.textContent = '';
     else sub.textContent = 'Waiting for the streamer to start a round…';
+
+    renderTimer(state);
 
     list.innerHTML = '';
     (state.topGuesses || []).forEach((g) => {
@@ -47,63 +99,37 @@
 
     if (state.winner) {
       winner.classList.remove('hidden');
-      winner.textContent = `Winner: ${state.winner.displayName || state.winner.user} — ${state.winner.word}`;
+      winner.innerHTML = `
+        <span class="cg-win-label">Winner</span>
+        <span class="cg-win-name">${escapeHtml(state.winner.displayName || state.winner.user)}${platformBadge(
+          state.winner.platform,
+        )}</span>
+        <span class="cg-win-word">${escapeHtml(state.winner.word || '')}</span>
+      `;
     } else {
       winner.classList.add('hidden');
+      winner.innerHTML = '';
     }
 
-    if (state.secretRevealed) {
-      secret.classList.remove('hidden');
-      secret.textContent = `Secret: ${state.secretRevealed}`;
-    } else {
-      secret.classList.add('hidden');
-    }
-  }
-
-  function renderFeed(messages) {
-    const feed = $('cg-feed');
-    feed.innerHTML = '';
-    (messages || []).slice(-18).forEach((m) => {
-      const row = document.createElement('div');
-      row.className = 'cg-feed-row';
-      row.innerHTML = `${platformBadge(m.platform)} <span class="name">${escapeHtml(m.displayName || m.user)}</span>: ${escapeHtml(m.message)}`;
-      feed.appendChild(row);
-    });
+    if (state.leaderboard) renderLeaderboard(state.leaderboard);
   }
 
   function renderStatus(status) {
     if (!status) return;
-    if (status.featureDisplayName) {
-      $('cg-brand').textContent = status.featureDisplayName;
-      document.title = `${status.featureDisplayName} Overlay`;
-    }
-    const err = $('cg-tiktok-error');
-    const tiktok = status.tiktok || {};
-    if (tiktok.status === 'error' || (tiktok.status === 'reconnecting' && tiktok.error)) {
-      err.classList.remove('hidden');
-      err.textContent = tiktok.error || 'TikTok connection error';
-    } else {
-      err.classList.add('hidden');
-    }
-    if (status.wordGame) renderWordGame(status.wordGame);
-  }
-
-  function escapeHtml(s) {
-    return String(s || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+    $('cg-brand').textContent = 'Word Guess';
+    document.title = 'Word Guess Overlay';
+    if (status.wordGame) renderWordGame({ ...status.wordGame, leaderboard: status.leaderboard });
+    else if (status.leaderboard) renderLeaderboard(status.leaderboard);
   }
 
   function connect() {
     try {
-      ws = new WebSocket(wsUrl());
+      const ws = new WebSocket(wsUrl());
       ws.onopen = () => {
         try {
           ws.send(JSON.stringify({ type: 'chatGamesSubscribe' }));
         } catch {
-          // ignore
+          /* ignore */
         }
       };
       ws.onmessage = (event) => {
@@ -111,9 +137,9 @@
           const data = JSON.parse(event.data);
           if (data.type === 'chatGamesStatus') renderStatus(data.data);
           if (data.type === 'chatGamesWordGame') renderWordGame(data.data);
-          if (data.type === 'chatGamesChat') renderFeed(data.data && data.data.feed);
+          if (data.type === 'chatGamesLeaderboard') renderLeaderboard(data.data);
         } catch (err) {
-          console.error('Chat Games overlay parse error', err);
+          console.error('Word Guess overlay parse error', err);
         }
       };
       ws.onclose = () => {

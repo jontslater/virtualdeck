@@ -2286,12 +2286,20 @@
             Offline test mode (simulated Twitch + TikTok chat)
           </label>
         </div>
-        <p class="url-display" style="margin-bottom: 12px">
-          OBS / popout overlay:
-          <span id="cg-overlay-url">http://127.0.0.1:8080/chat-games</span>
-          <button type="button" id="cg-copy-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
-          <button type="button" id="cg-open-overlay-btn" class="action-btn secondary">Open overlay window</button>
-        </p>
+        <div class="cg-overlay-urls" style="margin-bottom: 14px;">
+          <p class="url-display" style="margin-bottom: 8px">
+            Word Guess overlay:
+            <span id="cg-word-guess-url">http://127.0.0.1:8080/chat-games</span>
+            <button type="button" id="cg-copy-word-guess-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+            <button type="button" id="cg-open-word-guess-btn" class="action-btn secondary">Open overlay window</button>
+          </p>
+          <p class="url-display" style="margin-bottom: 0">
+            Combined Chat overlay:
+            <span id="cg-combined-chat-url">http://127.0.0.1:8080/combined-chat</span>
+            <button type="button" id="cg-copy-combined-chat-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
+            <button type="button" id="cg-open-combined-chat-btn" class="action-btn secondary">Open overlay window</button>
+          </p>
+        </div>
         <div class="chat-games-grid">
           <div>
             <h4 style="margin: 0 0 8px;">TikTok LIVE (any public username)</h4>
@@ -2309,10 +2317,20 @@
             <div id="cg-feed" class="cg-feed-box"></div>
           </div>
           <div>
-            <h4 style="margin: 0 0 8px;">Word game</h4>
+            <h4 style="margin: 0 0 8px;">Word Guess</h4>
             <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
               Chatters guess with a bare single word (no !guess). Ranked by semantic closeness.
             </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom: 8px;">
+              <label for="cg-round-duration" style="font-size: 12px; color: var(--text-secondary);">Round timer</label>
+              <select id="cg-round-duration" class="preference-input" style="min-width: 110px;">
+                <option value="60">1 min</option>
+                <option value="120">2 min</option>
+                <option value="180" selected>3 min</option>
+                <option value="300">5 min</option>
+              </select>
+              <span id="cg-word-timer" class="cg-panel-timer">3:00</span>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
               <button type="button" id="cg-word-start-btn" class="action-btn primary">Start round</button>
               <button type="button" id="cg-word-skip-btn" class="action-btn secondary">Skip</button>
@@ -2321,9 +2339,9 @@
             <p id="cg-word-state" style="font-size: 13px;">No active round</p>
             <p id="cg-word-winner" style="font-size: 13px; color: #34d399;"></p>
             <div id="cg-guesses" class="cg-guess-box"></div>
-            <p class="cg-pro-hook">
-              Pro gating hook: leave <code>requiresPro</code> false for this friend beta. Flip it later to require VirtualDeck Pro.
-            </p>
+            <h4 style="margin: 14px 0 8px;">Leaderboard</h4>
+            <div id="cg-leaderboard" class="cg-guess-box"></div>
+            <button type="button" id="cg-reset-leaderboard-btn" class="action-btn secondary" style="margin-top: 8px;">Reset leaderboard</button>
           </div>
         </div>
         <details style="margin-top: 12px;">

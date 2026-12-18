@@ -10,6 +10,25 @@
   }
 }
 
+/* Primary buttons must stay visible under skins that only set --accent-primary */
+#chat-games-panel-modal .action-btn.primary {
+  background: var(--accent-primary, var(--accent-color, #41c4ec));
+  color: #0b1220;
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #41c4ec) 70%, #000);
+  font-weight: 700;
+}
+
+#chat-games-panel-modal .action-btn.primary:hover {
+  background: var(--accent-secondary, var(--accent-primary, #5eead4));
+  filter: brightness(1.05);
+}
+
+#chat-games-panel-modal .action-btn.secondary {
+  background: var(--bg-quaternary, rgba(148, 163, 184, 0.16));
+  color: var(--text-primary, #f4f7fb);
+  border: 1px solid var(--border-secondary, rgba(148, 163, 184, 0.35));
+}
+
 .cg-status-pill {
   display: inline-flex;
   align-items: center;
@@ -72,12 +91,16 @@
   background: rgba(0, 0, 0, 0.15);
 }
 
-.cg-pro-hook {
-  font-size: 12px;
-  color: var(--text-secondary, #9aa8bc);
-  border-left: 3px solid rgba(148, 163, 184, 0.5);
-  padding-left: 10px;
-  margin-top: 12px;
+.cg-panel-timer {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-primary, #41c4ec);
+  min-width: 3.5em;
+}
+
+.cg-panel-timer.urgent {
+  color: #fb7185;
 }
 
 .cg-notice {
@@ -86,4 +109,9 @@
   max-height: 90px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.cg-overlay-urls .url-display span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
 }

@@ -1682,6 +1682,49 @@ function startOverlayServer() {
         });
         res.end(data);
       });
+    } else if (url.pathname === '/combined-chat') {
+      const ccPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'index.html');
+      fs.readFile(ccPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading combined chat overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/combined-chat-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'combined-chat-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading combined chat overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/combined-chat-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'combined-chat-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading combined chat overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
     } else if (url.pathname === '/subathon-overlay.js') {
       const jsPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.js');
       fs.readFile(jsPath, (err, data) => {
@@ -3868,8 +3911,19 @@ ipcMain.handle('chat-games-get-feed', async (_event, limit) => {
 });
 
 ipcMain.handle('chat-games-get-overlay-url', async () => {
-  if (!chatGamesService) return 'http://127.0.0.1:8080/chat-games';
-  return chatGamesService.getOverlayUrl();
+  if (!chatGamesService) {
+    return {
+      wordGuess: 'http://127.0.0.1:8080/chat-games',
+      combinedChat: 'http://127.0.0.1:8080/combined-chat',
+      // legacy string shape for older callers
+      url: 'http://127.0.0.1:8080/chat-games',
+    };
+  }
+  return {
+    wordGuess: chatGamesService.getWordGuessOverlayUrl(),
+    combinedChat: chatGamesService.getCombinedChatOverlayUrl(),
+    url: chatGamesService.getOverlayUrl(),
+  };
 });
 
 // ============================================================================

@@ -44,6 +44,13 @@
     return `<span class="cg-plat ${p}">${p}</span>`;
   }
 
+  function formatMmSs(totalSec) {
+    const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
   function renderFeed(messages) {
     const box = $('cg-feed');
     if (!box) return;
@@ -73,6 +80,24 @@
           `<div class="cg-feed-line"><strong>#${g.rank}</strong> ${escapeHtml(g.word)} — ${escapeHtml(
             g.displayName || g.user,
           )} ${platformSpan(g.platform)}</div>`,
+      )
+      .join('');
+  }
+
+  function renderLeaderboard(board) {
+    const box = $('cg-leaderboard');
+    if (!box) return;
+    const top = (board && board.top) || [];
+    if (!top.length) {
+      box.innerHTML = '<div class="cg-feed-line">No winners yet.</div>';
+      return;
+    }
+    box.innerHTML = top
+      .map(
+        (row) =>
+          `<div class="cg-feed-line"><strong>#${row.rank}</strong> ${escapeHtml(
+            row.displayName || row.user,
+          )} ${platformSpan(row.platform)} — ${row.wins} win${row.wins === 1 ? '' : 's'}</div>`,
       )
       .join('');
   }
@@ -109,7 +134,26 @@
       userInput.value = cfg.tiktokUsername || '';
     }
 
-    setText('cg-overlay-url', status.overlayUrl || 'http://127.0.0.1:8080/chat-games');
+    const durationSelect = $('cg-round-duration');
+    const durationSec =
+      (cfg.wordGame && cfg.wordGame.roundDurationSec) ||
+      (status.wordGame && status.wordGame.durationSec) ||
+      180;
+    if (durationSelect && document.activeElement !== durationSelect) {
+      const value = String(durationSec);
+      if ([...durationSelect.options].some((o) => o.value === value)) {
+        durationSelect.value = value;
+      }
+    }
+
+    setText(
+      'cg-word-guess-url',
+      status.wordGuessOverlayUrl || status.overlayUrl || 'http://127.0.0.1:8080/chat-games',
+    );
+    setText(
+      'cg-combined-chat-url',
+      status.combinedChatOverlayUrl || 'http://127.0.0.1:8080/combined-chat',
+    );
 
     const tiktok = status.tiktok || {};
     const tkPill = $('cg-tiktok-pill');
@@ -122,15 +166,27 @@
     setText('cg-tiktok-error', tiktok.error || '');
 
     const wg = status.wordGame || {};
+    const timerEl = $('cg-word-timer');
+    if (timerEl) {
+      const remaining =
+        wg.remainingSec != null ? wg.remainingSec : wg.durationSec != null ? wg.durationSec : durationSec;
+      timerEl.textContent = formatMmSs(remaining);
+      timerEl.classList.toggle('urgent', wg.status === 'active' && remaining <= 30);
+    }
+
     setText(
       'cg-word-state',
       wg.preparing
         ? 'Preparing rankings…'
         : wg.status === 'active'
-          ? `Round active (${wg.guessCount || 0} guesses)`
-          : wg.status === 'revealed'
-            ? `Revealed: ${wg.secretRevealed || '—'}`
-            : 'No active round',
+          ? `Round active (${wg.guessCount || 0} guesses) · ${formatMmSs(wg.remainingSec)}`
+          : wg.status === 'revealed' && wg.winner
+            ? 'Round won'
+            : wg.status === 'revealed' && wg.timedOut
+              ? "Time's up"
+              : wg.status === 'revealed'
+                ? 'Round ended'
+                : 'No active round',
     );
     if (wg.winner) {
       setText(
@@ -141,6 +197,7 @@
       setText('cg-word-winner', '');
     }
     renderGuesses(wg);
+    renderLeaderboard(status.leaderboard);
 
     const notice = $('cg-third-party-notice');
     if (notice && status.thirdPartyNotice) notice.textContent = status.thirdPartyNotice;
@@ -170,7 +227,11 @@
     if (!api('chatGamesControl')) return;
     const result = await api('chatGamesControl')({ action, ...(extra || {}) });
     if (result && result.status) applyStatus(result.status);
-    else await refresh();
+    else if (result && result.state) {
+      if (!state.status) state.status = {};
+      state.status.wordGame = result.state;
+      applyStatus(state.status);
+    } else await refresh();
     if (result && result.success === false && result.error) {
       if (typeof window.showCustomAlert === 'function') {
         window.showCustomAlert(result.error, 'error');
@@ -179,6 +240,14 @@
       }
     }
     return result;
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text || '');
+    } catch {
+      // ignore
+    }
   }
 
   function wire() {
@@ -204,17 +273,26 @@
     });
     $('cg-disconnect-tiktok-btn')?.addEventListener('click', () => void control('disconnect-tiktok'));
     $('cg-inject-burst-btn')?.addEventListener('click', () => void control('inject-test-burst'));
-    $('cg-word-start-btn')?.addEventListener('click', () => void control('word-start'));
+    $('cg-word-start-btn')?.addEventListener('click', () => {
+      const durationSec = Number($('cg-round-duration')?.value || 180);
+      void control('word-start', { durationSec });
+    });
     $('cg-word-skip-btn')?.addEventListener('click', () => void control('word-skip'));
     $('cg-word-reveal-btn')?.addEventListener('click', () => void control('word-reveal'));
-    $('cg-open-overlay-btn')?.addEventListener('click', () => void control('open-overlay-window'));
-    $('cg-copy-url-btn')?.addEventListener('click', async () => {
-      const url = $('cg-overlay-url')?.textContent || '';
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        // ignore
-      }
+    $('cg-reset-leaderboard-btn')?.addEventListener('click', () => void control('reset-leaderboard'));
+    $('cg-round-duration')?.addEventListener('change', (e) => {
+      const durationSec = Number(e.target.value || 180);
+      void control('set-round-duration', { durationSec });
+    });
+    $('cg-open-word-guess-btn')?.addEventListener('click', () => void control('open-word-guess-overlay'));
+    $('cg-open-combined-chat-btn')?.addEventListener('click', () =>
+      void control('open-combined-chat-overlay'),
+    );
+    $('cg-copy-word-guess-url-btn')?.addEventListener('click', () => {
+      void copyText($('cg-word-guess-url')?.textContent || '');
+    });
+    $('cg-copy-combined-chat-url-btn')?.addEventListener('click', () => {
+      void copyText($('cg-combined-chat-url')?.textContent || '');
     });
 
     if (api('onChatGamesStatus')) {
@@ -231,6 +309,7 @@
       api('onChatGamesWordGame')((wg) => {
         if (!state.status) state.status = {};
         state.status.wordGame = wg;
+        if (wg && wg.leaderboard) state.status.leaderboard = wg.leaderboard;
         applyStatus(state.status);
       });
     }
