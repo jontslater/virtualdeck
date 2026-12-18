@@ -46,28 +46,6 @@
     el.classList.toggle('urgent', state && state.status === 'active' && remaining <= 30);
   }
 
-  function renderLeaderboard(board) {
-    const list = $('cg-leaderboard');
-    const empty = $('cg-leaderboard-empty');
-    if (!list) return;
-    const top = (board && board.top) || (Array.isArray(board) ? board : []) || [];
-    list.innerHTML = '';
-    if (!top.length) {
-      if (empty) empty.classList.remove('hidden');
-      return;
-    }
-    if (empty) empty.classList.add('hidden');
-    top.forEach((row) => {
-      const li = document.createElement('li');
-      li.innerHTML = `
-        <span class="cg-rank">#${row.rank}</span>
-        <span class="cg-word">${escapeHtml(row.displayName || row.user)}${platformBadge(row.platform)}</span>
-        <span class="cg-wins">${row.wins} win${row.wins === 1 ? '' : 's'}</span>
-      `;
-      list.appendChild(li);
-    });
-  }
-
   function renderWordGame(state) {
     if (!state) return;
     const statusEl = $('cg-round-status');
@@ -110,16 +88,13 @@
       winner.classList.add('hidden');
       winner.innerHTML = '';
     }
-
-    if (state.leaderboard) renderLeaderboard(state.leaderboard);
   }
 
   function renderStatus(status) {
     if (!status) return;
     $('cg-brand').textContent = 'Word Guess';
     document.title = 'Word Guess Overlay';
-    if (status.wordGame) renderWordGame({ ...status.wordGame, leaderboard: status.leaderboard });
-    else if (status.leaderboard) renderLeaderboard(status.leaderboard);
+    if (status.wordGame) renderWordGame(status.wordGame);
   }
 
   function connect() {
@@ -137,7 +112,6 @@
           const data = JSON.parse(event.data);
           if (data.type === 'chatGamesStatus') renderStatus(data.data);
           if (data.type === 'chatGamesWordGame') renderWordGame(data.data);
-          if (data.type === 'chatGamesLeaderboard') renderLeaderboard(data.data);
         } catch (err) {
           console.error('Word Guess overlay parse error', err);
         }

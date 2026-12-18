@@ -1,0 +1,113 @@
+:root {
+  --lb-text: #f4f7fb;
+  --lb-muted: #9aa8bc;
+  --lb-twitch: #9146ff;
+  --lb-tiktok: #fe2c55;
+  --lb-accent: #5eead4;
+  --lb-panel: rgba(18, 26, 40, 0.92);
+  --lb-font: "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--lb-text);
+  font-family: var(--lb-font);
+}
+
+#lb-stage {
+  width: min(420px, 100%);
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: linear-gradient(165deg, rgba(14, 22, 36, 0.88), rgba(8, 12, 20, 0.72));
+  border-radius: 0 14px 14px 0;
+}
+
+.lb-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lb-brand {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 18px rgba(94, 234, 212, 0.25);
+}
+
+.lb-sub {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lb-muted);
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.lb-list li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.lb-rank {
+  font-weight: 800;
+  color: var(--lb-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.lb-wins {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.lb-badge.twitch { background: var(--lb-twitch); color: #fff; }
+.lb-badge.tiktok { background: var(--lb-tiktok); color: #fff; }
+
+.lb-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lb-muted);
+}
+
+.hidden { display: none !important; }

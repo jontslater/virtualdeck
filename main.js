@@ -1682,6 +1682,49 @@ function startOverlayServer() {
         });
         res.end(data);
       });
+    } else if (url.pathname === '/leaderboard') {
+      const lbPath = path.join(__dirname, 'overlays', 'leaderboardOverlay', 'index.html');
+      fs.readFile(lbPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading leaderboard overlay');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/leaderboard-overlay.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'leaderboardOverlay', 'leaderboard-overlay.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading leaderboard overlay script');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
+    } else if (url.pathname === '/leaderboard-overlay.css') {
+      const cssPath = path.join(__dirname, 'overlays', 'leaderboardOverlay', 'leaderboard-overlay.css');
+      fs.readFile(cssPath, (err, data) => {
+        if (err) {
+          res.writeHead(500);
+          res.end('Error loading leaderboard overlay styles');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/css',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(data);
+      });
     } else if (url.pathname === '/combined-chat') {
       const ccPath = path.join(__dirname, 'overlays', 'combinedChatOverlay', 'index.html');
       fs.readFile(ccPath, (err, data) => {
@@ -3914,6 +3957,7 @@ ipcMain.handle('chat-games-get-overlay-url', async () => {
   if (!chatGamesService) {
     return {
       wordGuess: 'http://127.0.0.1:8080/chat-games',
+      leaderboard: 'http://127.0.0.1:8080/leaderboard',
       combinedChat: 'http://127.0.0.1:8080/combined-chat',
       // legacy string shape for older callers
       url: 'http://127.0.0.1:8080/chat-games',
@@ -3921,6 +3965,7 @@ ipcMain.handle('chat-games-get-overlay-url', async () => {
   }
   return {
     wordGuess: chatGamesService.getWordGuessOverlayUrl(),
+    leaderboard: chatGamesService.getLeaderboardOverlayUrl(),
     combinedChat: chatGamesService.getCombinedChatOverlayUrl(),
     url: chatGamesService.getOverlayUrl(),
   };

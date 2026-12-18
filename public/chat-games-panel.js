@@ -151,6 +151,10 @@
       status.wordGuessOverlayUrl || status.overlayUrl || 'http://127.0.0.1:8080/chat-games',
     );
     setText(
+      'cg-leaderboard-url',
+      status.leaderboardOverlayUrl || 'http://127.0.0.1:8080/leaderboard',
+    );
+    setText(
       'cg-combined-chat-url',
       status.combinedChatOverlayUrl || 'http://127.0.0.1:8080/combined-chat',
     );
@@ -285,11 +289,15 @@
       void control('set-round-duration', { durationSec });
     });
     $('cg-open-word-guess-btn')?.addEventListener('click', () => void control('open-word-guess-overlay'));
+    $('cg-open-leaderboard-btn')?.addEventListener('click', () => void control('open-leaderboard-overlay'));
     $('cg-open-combined-chat-btn')?.addEventListener('click', () =>
       void control('open-combined-chat-overlay'),
     );
     $('cg-copy-word-guess-url-btn')?.addEventListener('click', () => {
       void copyText($('cg-word-guess-url')?.textContent || '');
+    });
+    $('cg-copy-leaderboard-url-btn')?.addEventListener('click', () => {
+      void copyText($('cg-leaderboard-url')?.textContent || '');
     });
     $('cg-copy-combined-chat-url-btn')?.addEventListener('click', () => {
       void copyText($('cg-combined-chat-url')?.textContent || '');

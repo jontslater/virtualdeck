@@ -217,6 +217,7 @@ async function testServiceOffline() {
   });
 
   assert.strictEqual(service.getWordGuessOverlayUrl(), 'http://127.0.0.1:8080/chat-games');
+  assert.strictEqual(service.getLeaderboardOverlayUrl(), 'http://127.0.0.1:8080/leaderboard');
   assert.strictEqual(service.getCombinedChatOverlayUrl(), 'http://127.0.0.1:8080/combined-chat');
 
   // Disabled: Twitch hook must be a no-op.
@@ -286,17 +287,22 @@ async function testTestModeInjector() {
 async function testOverlayAssets() {
   const root = __dirname;
   assert.ok(fs.existsSync(path.join(root, 'overlays/chatGamesOverlay/index.html')));
+  assert.ok(fs.existsSync(path.join(root, 'overlays/leaderboardOverlay/index.html')));
   assert.ok(fs.existsSync(path.join(root, 'overlays/combinedChatOverlay/index.html')));
   const wordHtml = fs.readFileSync(path.join(root, 'overlays/chatGamesOverlay/index.html'), 'utf8');
   assert.ok(wordHtml.includes('Word Guess'));
   assert.ok(!wordHtml.includes('Closest guesses'));
   assert.ok(!wordHtml.includes('cg-secret'));
   assert.ok(!wordHtml.includes('Combined chat'));
+  assert.ok(!wordHtml.includes('cg-leaderboard'));
   assert.ok(wordHtml.includes('cg-timer'));
-  assert.ok(wordHtml.includes('cg-leaderboard'));
+  const lbHtml = fs.readFileSync(path.join(root, 'overlays/leaderboardOverlay/index.html'), 'utf8');
+  assert.ok(lbHtml.includes('Leaderboard'));
+  assert.ok(lbHtml.includes('lb-list'));
   const panel = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
   assert.ok(panel.includes('Word Guess'));
-  assert.ok(panel.includes('Combined Chat overlay'));
+  assert.ok(panel.includes('cg-leaderboard-url'));
+  assert.ok(panel.includes('Combined Chat'));
   assert.ok(panel.includes('cg-reset-leaderboard-btn'));
   assert.ok(!panel.includes('Pro gating hook'));
 }
