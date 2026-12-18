@@ -43,6 +43,7 @@ const { fetchVoicePreviewAudio, validateVoicePreviewRequest } = require('./lib/a
 const { readMediaFileAsDataUrl } = require('./lib/media-file');
 const { WAKE_NAMES_REQUIRE_RAVEN_RESTART } = require('./lib/wake-names');
 const { copyTreeSync, copyFileSyncSafe } = require('./lib/copy-tree-sync');
+const { getEdition, resolveDefaultTheme, isVeedriesEdition } = require('./lib/edition');
 const RaidFavoritesStore = require('./lib/raid-favorites-store');
 const { RaidHelixClient } = require('./lib/raid-helix');
 const { buildTwitchAuthorizeUrl, getTwitchOAuthClientId } = require('./lib/twitch-oauth');
@@ -654,7 +655,10 @@ function appendAiEventSubToLog(subscriptionType, ev, messageId) {
 // Profile management globals
 let currentActiveProfile = 'default';
 /** Latest theme applied in this session (kept in sync via sync-theme). */
-let runtimeActiveTheme = 'dark';
+let runtimeActiveTheme = resolveDefaultTheme(null);
+let splashWindow = null;
+let splashShownAt = 0;
+let splashClosed = false;
 
 function getRuntimeActiveTheme() {
   try {
@@ -663,11 +667,82 @@ function getRuntimeActiveTheme() {
       (profile.uiSettings && profile.uiSettings.theme) ||
       profile.theme ||
       null;
-    if (fromProfile) return fromProfile;
+    if (fromProfile) return resolveDefaultTheme(fromProfile);
   } catch {
     /* non-fatal */
   }
-  return runtimeActiveTheme || 'dark';
+  return resolveDefaultTheme(runtimeActiveTheme);
+}
+
+function createSplashWindow() {
+  if (!isVeedriesEdition()) return null;
+  const edition = getEdition();
+  try {
+    splashWindow = new BrowserWindow({
+      width: 480,
+      height: 300,
+      frame: false,
+      transparent: false,
+      resizable: false,
+      movable: false,
+      maximizable: false,
+      minimizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      center: true,
+      show: false,
+      backgroundColor: '#070605',
+      title: edition.windowTitle,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    splashShownAt = Date.now();
+    splashClosed = false;
+    splashWindow.loadFile(path.join(__dirname, 'public', 'veedries', 'splash.html'));
+    splashWindow.once('ready-to-show', () => {
+      try {
+        if (splashWindow && !splashWindow.isDestroyed()) splashWindow.show();
+      } catch (e) {
+        console.warn('[splash] show failed:', e && e.message);
+      }
+    });
+    const failsafeMs = edition.splashFailsafeMs || 12000;
+    setTimeout(() => closeSplashWindow('failsafe'), failsafeMs);
+    return splashWindow;
+  } catch (e) {
+    console.warn('[splash] create failed:', e && e.message);
+    splashWindow = null;
+    return null;
+  }
+}
+
+function closeSplashWindow(reason) {
+  if (splashClosed) return;
+  const edition = getEdition();
+  const minMs = (edition && edition.splashMinMs) || 1400;
+  const elapsed = Date.now() - (splashShownAt || Date.now());
+  const wait = Math.max(0, minMs - elapsed);
+
+  const doClose = () => {
+    if (splashClosed) return;
+    splashClosed = true;
+    try {
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.close();
+      }
+    } catch (e) {
+      console.warn('[splash] close failed:', e && e.message);
+    }
+    splashWindow = null;
+    if (reason) console.log('[splash] closed:', reason);
+  };
+
+  if (wait > 0) setTimeout(doClose, wait);
+  else doClose();
 }
 
 // Cooldown tracking for !checkin command (username -> timestamp)
@@ -862,7 +937,7 @@ function loadProfile(profileId) {
   return {
     buttons: [],
     uiSettings: {
-      theme: null,
+      theme: resolveDefaultTheme(null),
       componentVisibility: {},
       chatWidth: null,
       soundButtonOrder: [],
@@ -1277,6 +1352,7 @@ let overlayServerPort;
 let jarvisServer = null;
 
 function createWindow() {
+  const edition = isVeedriesEdition() ? getEdition() : null;
   win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -1286,7 +1362,8 @@ function createWindow() {
     frame: false,
     movable: true,
     resizable: true,
-    title: 'VirtualDeck BETA',
+    title: (edition && edition.windowTitle) || 'VirtualDeck BETA',
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1306,7 +1383,9 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'public/index.html'));
   // Show window only when ready-to-show to avoid initial mis-sizing
   win.once('ready-to-show', () => {
+    closeSplashWindow('main-ready');
     try { win.show(); } catch (e) {}
+    try { win.focus(); } catch (e) {}
     try { win.webContents.send('renderer-ready'); } catch (e) {}
   });
 
@@ -8190,6 +8269,7 @@ app.whenReady().then(() => {
   } else {
     console.log('[AI Audio] Command watcher not started (VirtualDeck Pro license required)');
   }
+  createSplashWindow();
   createWindow();
   if (chatGamesService) {
     try {

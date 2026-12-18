@@ -19,6 +19,11 @@ assert.strictEqual(build.publish.repo, 'virtualdeck');
 const win = build.win || {};
 assert.ok(win.artifactName, 'win.artifactName must be set for stable latest.yml paths');
 assert.ok(win.artifactName.includes('${version}'), 'artifactName must include ${version}');
+// Standalone Veedries friend edition uses a distinct installer artifact name.
+assert.ok(
+  win.artifactName.includes('VeedriesEdition') || win.artifactName === 'VirtualDeck-Setup-${version}.${ext}',
+  'artifactName must be standard or VeedriesEdition variant',
+);
 
 const repoField = pkg.repository && (pkg.repository.url || pkg.repository);
 assert.ok(String(repoField).includes('jontslater/virtualdeck'), 'repository URL must point at jontslater/virtualdeck');

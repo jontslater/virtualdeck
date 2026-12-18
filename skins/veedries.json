@@ -1,0 +1,282 @@
+{
+  "name": "Veedries",
+  "description": "Virtualdeck Veedries edition — near-black V monogram backdrop, pixel cyan accents, chunky silver deck buttons, fluffy white puppy mascot.",
+  "version": "1.0.0",
+  "author": "VirtualDeck × Veedries",
+  "variables": {
+    "--bg-primary": "#070605",
+    "--bg-secondary": "#000014",
+    "--bg-tertiary": "#23064B",
+    "--bg-quaternary": "#1A0A36",
+    "--bg-quinary": "#41C4EC",
+    "--text-primary": "#FFFFFF",
+    "--text-secondary": "#D0D2D3",
+    "--text-tertiary": "#41C4EC",
+    "--text-quaternary": "#F4CE25",
+    "--text-quinary": "#C2FE13",
+    "--border-primary": "#000000",
+    "--border-secondary": "#41C4EC",
+    "--border-tertiary": "#F4CE25",
+    "--border-quaternary": "#5D3FFF",
+    "--accent-primary": "#41C4EC",
+    "--accent-secondary": "#F4CE25",
+    "--accent-tertiary": "#C2FE13",
+    "--accent-quaternary": "#DB80B1",
+    "--hover-bg": "#23064B",
+    "--active-bg": "#000014",
+    "--focus-bg": "#2E0A5E",
+    "--shadow-color": "rgba(0,0,0,0.65)",
+    "--shadow-hover": "rgba(65,196,236,0.45)",
+    "--success-color": "#C2FE13",
+    "--warning-color": "#F4CE25",
+    "--error-color": "#DB80B1",
+    "--info-color": "#41C4EC",
+    "--master-volume-track": "#23064B",
+    "--master-volume-thumb": "#41C4EC"
+  },
+  "css": "body{background:#070605 !important;color:#FFFFFF !important} body::before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4gPCEtLSBEaWFnb25hbCBWIG1vbm9ncmFtIHRpbGUgaW5zcGlyZWQgYnkgVmVlZHJpZXMgYmFubmVyIChvcmlnaW5hbCBsaW5lIGFydCkgLS0+IDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ4IDQ4KSByb3RhdGUoLTI4KSB0cmFuc2xhdGUoLTQ4IC00OCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgb3BhY2l0eT0iMSI+IDwhLS0gTGlnaHRidWxiIG91dGxpbmUgLS0+IDxwYXRoIGQ9Ik00OCAxOCBDMzYgMTggMjggMjggMjggNDAgQzI4IDQ4IDMyIDU0IDM2IDU4IEwzNiA2NCBMNjAgNjQgTDYwIDU4IEM2NCA1NCA2OCA0OCA2OCA0MCBDNjggMjggNjAgMTggNDggMTggWiIvPiA8bGluZSB4MT0iMzgiIHkxPSI2OCIgeDI9IjU4IiB5Mj0iNjgiLz4gPGxpbmUgeDE9IjQwIiB5MT0iNzIiIHgyPSI1NiIgeTI9IjcyIi8+IDwhLS0gViAtLT4gPHBhdGggZD0iTTM4IDM0IEw0OCA1NCBMNTggMzQiIHN0cm9rZS13aWR0aD0iMy4yIi8+IDwhLS0gU3BhcmtzIC0tPiA8cmVjdCB4PSIyMiIgeT0iMzAiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8cmVjdCB4PSI3MCIgeT0iMzYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8Y2lyY2xlIGN4PSIyNCIgY3k9IjQ4IiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8Y2lyY2xlIGN4PSI3MiIgY3k9IjUyIiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0ibm9uZSIvPiA8L2c+IDwvc3ZnPg==);background-repeat:repeat;background-size:112px 112px;opacity:0.08} body>.container,.app-shell,#app-root{position:relative;z-index:2} #app-menu-left{background:#000014 !important;border-bottom:3px solid #000 !important;box-shadow:0 4px 0 rgba(0,0,0,0.55)} .app-menu-left .menu-button{color:#D0D2D3 !important;font-weight:800 !important;text-transform:uppercase;letter-spacing:0.04em} .app-menu-left .menu-button:hover,.app-menu-left .menu-button[aria-expanded=\"true\"]{background:#41C4EC !important;color:#15224A !important;border:2px solid #000 !important;box-shadow:3px 3px 0 #000} #twitch-chat-container{background:#000014 url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4gPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMDAwMDE0Ii8+IDxnIG9wYWNpdHk9IjAuMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIxLjQiPiA8cGF0aCBkPSJNMjQgMjAgQzE4IDIwIDE0IDI1IDE0IDMxIEMxNCAzNSAxNiAzOCAxOCA0MCBMMTggNDMgTDMwIDQzIEwzMCA0MCBDMzIgMzggMzQgMzUgMzQgMzEgQzM0IDI1IDMwIDIwIDI0IDIwIFoiLz4gPHBhdGggZD0iTTIwIDI4IEwyNCAzNiBMMjggMjgiIHN0cm9rZS13aWR0aD0iMS44Ii8+IDwvZz4gPHJlY3QgeD0iNzAiIHk9IjU4IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBmaWxsPSIjNDFDNEVDIiBvcGFjaXR5PSIwLjI1Ii8+IDxyZWN0IHg9IjE4IiB5PSI3MCIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI0RCODBCMSIgb3BhY2l0eT0iMC4yMiIvPiA8L3N2Zz4=) repeat !important;border:3px solid #000 !important;box-shadow:5px 5px 0 rgba(0,0,0,0.65) !important;border-radius:0 !important} #twitch-chat-container .chat-header{background:#23064B !important;border-bottom:3px solid #000 !important} #twitch-chat-container .chat-title{color:#FFFFFF !important;font-weight:900 !important;text-transform:uppercase;letter-spacing:0.06em;text-shadow:2px 2px 0 #000} #twitch-chat-container .toggle-chat-btn{background:#D0D2D3 !important;color:#000 !important;border:2px solid #000 !important;border-radius:0 !important;box-shadow:3px 3px 0 #000} #twitch-chat-container .toggle-chat-btn:hover{background:#41C4EC !important;color:#15224A !important} .status-indicator,.status-indicator.connected{background:#C2FE13 !important;border:2px solid #000 !important;box-shadow:none !important} .status-indicator.disconnected{background:#DB80B1 !important;border:2px solid #000 !important} #twitch-chat-messages > div{color:#D0D2D3 !important;background:rgba(35,6,75,0.55) !important;border:2px solid #000 !important;border-radius:0 !important} #twitch-chat-messages > div strong{color:#41C4EC !important} #twitch-chat-messages .activity-message,.chat-messages .activity-message{color:#000 !important;background:#F4CE25 !important;border:2px solid #000 !important;font-weight:800 !important} .chat-messages::-webkit-scrollbar-track{background:#000014} .chat-messages::-webkit-scrollbar-thumb{background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDEwIDQ4Ij4gPHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjQ4IiBmaWxsPSIjRDBEMkQzIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMS41Ii8+IDxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSI2IiBoZWlnaHQ9IjQiIGZpbGw9IiM0MUM0RUMiLz4gPC9zdmc+) repeat-y center/100% auto} .master-volume-label{color:#D0D2D3 !important}",
+  "components": {
+    ".app-menu-logo": {
+      "filter": "none",
+      "width": "36px",
+      "height": "36px",
+      "background": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDAgMTQwIiBmaWxsPSJub25lIj4gPGVsbGlwc2UgY3g9IjcwIiBjeT0iMTMyIiByeD0iMzYiIHJ5PSI1IiBmaWxsPSIjMDAwMDAwIiBvcGFjaXR5PSIwLjE2Ii8+IDxlbGxpcHNlIGN4PSI3MCIgY3k9IjEwMCIgcng9IjM0IiByeT0iMjgiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+IDxjaXJjbGUgY3g9IjcwIiBjeT0iNTYiIHI9IjM2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iNCIvPiA8ZWxsaXBzZSBjeD0iNDIiIGN5PSIzMCIgcng9IjE0IiByeT0iMjAiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHRyYW5zZm9ybT0icm90YXRlKC0xNiA0MiAzMCkiLz4gPGVsbGlwc2UgY3g9Ijk4IiBjeT0iMzAiIHJ4PSIxNCIgcnk9IjIwIiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMy41IiB0cmFuc2Zvcm09InJvdGF0ZSgxNiA5OCAzMCkiLz4gPGVsbGlwc2UgY3g9IjU4IiBjeT0iNTQiIHJ4PSI2IiByeT0iOCIgZmlsbD0iIzAwMDAwMCIvPiA8ZWxsaXBzZSBjeD0iODIiIGN5PSI1NCIgcng9IjYiIHJ5PSI4IiBmaWxsPSIjMDAwMDAwIi8+IDxjaXJjbGUgY3g9IjYwIiBjeT0iNTEiIHI9IjIiIGZpbGw9IiNGRkZGRkYiLz4gPGNpcmNsZSBjeD0iODQiIGN5PSI1MSIgcj0iMiIgZmlsbD0iI0ZGRkZGRiIvPiA8ZWxsaXBzZSBjeD0iNzAiIGN5PSI2NiIgcng9IjUuNSIgcnk9IjQiIGZpbGw9IiMwMDAwMDAiLz4gPHBhdGggZD0iTTY0IDcyIFE3MCA3NyA3NiA3MiIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+IDxlbGxpcHNlIGN4PSI1MCIgY3k9IjY0IiByeD0iNSIgcnk9IjMiIGZpbGw9IiNEQjgwQjEiIG9wYWNpdHk9IjAuNCIvPiA8ZWxsaXBzZSBjeD0iOTAiIGN5PSI2NCIgcng9IjUiIHJ5PSIzIiBmaWxsPSIjREI4MEIxIiBvcGFjaXR5PSIwLjQiLz4gPGVsbGlwc2UgY3g9IjU0IiBjeT0iMTE4IiByeD0iMTEiIHJ5PSI4IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMy4yIi8+IDxlbGxpcHNlIGN4PSI4NiIgY3k9IjExOCIgcng9IjExIiByeT0iOCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjMuMiIvPiA8L3N2Zz4=) center / contain no-repeat"
+    },
+    ".hotkey-info": {
+      "background": "#000014 !important",
+      "color": "#D0D2D3 !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "3px 3px 0 #000"
+    },
+    ".hotkey-help": {
+      "color": "#41C4EC !important",
+      "font-weight": "800 !important"
+    },
+    ".stat-item": {
+      "background": "#23064B !important",
+      "border": "3px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "4px 4px 0 #000 !important"
+    },
+    ".stat-label": {
+      "color": "#D0D2D3 !important",
+      "text-transform": "uppercase",
+      "font-weight": "800 !important",
+      "letter-spacing": "0.05em"
+    },
+    ".stat-value": {
+      "color": "#41C4EC !important",
+      "font-weight": "900 !important",
+      "text-shadow": "2px 2px 0 #000"
+    },
+    ".stat-toggle-button": {
+      "background": "#D0D2D3 !important",
+      "border": "2px solid #000 !important",
+      "color": "#000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "2px 2px 0 #000"
+    },
+    "#recent-activity-container, #recent-activity-container > div": {
+      "background": "#000014 !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important"
+    },
+    ".recent-label": {
+      "color": "#F4CE25 !important",
+      "font-weight": "800 !important"
+    },
+    ".recent-value": {
+      "color": "#FFFFFF !important"
+    },
+    ".sound-controls": {
+      "background": "#000014 !important",
+      "border": "3px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "4px 4px 0 #000"
+    },
+    ".main-content": {
+      "background": "linear-gradient(165deg, #070605 0%, #000014 60%, #23064B 100%) !important",
+      "border": "3px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "inset 0 0 0 1px rgba(65,196,236,0.15) !important"
+    },
+    ".queue-control-widget": {
+      "background": "#23064B !important",
+      "border": "3px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "4px 4px 0 #000 !important"
+    },
+    ".queue-widget-title": {
+      "color": "#41C4EC !important",
+      "font-weight": "900 !important",
+      "text-transform": "uppercase"
+    },
+    ".queue-widget-status": {
+      "background": "#000014 !important",
+      "color": "#FFFFFF !important",
+      "border": "2px solid #000 !important"
+    },
+    ".queue-widget-btn, .page-btn": {
+      "background": "#D0D2D3 !important",
+      "color": "#000 !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important",
+      "font-weight": "900 !important",
+      "text-transform": "uppercase",
+      "box-shadow": "3px 3px 0 #000"
+    },
+    ".queue-widget-btn:hover, .page-btn:hover": {
+      "background": "#41C4EC !important",
+      "color": "#15224A !important"
+    },
+    ".pagination-indicator": {
+      "color": "#F4CE25 !important",
+      "font-weight": "800 !important"
+    },
+    ".drag-toggle-btn": {
+      "border": "2px solid #000 !important",
+      "background": "#D0D2D3 !important",
+      "color": "#000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "3px 3px 0 #000",
+      "font-weight": "900 !important"
+    },
+    ".drag-toggle-btn.unlocked": {
+      "background": "#C2FE13 !important",
+      "color": "#000 !important",
+      "border-color": "#000 !important"
+    },
+    ".drag-status": {
+      "color": "#D0D2D3 !important"
+    },
+    ".add-card": {
+      "background": "#23064B !important",
+      "border": "3px dashed #41C4EC !important",
+      "color": "#41C4EC !important",
+      "border-radius": "0 !important",
+      "box-shadow": "4px 4px 0 #000",
+      "font-weight": "900 !important",
+      "text-transform": "uppercase"
+    },
+    ".sound-card": {
+      "background": "#D0D2D3 !important",
+      "border": "3px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "4px 4px 0 #000 !important",
+      "transition": "transform 80ms steps(2), box-shadow 80ms steps(2), background-color 80ms steps(2)"
+    },
+    ".sound-card:hover": {
+      "background": "#7EE9F9 !important",
+      "box-shadow": "6px 6px 0 #000, 0 0 0 2px #93EFDC !important",
+      "transform": "translate(-1px, -1px)",
+      "border-color": "#000 !important"
+    },
+    ".delete-x-button": {
+      "background": "#DB80B1 !important",
+      "color": "#FFFFFF !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "2px 2px 0 #000"
+    },
+    ".edit-button": {
+      "background": "#F4CE25 !important",
+      "color": "#000 !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important",
+      "font-weight": "900 !important",
+      "box-shadow": "2px 2px 0 #000"
+    },
+    ".sound-type": {
+      "color": "#15224A !important",
+      "font-weight": "800 !important",
+      "text-transform": "uppercase"
+    },
+    ".sound-name": {
+      "color": "#000 !important",
+      "font-weight": "900 !important",
+      "text-transform": "uppercase",
+      "letter-spacing": "0.03em",
+      "-webkit-text-stroke": "0",
+      "text-shadow": "1px 0 0 #FFFFFF, -1px 0 0 #FFFFFF, 0 1px 0 #FFFFFF, 0 -1px 0 #FFFFFF"
+    },
+    ".sound-hotkey": {
+      "color": "#15224A !important",
+      "background": "#41C4EC !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important",
+      "font-weight": "900 !important",
+      "box-shadow": "2px 2px 0 #000"
+    },
+    "#twitch-stats-container": {
+      "background": "#000014 !important",
+      "border": "3px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "4px 4px 0 #000 !important"
+    },
+    ".chat-messages": {
+      "background": "#000014 !important",
+      "color": "#D0D2D3 !important"
+    },
+    ".activity-message,.chat-messages .activity-message,#twitch-chat-messages .activity-message": {
+      "color": "#000 !important",
+      "background": "#F4CE25 !important",
+      "border": "2px solid #000 !important"
+    },
+    "body": {
+      "background": "#070605 !important",
+      "color": "#FFFFFF !important"
+    },
+    ".selection-option": {
+      "background": "#23064B !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important"
+    },
+    ".modal-content": {
+      "background": "#000014 !important",
+      "color": "#FFFFFF !important",
+      "border": "3px solid #41C4EC !important",
+      "border-radius": "0 !important",
+      "box-shadow": "6px 6px 0 #000"
+    },
+    ".option-description": {
+      "color": "#D0D2D3 !important"
+    },
+    ".option-title": {
+      "color": "#41C4EC !important",
+      "font-weight": "900 !important"
+    },
+    "#volume-value": {
+      "color": "#41C4EC !important",
+      "font-weight": "900 !important"
+    },
+    "#volume-input[type='range']": {
+      "background": "#23064B !important"
+    },
+    "#master-volume-input[type='range']": {
+      "background": "#23064B !important"
+    },
+    "input[type='range']::-webkit-slider-thumb": {
+      "background": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDIyIDIyIj4gPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiBmaWxsPSIjNDFDNEVDIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMiIvPiA8cmVjdCB4PSI3IiB5PSI3IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjMTUyMjRBIi8+IDwvc3ZnPg==) no-repeat center / contain",
+      "box-shadow": "none !important",
+      "border-radius": "0 !important"
+    },
+    "input[type='range']::-moz-range-thumb": {
+      "background": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDIyIDIyIj4gPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiBmaWxsPSIjNDFDNEVDIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMiIvPiA8cmVjdCB4PSI3IiB5PSI3IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjMTUyMjRBIi8+IDwvc3ZnPg==) no-repeat center / contain",
+      "border-radius": "0 !important"
+    },
+    "#master-volume-input[type='range']::-webkit-slider-thumb": {
+      "background": "#41C4EC !important",
+      "background-image": "none !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important",
+      "box-shadow": "2px 2px 0 #000"
+    },
+    "#master-volume-input[type='range']::-moz-range-thumb": {
+      "background": "#41C4EC !important",
+      "background-image": "none !important",
+      "border": "2px solid #000 !important",
+      "border-radius": "0 !important"
+    }
+  }
+}

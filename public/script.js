@@ -645,7 +645,8 @@ class ProfileManager {
       // Apply UI settings from profile
       if (profile.uiSettings) {
         // Apply theme - this is the authoritative source
-        const themeToApply = profile.uiSettings.theme || 'dark'; // Default to dark if not set
+        // Virtualdeck Veedries edition defaults to the bundled Veedries skin.
+        const themeToApply = profile.uiSettings.theme || 'veedries';
         console.log('🎨 Theme from profile uiSettings.theme:', themeToApply);
         
         if (window.themeSystem) {
@@ -713,9 +714,9 @@ class ProfileManager {
         // No UI settings, apply default theme
         console.log('ℹ️ No uiSettings in profile, applying default theme');
         if (window.themeSystem) {
-          window.themeSystem.currentTheme = 'dark';
-          await window.themeSystem.applyTheme('dark');
-          console.log('✅ Default theme applied: dark');
+          window.themeSystem.currentTheme = 'veedries';
+          await window.themeSystem.applyTheme('veedries');
+          console.log('✅ Default theme applied: veedries');
         }
         if (window.vdDeckGrid && typeof window.vdDeckGrid.loadFromProfile === 'function') {
           window.vdDeckGrid.loadFromProfile({});
@@ -6737,7 +6738,7 @@ function migrateOverlayReferences() {
 // Theme System
 class ThemeManager {
   constructor() {
-    this.currentTheme = 'dark';
+    this.currentTheme = 'veedries';
     this.builtInThemes = ['dark', 'light', 'red', 'purple', 'blue', 'darkpop'];
     this.availableSkins = [];
     this.storageKey = 'virtualdeck-theme-v1'; // Versioned key to avoid conflicts
@@ -6914,9 +6915,12 @@ class ThemeManager {
       // Check if it's a built-in theme or an available skin
       if (savedTheme && (this.builtInThemes.includes(savedTheme) || this.availableSkins.some(skin => skin.id === savedTheme))) {
         this.currentTheme = savedTheme;
+      } else if (!savedTheme) {
+        this.currentTheme = 'veedries';
       }
     } catch (error) {
       // Use default theme on error
+      this.currentTheme = 'veedries';
     }
   }
 
