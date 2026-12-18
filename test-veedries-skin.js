@@ -77,6 +77,7 @@ assert.ok(!raw.includes('#070605'), 'pitch-black #070605 removed from skin');
 assert.ok(!raw.includes('#000014'), 'pitch-black #000014 removed from skin');
 assert.ok(!/puppy|pixel-heart|bear/i.test(raw), 'no puppy/bear/heart assets in skin');
 assert.ok(!/\burl\((?!data:image)/i.test(raw), 'only data:image url() references');
+assert.ok(!skin.components['.main-content'], 'must not box the deck/chat main-content area');
 assert.ok(skin.components['.sound-card'], 'sound card styling');
 assert.ok(skin.components['#twitch-stats-container'], 'stats container');
 assert.ok(skin.components['.stat-item'], 'stat item colors');

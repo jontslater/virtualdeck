@@ -185,12 +185,6 @@ const skin = {
       'border-radius': '0 !important',
       'box-shadow': '4px 4px 0 #000',
     },
-    '.main-content': {
-      background: `linear-gradient(165deg, ${BASE} 0%, ${PANEL} 55%, ${RAISE} 100%) !important`,
-      border: '3px solid #000 !important',
-      'border-radius': '0 !important',
-      'box-shadow': 'inset 0 0 0 1px rgba(65,196,236,0.12) !important',
-    },
     '.queue-control-widget': {
       background: `${RAISE} !important`,
       border: '3px solid #000 !important',
