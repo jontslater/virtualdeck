@@ -426,6 +426,27 @@ function Invoke-PackageBuildOptional {
     }
 }
 
+function Invoke-PackageBuildStrict {
+    param(
+        [string]$Root,
+        [string]$Filter
+    )
+    $pkgDir = Get-PackageDirectoryFromFilter -Root $Root -Filter $Filter
+    $pkgJson = Join-Path $pkgDir 'package.json'
+    if (-not (Test-Path -LiteralPath $pkgJson)) {
+        throw "Strict build: package.json missing for $Filter"
+    }
+    $pkg = Read-TextFileUtf8NoBom -Path $pkgJson | ConvertFrom-Json
+    if (-not ($pkg.scripts -and $pkg.scripts.build)) {
+        throw "Strict build: no build script for $Filter"
+    }
+    Write-Host "  building $Filter (strict, no stale dist fallback)"
+    Invoke-Pnpm -PnpmArgs @('--filter', $Filter, 'run', 'build') -WorkingDirectory $Root
+    if (-not (Test-PackageHasBuiltOutput -PackageDir $pkgDir)) {
+        throw "Strict build: $Filter finished but dist/ has no .js output"
+    }
+}
+
 function Test-ModuleResolvableFromDirectory {
     param(
         [string]$NodeExe,
@@ -1003,20 +1024,31 @@ function Stage-MonorepoLayout {
         Write-Step 'Patching AITuber controller for VirtualDeck push-to-talk wake-arm API...'
         & $pttPatchNode $pttPatchHelper $Root
         if ($LASTEXITCODE -ne 0) {
-            Write-Warn 'Copilot PTT patch reported issues; controller build may lack /api/copilot/wake-arm'
+            Write-Fail 'Copilot PTT patch failed; refusing to bundle Raven without /api/copilot/wake-arm'
+            exit 1
         }
+        Write-Ok 'Copilot PTT patch applied (wake-arm + adapter + PTT tail helper)'
     }
 
     Write-Step "Building apps/controller and workspace deps (pnpm --filter $buildFilter run build)..."
     try {
         Invoke-Pnpm -PnpmArgs @('--filter', $buildFilter, 'run', 'build') -WorkingDirectory $Root
     } catch {
-        Write-Warn "pnpm recursive controller build failed; building controller only ($($_.Exception.Message))"
-        Invoke-PackageBuildOptional -Root $Root -Filter $controllerFilter
-        if (-not (Test-PackageHasBuiltOutput -PackageDir (Join-Path $Root 'apps\controller'))) {
-            $controllerSrc = Join-Path $Root 'apps\controller'
-            Invoke-TscForPackageDirectory -PackageDir $controllerSrc -Root $Root -NodeExe $NodeExe
+        Write-Warn "pnpm recursive controller build failed; strict controller-only build ($($_.Exception.Message))"
+        Invoke-PackageBuildStrict -Root $Root -Filter $controllerFilter
+    }
+
+    $wakeArmVerify = Get-RavenStagingHelperPath 'verify-raven-controller-wake-arm.js'
+    $controllerPkgDir = Join-Path $Root 'apps\controller'
+    if ($pttPatchNode -and (Test-Path -LiteralPath $wakeArmVerify)) {
+        Write-Step 'Verifying controller dist contains /api/copilot/wake-arm...'
+        $verifyOut = & $pttPatchNode $wakeArmVerify $controllerPkgDir 2>&1 | Out-String
+        Write-Host $verifyOut
+        if ($LASTEXITCODE -ne 0) {
+            Write-Fail 'Controller dist verification failed; packaged Raven would miss push-to-talk wake-arm'
+            exit 1
         }
+        Write-Ok 'Controller dist includes copilot wake-arm route'
     }
 
     $closureFile = New-RavenWorkspaceClosureListFile -Root $Root -NodeExe $NodeExe

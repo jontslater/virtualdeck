@@ -1,11 +1,17 @@
 const assert = require('assert');
 const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const {
   RavenCopilotPttSync,
   extendWakeArmOnBase,
 } = require('./lib/raven-copilot-ptt');
 const { PTT_TAIL_MS } = require('./lib/voice-ptt-controller');
 const { patchAituberCopilotPtt } = require('./scripts/raven-staging/patch-aituber-copilot-ptt');
+const { verifyControllerWakeArm } = require('./scripts/raven-staging/verify-raven-controller-wake-arm');
+
+const FIXTURE_ROOT = path.join(__dirname, 'test/fixtures/aituber-copilot-ptt');
 
 let passed = 0;
 async function test(name, fn) {
@@ -44,6 +50,42 @@ function startFakeWakeArmServer() {
   });
 }
 
+function copyAituberPatchFixture(destRoot) {
+  const rels = [
+    'ai-status-api.ts',
+    'index.ts',
+    'host-voice-listener.ts',
+  ];
+  for (const rel of rels) {
+    const from = path.join(FIXTURE_ROOT, rel);
+    const to = path.join(destRoot, 'apps', 'controller', 'src', rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(from, to);
+  }
+}
+
+function resolveAituberSourceRoot() {
+  const envRoot = process.env.AITUBER_ROOT && path.resolve(process.env.AITUBER_ROOT);
+  if (envRoot && fs.existsSync(path.join(envRoot, 'apps', 'controller', 'src', 'index.ts'))) {
+    return { root: envRoot, mode: 'live' };
+  }
+  return { root: null, mode: 'fixture' };
+}
+
+function copyLiveAituberSources(liveRoot, destRoot) {
+  const rels = [
+    'apps/controller/src/ai-status-api.ts',
+    'apps/controller/src/index.ts',
+    'apps/controller/src/host-voice-listener.ts',
+  ];
+  for (const rel of rels) {
+    const from = path.join(liveRoot, rel);
+    const to = path.join(destRoot, rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(from, to);
+  }
+}
+
 (async () => {
   await test('extendWakeArmOnBase posts ms and active', async () => {
     const fake = await startFakeWakeArmServer();
@@ -55,12 +97,13 @@ function startFakeWakeArmServer() {
     fake.server.close();
   });
 
-  await test('RavenCopilotPttSync arms on hold and sends tail on release', async () => {
+  await test('RavenCopilotPttSync arms on hold and sends short tail on release', async () => {
     const fake = await startFakeWakeArmServer();
     const sync = new RavenCopilotPttSync({ controllerBase: fake.base, log: () => {} });
     await sync.onHoldChange(true);
     assert.ok(fake.calls.length >= 1);
     assert.strictEqual(fake.calls[0].active, true);
+    assert.ok(fake.calls[0].ms >= 60_000, 'hold should arm a long window');
     sync.dispose();
     await sync.onHoldChange(false);
     const tail = fake.calls[fake.calls.length - 1];
@@ -69,50 +112,63 @@ function startFakeWakeArmServer() {
     fake.server.close();
   });
 
-  await test('AITuber copilot PTT patch applies and stays idempotent', async () => {
-    const fs = require('fs');
-    const os = require('os');
-    const path = require('path');
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-aituber-patch-'));
-    const apiPath = path.join(root, 'apps', 'controller', 'src', 'ai-status-api.ts');
-    const indexPath = path.join(root, 'apps', 'controller', 'src', 'index.ts');
-    fs.mkdirSync(path.dirname(apiPath), { recursive: true });
-    fs.writeFileSync(
-      apiPath,
-      `export interface CopilotMicApi {
-  listDevices: () => Promise<string[]>;
-  getDevice: () => string;
-  isListening: () => boolean;
-  setDevice: (name: string) => Promise<{ device: string; listening: boolean }>;
-}
-function readJsonBody(x: any): Promise<any> { return Promise.resolve({}); }
-function urlPath(u?: string) { return '/'; }
-const copilotMic: CopilotMicApi | undefined = undefined;
-async function handler(req: any, res: any) {
-    // 404 for unknown routes
-}
-`,
-      'utf8',
-    );
-    fs.writeFileSync(
-      indexPath,
-      `createAIStatusAPI(aiStatusManager, director, aiStatusAPIPort, {
-  setDevice: async (name: string) => {
-    const result = await hostVoiceListener.setPreferredDevice(name);
-    saveCopilotMic(result.device || name);
-    return result;
-  },
-},`,
-      'utf8',
-    );
-    const first = patchAituberCopilotPtt(root);
-    const second = patchAituberCopilotPtt(root);
-    assert.strictEqual(first.ok, true);
+  await test('patch applies to committed AITuber controller layout (audio output follows mic adapter)', async () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-aituber-patch-'));
+    copyAituberPatchFixture(work);
+    const indexBefore = fs.readFileSync(path.join(work, 'apps/controller/src/index.ts'), 'utf8');
+    assert.match(indexBefore, /return result;\s*\n\s*\},\s*\n\},\s*\{/);
+
+    const first = patchAituberCopilotPtt(work);
+    const second = patchAituberCopilotPtt(work);
+    assert.strictEqual(first.ok, true, JSON.stringify(first));
     assert.strictEqual(second.ok, true);
-    assert.strictEqual(first.api.changed, true);
-    assert.strictEqual(second.api.changed, false);
-    assert.ok(fs.readFileSync(apiPath, 'utf8').includes('/api/copilot/wake-arm'));
-    fs.rmSync(root, { recursive: true, force: true });
+
+    const apiSrc = fs.readFileSync(path.join(work, 'apps/controller/src/ai-status-api.ts'), 'utf8');
+    const indexSrc = fs.readFileSync(path.join(work, 'apps/controller/src/index.ts'), 'utf8');
+    const listenerSrc = fs.readFileSync(path.join(work, 'apps/controller/src/host-voice-listener.ts'), 'utf8');
+
+    assert.ok(apiSrc.includes('extendWakeArm?:'));
+    assert.ok(apiSrc.includes('setWakeArmRemainingMs?:'));
+    assert.ok(apiSrc.includes('/api/copilot/wake-arm'));
+    assert.match(apiSrc, /catch \(err: any\)/);
+    assert.ok(indexSrc.includes('setWakeArmRemainingMs: (ms: number) => hostVoiceListener.setWakeArmRemainingMs'));
+    assert.match(indexSrc, /setWakeArmRemainingMs[\s\S]*\},\s*\{\s*\n\s*listDevices: \(\) => listPlaybackDevices/);
+    assert.ok(listenerSrc.includes('setWakeArmRemainingMs(ms: number)'));
+
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  await test('optional live AITuber tree matches fixture patch expectations', async () => {
+    const { root: liveRoot, mode } = resolveAituberSourceRoot();
+    if (mode !== 'live') {
+      console.log('    (skipped: AITUBER_ROOT not set; fixture test above covers layout)');
+      return;
+    }
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-aituber-live-patch-'));
+    copyLiveAituberSources(liveRoot, work);
+    const result = patchAituberCopilotPtt(work);
+    assert.strictEqual(result.ok, true, JSON.stringify(result));
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  await test('verify-raven-controller-wake-arm finds route in dist', async () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-ctrl-dist-'));
+    const dist = path.join(work, 'dist');
+    fs.mkdirSync(dist, { recursive: true });
+    fs.writeFileSync(
+      path.join(dist, 'ai-status-api.js'),
+      "exports.foo = 1;\n// POST /api/copilot/wake-arm\n",
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(dist, 'host-voice-listener.js'),
+      'function setWakeArmRemainingMs() {}\n',
+      'utf8',
+    );
+    const v = verifyControllerWakeArm(work);
+    assert.strictEqual(v.ok, true);
+    assert.strictEqual(v.listenerHasTailHelper, true);
+    fs.rmSync(work, { recursive: true, force: true });
   });
 
   console.log(`\n${passed} raven-copilot-ptt tests passed${process.exitCode ? ' (with failures)' : ''}`);
