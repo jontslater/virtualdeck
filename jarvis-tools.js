@@ -298,11 +298,12 @@ registry.register(
       return { success: false, target, level, error: 'Streaming audio control is not available' };
     }
     const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
-    const preferredMicName = String(env.VD_CAMERA_SOURCE_NAME || env.CAMERA_SOURCE_NAME || '').trim() || undefined;
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
+    const preferredMicName = target === 'mic' ? preferredMicNameFromEnv(env) : undefined;
     const out = await sceneProvider.controlAudioInput({
       target: target === 'mic' ? 'mic' : 'desktop',
       level,
-      preferredMicName: target === 'mic' ? preferredMicName : undefined,
+      preferredMicName,
     });
     if (!out.success) return out;
     return { success: true, target, level, ...out };
@@ -325,11 +326,11 @@ registry.register(
       return { success: false, error: 'Streaming audio control is not available' };
     }
     const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
-    const preferredMicName = String(env.VD_CAMERA_SOURCE_NAME || env.CAMERA_SOURCE_NAME || '').trim() || undefined;
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
     const out = await sceneProvider.controlAudioInput({
       target: 'mic',
       muted: true,
-      preferredMicName,
+      preferredMicName: preferredMicNameFromEnv(env),
     });
     if (!out.success) return out;
     return { success: true, muted: true, ...out };
@@ -352,11 +353,11 @@ registry.register(
       return { success: false, error: 'Streaming audio control is not available' };
     }
     const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
-    const preferredMicName = String(env.VD_CAMERA_SOURCE_NAME || env.CAMERA_SOURCE_NAME || '').trim() || undefined;
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
     const out = await sceneProvider.controlAudioInput({
       target: 'mic',
       muted: false,
-      preferredMicName,
+      preferredMicName: preferredMicNameFromEnv(env),
     });
     if (!out.success) return out;
     return { success: true, muted: false, ...out };

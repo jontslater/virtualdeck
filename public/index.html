@@ -1820,13 +1820,16 @@
         </select>
         <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Push-to-talk hotkey (Windows, while VirtualDeck is running)</label>
         <input id="ai-voice-ptt-hotkey" class="preference-input" type="text" placeholder="Ctrl+Shift+Space" style="width: 100%; margin-bottom: 8px;" />
+        <div style="font-size: 10px; color: var(--text-tertiary); margin: -4px 0 8px;">Raven already listens on your mic; holding this key tells Raven to accept the next phrase without &quot;Hey Raven&quot;. VirtualDeck still filters which commands run. A short tail after release catches late transcripts.</div>
         <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Camera / webcam source name (optional)</label>
         <input id="ai-camera-source-name" class="preference-input" type="text" placeholder="Webcam" style="width: 100%; margin-bottom: 8px;" />
+        <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Microphone audio source name (optional, OBS / Streamlabs)</label>
+        <input id="ai-mic-source-name" class="preference-input" type="text" placeholder="Mic/Aux" style="width: 100%; margin-bottom: 8px;" />
         <button id="ai-voice-commands-save" class="ai-management-btn" style="width: 100%; justify-content: center;" title="Save voice command settings to raven.env">
           <span class="btn-icon">💾</span>
           <span class="btn-label">Save voice commands</span>
         </button>
-        <div id="ai-voice-commands-hint" style="margin-top: 6px; font-size: 10px; color: var(--text-tertiary);">Say things like &quot;mute my mic&quot;, &quot;switch to break scene&quot;, or &quot;put me in full cam&quot; without creating a macro. Push-to-talk uses the hotkey above (hold while speaking); wake mode still uses Hey Raven via Raven.</div>
+        <div id="ai-voice-commands-hint" style="margin-top: 6px; font-size: 10px; color: var(--text-tertiary);">Say things like &quot;mute my mic&quot;, &quot;switch to break scene&quot;, or &quot;put me in full cam&quot; without creating a macro. With push-to-talk, Raven must be running (copilot mic + API key); hold the hotkey while you speak. Wake-only mode still requires Hey Raven.</div>
         <div id="ai-voice-commands-status" style="margin-top: 4px; font-size: 10px; color: var(--text-secondary);"></div>
       </div>
 

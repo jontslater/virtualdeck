@@ -8493,6 +8493,7 @@ function setupOverlayWidget() {
     const voiceActivationSelect = document.getElementById('ai-voice-activation-mode');
     const pttHotkeyInput = document.getElementById('ai-voice-ptt-hotkey');
     const cameraSourceInput = document.getElementById('ai-camera-source-name');
+    const micSourceInput = document.getElementById('ai-mic-source-name');
     const voiceCommandsSaveBtn = document.getElementById('ai-voice-commands-save');
     const voiceCommandsStatus = document.getElementById('ai-voice-commands-status');
 
@@ -8507,6 +8508,7 @@ function setupOverlayWidget() {
         if (voiceActivationSelect && s.activationMode) voiceActivationSelect.value = s.activationMode;
         if (pttHotkeyInput && s.pttHotkey) pttHotkeyInput.value = s.pttHotkey;
         if (cameraSourceInput && s.cameraSourceName != null) cameraSourceInput.value = s.cameraSourceName;
+        if (micSourceInput && s.micSourceName != null) micSourceInput.value = s.micSourceName;
       } catch (err) {
         console.warn('Failed to load voice command settings:', err);
       }
@@ -8518,6 +8520,7 @@ function setupOverlayWidget() {
         activationMode: voiceActivationSelect.value,
         pttHotkey: pttHotkeyInput ? pttHotkeyInput.value.trim() : '',
         cameraSourceName: cameraSourceInput ? cameraSourceInput.value.trim() : '',
+        micSourceName: micSourceInput ? micSourceInput.value.trim() : '',
       };
       if (voiceCommandsStatus) voiceCommandsStatus.textContent = 'Saving…';
       try {

@@ -127,6 +127,69 @@ function startFakeObsAudio() {
     assert.strictEqual(out.result.success, false);
   });
 
+  await test('preferredMicNameFromEnv uses VD_MIC_SOURCE_NAME not camera name', async () => {
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
+    assert.strictEqual(
+      preferredMicNameFromEnv({ VD_CAMERA_SOURCE_NAME: 'Webcam', VD_MIC_SOURCE_NAME: 'Streamer Mic' }),
+      'Streamer Mic',
+    );
+    assert.strictEqual(preferredMicNameFromEnv({ VD_CAMERA_SOURCE_NAME: 'Webcam' }), undefined);
+  });
+
+  await test('jarvis mute_mic honors VD_MIC_SOURCE_NAME', async () => {
+    registry.setContext({
+      sceneProvider: providers,
+      aiConfigManager: { readConfig: () => ({ VD_MIC_SOURCE_NAME: 'Mic/Aux' }) },
+    });
+    const out = await registry.invoke('mute_mic', {});
+    assert.strictEqual(out.result.success, true);
+  });
+
+  const { isJarvisMacroToolAllowed } = require('./lib/jarvis-macro-allowlist');
+
+  await test('mute_mic / unmute_mic / set_volume are macro-allowlisted', () => {
+    assert.ok(isJarvisMacroToolAllowed('mute_mic'));
+    assert.ok(isJarvisMacroToolAllowed('unmute_mic'));
+    assert.ok(isJarvisMacroToolAllowed('set_volume'));
+  });
+
+  await test('macro steps mute_mic and set_volume run through registry', async () => {
+    registry.setContext({
+      sceneProvider: providers,
+      aiConfigManager: { readConfig: () => ({}) },
+    });
+    obs.state.muted['Mic/Aux'] = false;
+    const muteMacro = {
+      id: 'mute-step',
+      name: 'Mute',
+      enabled: true,
+      steps: [{ tool: 'mute_mic', arguments: {} }],
+    };
+    const muteOut = await registry.runMacroSteps(muteMacro);
+    assert.strictEqual(muteOut.success, true);
+    assert.strictEqual(obs.state.muted['Mic/Aux'], true);
+
+  const volMacro = {
+      id: 'vol-step',
+      name: 'Vol',
+      enabled: true,
+      steps: [{ tool: 'set_volume', arguments: { target: 'mic', level: 25 } }],
+    };
+    const volOut = await registry.runMacroSteps(volMacro);
+    assert.strictEqual(volOut.success, true);
+    assert.ok(Math.abs(obs.state.volume['Mic/Aux'] - 0.25) < 0.01);
+
+    const unmuteMacro = {
+      id: 'unmute-step',
+      name: 'Unmute',
+      enabled: true,
+      steps: [{ tool: 'unmute_mic', arguments: {} }],
+    };
+    const unmuteOut = await registry.runMacroSteps(unmuteMacro);
+    assert.strictEqual(unmuteOut.success, true);
+    assert.strictEqual(obs.state.muted['Mic/Aux'], false);
+  });
+
   obs.wss.close();
   console.log(`\n${passed} streaming-audio-control tests passed${process.exitCode ? ' (with failures)' : ''}`);
 })();

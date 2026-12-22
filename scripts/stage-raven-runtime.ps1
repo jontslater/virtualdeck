@@ -997,6 +997,16 @@ function Stage-MonorepoLayout {
         Invoke-PackageBuildOptional -Root $Root -Filter ('./' + $relPosix)
     }
 
+    $pttPatchHelper = Get-RavenStagingHelperPath 'patch-aituber-copilot-ptt.js'
+    $pttPatchNode = Resolve-MergeEnvNodeExe -NodeExe $NodeExe
+    if ($pttPatchNode -and (Test-Path -LiteralPath $pttPatchHelper)) {
+        Write-Step 'Patching AITuber controller for VirtualDeck push-to-talk wake-arm API...'
+        & $pttPatchNode $pttPatchHelper $Root
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn 'Copilot PTT patch reported issues; controller build may lack /api/copilot/wake-arm'
+        }
+    }
+
     Write-Step "Building apps/controller and workspace deps (pnpm --filter $buildFilter run build)..."
     try {
         Invoke-Pnpm -PnpmArgs @('--filter', $buildFilter, 'run', 'build') -WorkingDirectory $Root

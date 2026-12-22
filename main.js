@@ -404,7 +404,16 @@ try {
 
 const { VoicePttController } = require('./lib/voice-ptt-controller');
 const { createWindowsPttBackend } = require('./lib/voice-ptt-windows-backend');
-let voicePttController = new VoicePttController({ keyBackend: createWindowsPttBackend() });
+const { RavenCopilotPttSync } = require('./lib/raven-copilot-ptt');
+const ravenCopilotPttSync = new RavenCopilotPttSync({
+  log: (msg) => console.warn(msg),
+});
+let voicePttController = new VoicePttController({
+  keyBackend: createWindowsPttBackend(),
+  onHoldChange: (held) => {
+    void ravenCopilotPttSync.onHoldChange(held);
+  },
+});
 function syncVoicePttFromEnv() {
   if (!aiConfigManager || !voicePttController) return null;
   const s = aiConfigManager.getVoiceCommandSettings();

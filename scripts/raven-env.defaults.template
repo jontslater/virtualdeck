@@ -34,6 +34,7 @@ VOICE_CONFIRM_RISKY_ACTIONS=1
 # VOICE_COMMAND_LLM_MODEL=gpt-4o-mini
 # Name of your webcam layer/source in OBS, Streamlabs or Meld when auto-detect is ambiguous
 # VD_CAMERA_SOURCE_NAME=Webcam
+# VD_MIC_SOURCE_NAME=Mic/Aux
 
 # ===== VirtualDeck JARVIS Integration =====
 # This connects Raven to VirtualDeck's tool server (already running on port 8091)
