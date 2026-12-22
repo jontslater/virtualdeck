@@ -55,6 +55,11 @@ function ensureCanCreateMacro() {
 // List of JARVIS tools that can be used in macros
 const ALLOWLISTED_TOOLS = [
   { name: 'change_scene', label: 'Change Scene', args: ['sceneName'] },
+  {
+    name: 'set_scene_source_layout',
+    label: 'Camera / source layout',
+    args: ['preset', 'sourceName'],
+  },
   { name: 'refresh_browser_sources', label: 'Refresh Browser Sources', args: ['layerName'] },
   { name: 'play_sound', label: 'Play Sound', args: ['name'] },
   { name: 'speak_tts', label: 'Speak (TTS)', args: ['text', 'optional'] },
@@ -662,6 +667,58 @@ function createStepCard(step, index) {
   const selectedTool = availableTools.find(t => t.name === step.tool);
   if (step.tool === 'change_scene' && window.VDMacroScenePicker) {
     card.appendChild(window.VDMacroScenePicker.createScenePicker(step));
+  } else if (step.tool === 'set_scene_source_layout') {
+    const argsContainer = document.createElement('div');
+    argsContainer.className = 'step-args';
+    if (!step.arguments) step.arguments = { preset: 'top-left' };
+
+    const presetGroup = document.createElement('div');
+    presetGroup.className = 'step-arg-group';
+    const presetLabel = document.createElement('label');
+    presetLabel.textContent = 'preset:';
+    presetGroup.appendChild(presetLabel);
+    const presetSelect = document.createElement('select');
+    presetSelect.className = 'step-arg-input';
+    [
+      ['full', 'Full screen cam'],
+      ['top-left', 'Top left'],
+      ['top-right', 'Top right'],
+      ['bottom-left', 'Bottom left'],
+      ['bottom-right', 'Bottom right'],
+      ['show', 'Show source'],
+      ['hide', 'Hide source'],
+    ].forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (String(step.arguments?.preset || 'top-left') === val) opt.selected = true;
+      presetSelect.appendChild(opt);
+    });
+    presetSelect.addEventListener('change', (e) => {
+      if (!step.arguments) step.arguments = {};
+      step.arguments.preset = e.target.value;
+    });
+    presetGroup.appendChild(presetSelect);
+    argsContainer.appendChild(presetGroup);
+
+    const srcGroup = document.createElement('div');
+    srcGroup.className = 'step-arg-group';
+    const srcLabel = document.createElement('label');
+    srcLabel.textContent = 'sourceName (optional):';
+    srcGroup.appendChild(srcLabel);
+    const srcInput = document.createElement('input');
+    srcInput.type = 'text';
+    srcInput.className = 'step-arg-input';
+    srcInput.placeholder = 'Webcam — leave blank to auto-detect';
+    srcInput.value = step.arguments?.sourceName || '';
+    srcInput.addEventListener('input', (e) => {
+      if (!step.arguments) step.arguments = {};
+      step.arguments.sourceName = e.target.value;
+    });
+    srcGroup.appendChild(srcInput);
+    argsContainer.appendChild(srcGroup);
+
+    card.appendChild(argsContainer);
   } else if (step.tool === 'trigger_button' && window.VDMacroButtonPicker) {
     card.appendChild(window.VDMacroButtonPicker.createButtonPicker(step));
   } else if (step.tool === 'twitch_start_commercial') {

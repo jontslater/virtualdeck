@@ -1981,6 +1981,7 @@ async function startJarvisServer() {
       triggerButtonFn: triggerButtonWithDebounce,
       triggerDeckButtonFn: triggerDeckButton,
       macroManager,
+      aiConfigManager,
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
@@ -2245,6 +2246,24 @@ function handleAIConfigAPI(req, res) {
       const macros = macroManager ? formatMacrosForRaven(macroManager.list()) : [];
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ macros, count: macros.length }));
+    } else if (path === '/api/ai/voice-commands' && req.method === 'GET') {
+      const settings = aiConfigManager.getVoiceCommandSettings();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ settings }));
+    } else if (path === '/api/ai/voice-commands' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => { body += chunk.toString(); });
+      req.on('end', () => {
+        try {
+          const data = JSON.parse(body || '{}');
+          const result = aiConfigManager.setVoiceCommandSettings(data.settings || data);
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err.message }));
+        }
+      });
     } else if (path === '/api/ai/trigger-macro' && req.method === 'POST') {
       let body = '';
       req.on('data', (chunk) => { body += chunk.toString(); });
@@ -2258,9 +2277,10 @@ function handleAIConfigAPI(req, res) {
             return;
           }
           if (macroManager) macroManager.reload();
-          const result = await jarvisRegistry.invoke('run_voice_macro', { utterance });
+          const confirmed = data.confirmed === true || data.confirmed === 'true';
+          const result = await jarvisRegistry.invoke('run_voice_command', { utterance, confirmed });
           const payload = result.result || result;
-          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json' });
+          res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(payload));
         } catch (err) {
           res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -9346,6 +9366,7 @@ function updateJarvisContext() {
       triggerButtonFn: triggerButtonWithDebounce,
       triggerDeckButtonFn: triggerDeckButton,
       macroManager,
+      aiConfigManager,
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,

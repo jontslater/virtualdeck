@@ -1809,6 +1809,25 @@
         <div id="ai-wake-name-status" style="margin-top: 4px; font-size: 10px; color: var(--text-secondary);"></div>
       </div>
 
+      <!-- Voice commands -->
+      <div style="margin-top: 10px; padding: 10px; background: var(--bg-secondary); border-radius: 8px; border: 1px solid var(--border-color);">
+        <div style="font-size: 10px; color: var(--text-tertiary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">🎤 Voice commands</div>
+        <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Activation</label>
+        <select id="ai-voice-activation-mode" class="ai-management-selector" style="width: 100%; margin-bottom: 8px;">
+          <option value="wake">Wake word (Hey Raven)</option>
+          <option value="ptt">Push-to-talk only</option>
+          <option value="both">Wake word and push-to-talk</option>
+        </select>
+        <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Camera / webcam source name (optional)</label>
+        <input id="ai-camera-source-name" class="preference-input" type="text" placeholder="Webcam" style="width: 100%; margin-bottom: 8px;" />
+        <button id="ai-voice-commands-save" class="ai-management-btn" style="width: 100%; justify-content: center;" title="Save voice command settings to raven.env">
+          <span class="btn-icon">💾</span>
+          <span class="btn-label">Save voice commands</span>
+        </button>
+        <div id="ai-voice-commands-hint" style="margin-top: 6px; font-size: 10px; color: var(--text-tertiary);">Say things like &quot;mute my mic&quot;, &quot;switch to break scene&quot;, or &quot;put me in full cam&quot; without creating a macro. Push-to-talk is handled in Raven when enabled here.</div>
+        <div id="ai-voice-commands-status" style="margin-top: 4px; font-size: 10px; color: var(--text-secondary);"></div>
+      </div>
+
       <!-- Voice Picker -->
       <div style="margin-top: 10px; padding: 10px; background: var(--bg-secondary); border-radius: 8px; border: 1px solid var(--border-color);">
         <div style="font-size: 10px; color: var(--text-tertiary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">🎙️ AI Voice</div>
