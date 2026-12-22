@@ -125,6 +125,12 @@
     [licenseBadge].forEach((el) => {
       setHeaderControlVisible(el, showPro);
     });
+    // Menu PRO chips: show on gated items when the user does not have that entitlement
+    const hasAi = !!(status && status.aiAssistant);
+    document.querySelectorAll('[data-pro-gate="aiAssistant"] .menu-pro-badge').forEach((badge) => {
+      if (hasAi) badge.setAttribute('hidden', '');
+      else badge.removeAttribute('hidden');
+    });
   }
 
   function bindHeaderGoPro() {
@@ -133,7 +139,7 @@
     goProBtn.dataset.bound = '1';
     goProBtn.addEventListener('click', async () => {
       if (!window.electronAPI || typeof window.electronAPI.licenseOpenPurchaseUrl !== 'function') {
-        showUpsell('Open Preferences → License to get VirtualDeck Pro.');
+        showUpsell('Open Settings → Preferences → License to get VirtualDeck Pro.');
         return;
       }
       const result = await window.electronAPI.licenseOpenPurchaseUrl();
