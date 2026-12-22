@@ -401,6 +401,35 @@ try {
   console.error('❌ Error initializing AI Config Manager:', err);
   aiConfigManager = null;
 }
+
+const { VoicePttController } = require('./lib/voice-ptt-controller');
+const { createWindowsPttBackend } = require('./lib/voice-ptt-windows-backend');
+const { RavenCopilotPttSync } = require('./lib/raven-copilot-ptt');
+const ravenCopilotPttSync = new RavenCopilotPttSync({
+  log: (msg) => console.warn(msg),
+});
+let voicePttController = new VoicePttController({
+  keyBackend: createWindowsPttBackend(),
+  onHoldChange: (held) => {
+    void ravenCopilotPttSync.onHoldChange(held);
+  },
+});
+function syncVoicePttFromEnv() {
+  if (!aiConfigManager || !voicePttController) return null;
+  const s = aiConfigManager.getVoiceCommandSettings();
+  return voicePttController.sync({
+    activationMode: s.activationMode,
+    hotkey: s.pttHotkey || undefined,
+  });
+}
+if (aiConfigManager) {
+  try {
+    syncVoicePttFromEnv();
+  } catch (e) {
+    console.warn('[VoicePTT] Could not apply initial settings:', e.message || e);
+  }
+}
+
 const defaultSoundsDir = path.join(__dirname, 'public', 'assets', 'sounds');
 const defaultSkinsDir = path.join(__dirname, 'skins');
 const tcConfigPath = path.join(userDataPath, 'tc_config.json');
@@ -1981,6 +2010,7 @@ async function startJarvisServer() {
       triggerButtonFn: triggerButtonWithDebounce,
       triggerDeckButtonFn: triggerDeckButton,
       macroManager,
+      aiConfigManager,
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
@@ -1993,6 +2023,8 @@ async function startJarvisServer() {
         const r = await meldSceneBridge('recordClip');
         return r && r.ok ? { ok: true } : { ok: false, reason: (r && (r.error || r.reason)) || 'meld-record-failed' };
       },
+      sceneProvider: typeof sceneProviders !== 'undefined' ? sceneProviders : null,
+      voicePttController,
       ...buildJarvisRaidContext(),
     });
 
@@ -2245,6 +2277,31 @@ function handleAIConfigAPI(req, res) {
       const macros = macroManager ? formatMacrosForRaven(macroManager.list()) : [];
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ macros, count: macros.length }));
+    } else if (path === '/api/ai/voice-commands' && req.method === 'GET') {
+      const settings = aiConfigManager.getVoiceCommandSettings();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ settings }));
+    } else if (path === '/api/ai/voice-commands' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => { body += chunk.toString(); });
+      req.on('end', () => {
+        try {
+          const data = JSON.parse(body || '{}');
+          const result = aiConfigManager.setVoiceCommandSettings(data.settings || data);
+          if (result.success) {
+            try {
+              result.ptt = syncVoicePttFromEnv();
+            } catch (e) {
+              result.pttSyncWarning = e.message || String(e);
+            }
+          }
+          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err.message }));
+        }
+      });
     } else if (path === '/api/ai/trigger-macro' && req.method === 'POST') {
       let body = '';
       req.on('data', (chunk) => { body += chunk.toString(); });
@@ -2258,9 +2315,22 @@ function handleAIConfigAPI(req, res) {
             return;
           }
           if (macroManager) macroManager.reload();
-          const result = await jarvisRegistry.invoke('run_voice_macro', { utterance });
+          const confirmed = data.confirmed === true || data.confirmed === 'true';
+          const viaPtt =
+            data.viaPtt === true ||
+            data.viaPtt === 'true' ||
+            data.ptt === true ||
+            data.ptt === 'true' ||
+            data.activation === 'ptt';
+          const viaWake = data.viaWake === true || data.viaWake === 'true' || data.activation === 'wake';
+          const result = await jarvisRegistry.invoke('run_voice_command', {
+            utterance,
+            confirmed,
+            viaPtt,
+            viaWake,
+          });
           const payload = result.result || result;
-          res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json' });
+          res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(payload));
         } catch (err) {
           res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -9300,7 +9370,7 @@ const sceneProviders = new SceneProviders({
     ...opts,
   }),
 });
-jarvisRegistry.setContext({ sceneProvider: sceneProviders });
+jarvisRegistry.setContext({ sceneProvider: sceneProviders, voicePttController });
 
 ipcMain.handle('list-streaming-scenes', async (event, opts = {}) => {
   const app = opts && ['meld', 'obs', 'streamlabs'].includes(opts.app) ? opts.app : undefined;
@@ -9346,6 +9416,7 @@ function updateJarvisContext() {
       triggerButtonFn: triggerButtonWithDebounce,
       triggerDeckButtonFn: triggerDeckButton,
       macroManager,
+      aiConfigManager,
       createTwitchClip: createTwitchClipAndAnnounce,
       postSocialsToChat,
       startTwitchCommercial,
@@ -9358,6 +9429,8 @@ function updateJarvisContext() {
         const r = await meldSceneBridge('recordClip');
         return r && r.ok ? { ok: true } : { ok: false, reason: (r && (r.error || r.reason)) || 'meld-record-failed' };
       },
+      sceneProvider: typeof sceneProviders !== 'undefined' ? sceneProviders : null,
+      voicePttController,
       ...buildJarvisRaidContext(),
     });
   }

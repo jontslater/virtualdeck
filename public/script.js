@@ -8490,6 +8490,71 @@ function setupOverlayWidget() {
     }
     loadWakeNames();
 
+    const voiceActivationSelect = document.getElementById('ai-voice-activation-mode');
+    const pttHotkeyInput = document.getElementById('ai-voice-ptt-hotkey');
+    const cameraSourceInput = document.getElementById('ai-camera-source-name');
+    const micSourceInput = document.getElementById('ai-mic-source-name');
+    const voiceCommandsSaveBtn = document.getElementById('ai-voice-commands-save');
+    const voiceCommandsStatus = document.getElementById('ai-voice-commands-status');
+
+    async function loadVoiceCommandSettings() {
+      try {
+        const token = window.vdAuthToken || localStorage.getItem('VD_AUTH_TOKEN');
+        const headers = token ? { 'X-VD-Auth': token } : {};
+        const res = await fetch('http://localhost:8080/api/ai/voice-commands', { headers });
+        if (!res.ok) return;
+        const data = await res.json();
+        const s = data.settings || {};
+        if (voiceActivationSelect && s.activationMode) voiceActivationSelect.value = s.activationMode;
+        if (pttHotkeyInput && s.pttHotkey) pttHotkeyInput.value = s.pttHotkey;
+        if (cameraSourceInput && s.cameraSourceName != null) cameraSourceInput.value = s.cameraSourceName;
+        if (micSourceInput && s.micSourceName != null) micSourceInput.value = s.micSourceName;
+      } catch (err) {
+        console.warn('Failed to load voice command settings:', err);
+      }
+    }
+
+    async function saveVoiceCommandSettings() {
+      if (!voiceActivationSelect) return;
+      const settings = {
+        activationMode: voiceActivationSelect.value,
+        pttHotkey: pttHotkeyInput ? pttHotkeyInput.value.trim() : '',
+        cameraSourceName: cameraSourceInput ? cameraSourceInput.value.trim() : '',
+        micSourceName: micSourceInput ? micSourceInput.value.trim() : '',
+      };
+      if (voiceCommandsStatus) voiceCommandsStatus.textContent = 'Saving…';
+      try {
+        const token = window.vdAuthToken || localStorage.getItem('VD_AUTH_TOKEN');
+        const headers = { 'Content-Type': 'application/json', ...(token ? { 'X-VD-Auth': token } : {}) };
+        const res = await fetch('http://localhost:8080/api/ai/voice-commands', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ settings }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (voiceCommandsStatus) voiceCommandsStatus.textContent = data.error || 'Could not save.';
+          return;
+        }
+        if (voiceCommandsStatus) {
+          voiceCommandsStatus.textContent = data.requiresRavenRestart
+            ? 'Saved. Restart Raven AI to apply activation mode.'
+            : 'Voice command settings saved.';
+        }
+      } catch (err) {
+        console.warn('Failed to save voice commands:', err);
+        if (voiceCommandsStatus) voiceCommandsStatus.textContent = 'Could not save.';
+      }
+    }
+
+    if (voiceCommandsSaveBtn) {
+      voiceCommandsSaveBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        saveVoiceCommandSettings();
+      });
+    }
+    loadVoiceCommandSettings();
+
     // Voice Picker - Load and select TTS voices from ElevenLabs
     const voiceSelect = document.getElementById('ai-voice-selector');
     const voiceRefreshBtn = document.getElementById('ai-voice-refresh');
@@ -19666,6 +19731,28 @@ if (window.electronAPI && window.electronAPI.onSceneProviderRequest) {
       } else if (req.op === 'recordClip') {
         const r = await window.meldClient.recordClip();
         reply(r && r.ok ? { ok: true } : { ok: false, error: (r && r.reason) || 'Meld recordClip failed' });
+      } else if (req.op === 'listSources') {
+        const r = await window.meldClient.listProgramSources();
+        reply(
+          r && r.ok
+            ? {
+                ok: true,
+                sceneName: r.sceneName,
+                canvasWidth: r.canvasWidth,
+                canvasHeight: r.canvasHeight,
+                sources: r.sources,
+              }
+            : { ok: false, error: (r && r.error) || 'Meld listProgramSources failed' },
+        );
+      } else if (req.op === 'setSourceLayout') {
+        const r = await window.meldClient.setSourceLayout(req.layerId, {
+          visible: req.visible,
+          x: req.x,
+          y: req.y,
+          width: req.width,
+          height: req.height,
+        });
+        reply(r && r.ok ? { ok: true } : { ok: false, error: (r && r.error) || 'Meld setSourceLayout failed' });
       } else {
         reply({ ok: false, error: 'Unknown scene request' });
       }

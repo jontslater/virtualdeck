@@ -255,6 +255,59 @@
     }
   }
 
+  async function listProgramSources() {
+    const m = await ensureConnected();
+    if (!m) return { ok: false, error: 'no-connection' };
+    const items = await getSessionItems();
+    if (!items) return { ok: false, error: 'no-session' };
+    const sceneId = m.currentScene;
+    if (!sceneId) return { ok: false, error: 'no-current-scene' };
+    const scene = items[sceneId];
+    const canvasWidth = (scene && scene.width) || 1920;
+    const canvasHeight = (scene && scene.height) || 1080;
+    const sources = [];
+    for (const [id, item] of Object.entries(items)) {
+      if (!item || item.type !== 'layer' || item.parent !== sceneId) continue;
+      sources.push({
+        id,
+        name: item.name || id,
+        kind: item.url ? 'browser' : item.mediaSource ? 'media' : item.source ? 'image' : 'layer',
+        visible: item.visible !== false,
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        height: item.height,
+      });
+    }
+    sources.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    return {
+      ok: true,
+      sceneName: scene && scene.name,
+      canvasWidth,
+      canvasHeight,
+      sources,
+    };
+  }
+
+  async function setSourceLayout(layerId, patch) {
+    const m = await ensureConnected();
+    if (!m || typeof m.setProperty !== 'function') {
+      return { ok: false, error: 'setProperty not available on this Meld version' };
+    }
+    if (!layerId) return { ok: false, error: 'missing layerId' };
+    const props = patch || {};
+    try {
+      const keys = ['visible', 'x', 'y', 'width', 'height'];
+      for (const k of keys) {
+        if (props[k] !== undefined) m.setProperty(layerId, k, props[k]);
+      }
+      return { ok: true };
+    } catch (e) {
+      log('❌ setSourceLayout failed:', e);
+      return { ok: false, error: (e && e.message) || String(e) };
+    }
+  }
+
   // Expose a small API on window for use in script.js and DevTools
   window.meldClient = {
     connect,
@@ -263,6 +316,8 @@
     recordClip,
     refreshBrowserSources,
     getSessionItems,
+    listProgramSources,
+    setSourceLayout,
     getMeld: () => meld
   };
 })();

@@ -22,6 +22,20 @@ TTS_VOICE_ID=wJqPPQ618aTW29mptyoc
 # Wake phrase: say "Hey <name>" (first name is primary; optional aliases comma-separated)
 HOST_WAKE_NAMES=Raven
 
+# Natural-language voice commands (VirtualDeck interprets utterances after macro matching)
+# Activation: wake | ptt | both (VirtualDeck gates commands; hold VOICE_PTT_HOTKEY for push-to-talk)
+VOICE_ACTIVATION_MODE=wake
+VOICE_PTT_HOTKEY=Ctrl+Shift+Space
+VOICE_NL_COMMANDS_ENABLED=1
+VOICE_PATTERN_MATCHING_ENABLED=1
+VOICE_LLM_COMMANDS_ENABLED=1
+VOICE_CONFIRM_RISKY_ACTIONS=1
+# Optional low-cost model override (defaults to gpt-4o-mini / haiku / etc.)
+# VOICE_COMMAND_LLM_MODEL=gpt-4o-mini
+# Name of your webcam layer/source in OBS, Streamlabs or Meld when auto-detect is ambiguous
+# VD_CAMERA_SOURCE_NAME=Webcam
+# VD_MIC_SOURCE_NAME=Mic/Aux
+
 # ===== VirtualDeck JARVIS Integration =====
 # This connects Raven to VirtualDeck's tool server (already running on port 8091)
 # DO NOT CHANGE unless you modify VirtualDeck's JARVIS port

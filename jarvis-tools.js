@@ -293,22 +293,20 @@ registry.register(
   },
   async (args, context) => {
     const { target, level } = args;
-    
-    // TODO: Wire to VirtualDeck audio control when available
-    // Implementation path:
-    // 1. Check if VirtualDeck has system audio control APIs (Windows: nircmd or loudness-windows)
-    // 2. For 'master': control system master volume
-    // 3. For 'media': control media/application volume
-    // 4. For 'mic': control microphone input level
-    // 5. May require adding audio control dependency to package.json
-    // 
-    // Stub implementation - do not fake success for now
-    return {
-      success: false,
-      target,
+    const { sceneProvider, aiConfigManager } = context;
+    if (!sceneProvider || typeof sceneProvider.controlAudioInput !== 'function') {
+      return { success: false, target, level, error: 'Streaming audio control is not available' };
+    }
+    const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
+    const preferredMicName = target === 'mic' ? preferredMicNameFromEnv(env) : undefined;
+    const out = await sceneProvider.controlAudioInput({
+      target: target === 'mic' ? 'mic' : 'desktop',
       level,
-      error: 'Volume control not yet wired - requires audio API integration'
-    };
+      preferredMicName,
+    });
+    if (!out.success) return out;
+    return { success: true, target, level, ...out };
   }
 );
 
@@ -323,18 +321,19 @@ registry.register(
     }
   },
   async (args, context) => {
-    // TODO: Wire to VirtualDeck microphone control when available
-    // Implementation path:
-    // 1. Check if VirtualDeck has mic mute APIs (Windows: nircmd or audio device control)
-    // 2. Set mic input level to 0 or mute via system API
-    // 3. Store mute state for unmute_mic tool
-    // 4. May require adding audio control dependency to package.json
-    // 
-    // Stub implementation - do not fake success for now
-    return {
-      success: false,
-      error: 'Microphone control not yet wired - requires audio API integration'
-    };
+    const { sceneProvider, aiConfigManager } = context;
+    if (!sceneProvider || typeof sceneProvider.controlAudioInput !== 'function') {
+      return { success: false, error: 'Streaming audio control is not available' };
+    }
+    const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
+    const out = await sceneProvider.controlAudioInput({
+      target: 'mic',
+      muted: true,
+      preferredMicName: preferredMicNameFromEnv(env),
+    });
+    if (!out.success) return out;
+    return { success: true, muted: true, ...out };
   }
 );
 
@@ -349,18 +348,19 @@ registry.register(
     }
   },
   async (args, context) => {
-    // TODO: Wire to VirtualDeck microphone control when available
-    // Implementation path:
-    // 1. Check if VirtualDeck has mic mute APIs (Windows: nircmd or audio device control)
-    // 2. Restore mic input level to previous state or unmute via system API
-    // 3. Retrieve stored mute state from mute_mic tool
-    // 4. May require adding audio control dependency to package.json
-    // 
-    // Stub implementation - do not fake success for now
-    return {
-      success: false,
-      error: 'Microphone control not yet wired - requires audio API integration'
-    };
+    const { sceneProvider, aiConfigManager } = context;
+    if (!sceneProvider || typeof sceneProvider.controlAudioInput !== 'function') {
+      return { success: false, error: 'Streaming audio control is not available' };
+    }
+    const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
+    const { preferredMicNameFromEnv } = require('./lib/audio-input-resolve');
+    const out = await sceneProvider.controlAudioInput({
+      target: 'mic',
+      muted: false,
+      preferredMicName: preferredMicNameFromEnv(env),
+    });
+    if (!out.success) return out;
+    return { success: true, muted: false, ...out };
   }
 );
 
@@ -570,6 +570,37 @@ registry.register(
     }));
     return { success: true, macros };
   }
+);
+
+// Tool: run_voice_command — NL voice control (macros first, then patterns / LLM)
+registry.register(
+  'run_voice_command',
+  {
+    description:
+      'Interpret a host voice utterance: saved macro triggers first, then built-in actions (scenes, mic, clips, camera layout, subathon, etc.). Returns skipLlm when handled.',
+    parameters: {
+      type: 'object',
+      properties: {
+        utterance: { type: 'string', description: 'What the host said (wake word may be included)' },
+        confirmed: { type: 'boolean', description: 'Confirm a pending risky action' },
+      },
+      required: ['utterance'],
+    },
+  },
+  async (args, context) => {
+    const { processVoiceUtterance } = require('./lib/voice-command-service');
+    const configManager = context.aiConfigManager || null;
+    const out = await processVoiceUtterance({
+      utterance: args.utterance,
+      confirmed: args.confirmed === true,
+      viaPtt: args.viaPtt === true,
+      viaWake: args.viaWake === true,
+      registry,
+      context,
+      configManager,
+    });
+    return { success: true, ...out };
+  },
 );
 
 // Tool: run_voice_macro — deterministic voice trigger (no LLM): match the host's utterance against
@@ -1262,6 +1293,74 @@ function mapSubathonJarvisAction(action) {
   ]);
   return allowed.has(a) ? a : null;
 }
+
+// Tool: list_scene_sources
+registry.register(
+  'list_scene_sources',
+  {
+    description:
+      'List sources/layers in the current program scene of the connected streaming app (Meld, OBS or Streamlabs). Use before moving the webcam.',
+    parameters: {
+      type: 'object',
+      properties: {
+        app: { type: 'string', enum: ['meld', 'obs', 'streamlabs'], description: 'Optional app pin' },
+        sceneName: { type: 'string', description: 'Optional scene override (OBS / Streamlabs)' },
+      },
+    },
+  },
+  async (args, context) => {
+    const { sceneProvider } = context;
+    if (!sceneProvider || typeof sceneProvider.listProgramSceneSources !== 'function') {
+      return { success: false, error: 'Scene source listing is not available' };
+    }
+    const out = await sceneProvider.listProgramSceneSources({
+      app: args.app,
+      sceneName: args.sceneName,
+    });
+    return out;
+  },
+);
+
+// Tool: set_scene_source_layout
+registry.register(
+  'set_scene_source_layout',
+  {
+    description:
+      'Move, resize, show or hide a scene source (usually the webcam) in Meld Studio, OBS or Streamlabs Desktop. Presets: full, top-left, top-right, bottom-left, bottom-right, show, hide.',
+    parameters: {
+      type: 'object',
+      properties: {
+        preset: {
+          type: 'string',
+          enum: ['full', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'show', 'hide'],
+        },
+        sourceName: { type: 'string', description: 'Scene source / layer name (webcam). Omit to auto-detect.' },
+        app: { type: 'string', enum: ['meld', 'obs', 'streamlabs'] },
+        positionX: { type: 'number' },
+        positionY: { type: 'number' },
+        width: { type: 'number' },
+        height: { type: 'number' },
+        visible: { type: 'boolean' },
+      },
+    },
+  },
+  async (args, context) => {
+    const { sceneProvider } = context;
+    if (!sceneProvider || typeof sceneProvider.applySourceLayout !== 'function') {
+      return { success: false, error: 'Scene source layout is not available' };
+    }
+    return sceneProvider.applySourceLayout({
+      app: args.app,
+      sourceName: args.sourceName,
+      preset: args.preset,
+      visible: args.visible,
+      positionX: args.positionX,
+      positionY: args.positionY,
+      width: args.width,
+      height: args.height,
+    });
+  },
+);
 
 // Tool: subathon_control
 registry.register(
