@@ -401,6 +401,26 @@ try {
   console.error('❌ Error initializing AI Config Manager:', err);
   aiConfigManager = null;
 }
+
+const { VoicePttController } = require('./lib/voice-ptt-controller');
+const { createWindowsPttBackend } = require('./lib/voice-ptt-windows-backend');
+let voicePttController = new VoicePttController({ keyBackend: createWindowsPttBackend() });
+function syncVoicePttFromEnv() {
+  if (!aiConfigManager || !voicePttController) return null;
+  const s = aiConfigManager.getVoiceCommandSettings();
+  return voicePttController.sync({
+    activationMode: s.activationMode,
+    hotkey: s.pttHotkey || undefined,
+  });
+}
+if (aiConfigManager) {
+  try {
+    syncVoicePttFromEnv();
+  } catch (e) {
+    console.warn('[VoicePTT] Could not apply initial settings:', e.message || e);
+  }
+}
+
 const defaultSoundsDir = path.join(__dirname, 'public', 'assets', 'sounds');
 const defaultSkinsDir = path.join(__dirname, 'skins');
 const tcConfigPath = path.join(userDataPath, 'tc_config.json');
@@ -1994,6 +2014,8 @@ async function startJarvisServer() {
         const r = await meldSceneBridge('recordClip');
         return r && r.ok ? { ok: true } : { ok: false, reason: (r && (r.error || r.reason)) || 'meld-record-failed' };
       },
+      sceneProvider: typeof sceneProviders !== 'undefined' ? sceneProviders : null,
+      voicePttController,
       ...buildJarvisRaidContext(),
     });
 
@@ -2257,6 +2279,13 @@ function handleAIConfigAPI(req, res) {
         try {
           const data = JSON.parse(body || '{}');
           const result = aiConfigManager.setVoiceCommandSettings(data.settings || data);
+          if (result.success) {
+            try {
+              result.ptt = syncVoicePttFromEnv();
+            } catch (e) {
+              result.pttSyncWarning = e.message || String(e);
+            }
+          }
           res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(result));
         } catch (err) {
@@ -2278,7 +2307,19 @@ function handleAIConfigAPI(req, res) {
           }
           if (macroManager) macroManager.reload();
           const confirmed = data.confirmed === true || data.confirmed === 'true';
-          const result = await jarvisRegistry.invoke('run_voice_command', { utterance, confirmed });
+          const viaPtt =
+            data.viaPtt === true ||
+            data.viaPtt === 'true' ||
+            data.ptt === true ||
+            data.ptt === 'true' ||
+            data.activation === 'ptt';
+          const viaWake = data.viaWake === true || data.viaWake === 'true' || data.activation === 'wake';
+          const result = await jarvisRegistry.invoke('run_voice_command', {
+            utterance,
+            confirmed,
+            viaPtt,
+            viaWake,
+          });
           const payload = result.result || result;
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(payload));
@@ -9320,7 +9361,7 @@ const sceneProviders = new SceneProviders({
     ...opts,
   }),
 });
-jarvisRegistry.setContext({ sceneProvider: sceneProviders });
+jarvisRegistry.setContext({ sceneProvider: sceneProviders, voicePttController });
 
 ipcMain.handle('list-streaming-scenes', async (event, opts = {}) => {
   const app = opts && ['meld', 'obs', 'streamlabs'].includes(opts.app) ? opts.app : undefined;
@@ -9379,6 +9420,8 @@ function updateJarvisContext() {
         const r = await meldSceneBridge('recordClip');
         return r && r.ok ? { ok: true } : { ok: false, reason: (r && (r.error || r.reason)) || 'meld-record-failed' };
       },
+      sceneProvider: typeof sceneProviders !== 'undefined' ? sceneProviders : null,
+      voicePttController,
       ...buildJarvisRaidContext(),
     });
   }

@@ -23,8 +23,9 @@ TTS_VOICE_ID=wJqPPQ618aTW29mptyoc
 HOST_WAKE_NAMES=Raven
 
 # Natural-language voice commands (VirtualDeck interprets utterances after macro matching)
-# Activation: wake | ptt | both (push-to-talk is enforced by Raven; both enables either)
+# Activation: wake | ptt | both (VirtualDeck gates commands; hold VOICE_PTT_HOTKEY for push-to-talk)
 VOICE_ACTIVATION_MODE=wake
+VOICE_PTT_HOTKEY=Ctrl+Shift+Space
 VOICE_NL_COMMANDS_ENABLED=1
 VOICE_PATTERN_MATCHING_ENABLED=1
 VOICE_LLM_COMMANDS_ENABLED=1

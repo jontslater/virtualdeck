@@ -293,22 +293,19 @@ registry.register(
   },
   async (args, context) => {
     const { target, level } = args;
-    
-    // TODO: Wire to VirtualDeck audio control when available
-    // Implementation path:
-    // 1. Check if VirtualDeck has system audio control APIs (Windows: nircmd or loudness-windows)
-    // 2. For 'master': control system master volume
-    // 3. For 'media': control media/application volume
-    // 4. For 'mic': control microphone input level
-    // 5. May require adding audio control dependency to package.json
-    // 
-    // Stub implementation - do not fake success for now
-    return {
-      success: false,
-      target,
+    const { sceneProvider, aiConfigManager } = context;
+    if (!sceneProvider || typeof sceneProvider.controlAudioInput !== 'function') {
+      return { success: false, target, level, error: 'Streaming audio control is not available' };
+    }
+    const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
+    const preferredMicName = String(env.VD_CAMERA_SOURCE_NAME || env.CAMERA_SOURCE_NAME || '').trim() || undefined;
+    const out = await sceneProvider.controlAudioInput({
+      target: target === 'mic' ? 'mic' : 'desktop',
       level,
-      error: 'Volume control not yet wired - requires audio API integration'
-    };
+      preferredMicName: target === 'mic' ? preferredMicName : undefined,
+    });
+    if (!out.success) return out;
+    return { success: true, target, level, ...out };
   }
 );
 
@@ -323,18 +320,19 @@ registry.register(
     }
   },
   async (args, context) => {
-    // TODO: Wire to VirtualDeck microphone control when available
-    // Implementation path:
-    // 1. Check if VirtualDeck has mic mute APIs (Windows: nircmd or audio device control)
-    // 2. Set mic input level to 0 or mute via system API
-    // 3. Store mute state for unmute_mic tool
-    // 4. May require adding audio control dependency to package.json
-    // 
-    // Stub implementation - do not fake success for now
-    return {
-      success: false,
-      error: 'Microphone control not yet wired - requires audio API integration'
-    };
+    const { sceneProvider, aiConfigManager } = context;
+    if (!sceneProvider || typeof sceneProvider.controlAudioInput !== 'function') {
+      return { success: false, error: 'Streaming audio control is not available' };
+    }
+    const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
+    const preferredMicName = String(env.VD_CAMERA_SOURCE_NAME || env.CAMERA_SOURCE_NAME || '').trim() || undefined;
+    const out = await sceneProvider.controlAudioInput({
+      target: 'mic',
+      muted: true,
+      preferredMicName,
+    });
+    if (!out.success) return out;
+    return { success: true, muted: true, ...out };
   }
 );
 
@@ -349,18 +347,19 @@ registry.register(
     }
   },
   async (args, context) => {
-    // TODO: Wire to VirtualDeck microphone control when available
-    // Implementation path:
-    // 1. Check if VirtualDeck has mic mute APIs (Windows: nircmd or audio device control)
-    // 2. Restore mic input level to previous state or unmute via system API
-    // 3. Retrieve stored mute state from mute_mic tool
-    // 4. May require adding audio control dependency to package.json
-    // 
-    // Stub implementation - do not fake success for now
-    return {
-      success: false,
-      error: 'Microphone control not yet wired - requires audio API integration'
-    };
+    const { sceneProvider, aiConfigManager } = context;
+    if (!sceneProvider || typeof sceneProvider.controlAudioInput !== 'function') {
+      return { success: false, error: 'Streaming audio control is not available' };
+    }
+    const env = (aiConfigManager && aiConfigManager.readConfig()) || {};
+    const preferredMicName = String(env.VD_CAMERA_SOURCE_NAME || env.CAMERA_SOURCE_NAME || '').trim() || undefined;
+    const out = await sceneProvider.controlAudioInput({
+      target: 'mic',
+      muted: false,
+      preferredMicName,
+    });
+    if (!out.success) return out;
+    return { success: true, muted: false, ...out };
   }
 );
 
@@ -593,6 +592,8 @@ registry.register(
     const out = await processVoiceUtterance({
       utterance: args.utterance,
       confirmed: args.confirmed === true,
+      viaPtt: args.viaPtt === true,
+      viaWake: args.viaWake === true,
       registry,
       context,
       configManager,

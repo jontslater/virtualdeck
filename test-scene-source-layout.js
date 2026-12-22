@@ -3,7 +3,9 @@
  */
 const assert = require('assert');
 const crypto = require('crypto');
+const net = require('net');
 const { WebSocketServer } = require('ws');
+const { streamlabsTcpRequest } = require('./streamlabs-tcp');
 const { SceneProviders, obsAuthString } = require('./lib/scene-providers');
 const { registry } = require('./jarvis-tools');
 const { isJarvisMacroToolAllowed } = require('./lib/jarvis-macro-allowlist');
@@ -221,6 +223,119 @@ function fakeMeldBridge() {
     assert.strictEqual(meld.layer.y, expected.y);
     assert.ok(meld.calls.some((c) => c.op === 'setSourceLayout'));
   });
+
+  console.log('Streamlabs layout');
+  function startFakeStreamlabsLayout() {
+    return new Promise((resolve) => {
+      const micId = 'wasapi_input_capture_aa';
+      const state = {
+        activeScene: 'scene1',
+        scenes: [{ id: 'scene1', name: 'Live' }],
+        items: [
+          {
+            sceneItemId: '10',
+            name: 'Webcam',
+            resourceId: 'SceneItem["10"]',
+            visible: true,
+            transform: { position: { x: 200, y: 100 }, scale: { x: 0.5, y: 0.5 } },
+          },
+        ],
+        itemDetail: {
+          '10': { resourceId: 'SceneItem["10"]', sceneItemId: '10', name: 'Webcam' },
+        },
+        transforms: { 'SceneItem["10"]': { position: { x: 200, y: 100 }, scale: { x: 0.5, y: 0.5 } } },
+        audio: [
+          {
+            resourceId: `AudioSource["${micId}"]`,
+            sourceId: micId,
+            name: 'Mic/Aux',
+            type: 'wasapi_input_capture',
+            muted: false,
+          },
+        ],
+        calls: [],
+      };
+      const server = net.createServer((sock) => {
+        let buf = '';
+        sock.on('data', (chunk) => {
+          buf += chunk.toString();
+          let nl;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            const m = JSON.parse(buf.slice(0, nl));
+            buf = buf.slice(nl + 1);
+            const { resource, args } = m.params || {};
+            const method = m.method;
+            state.calls.push({ resource, method, args });
+            const reply = (result) =>
+              sock.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\n');
+            if (resource === 'ScenesService') {
+              if (method === 'getScenes') reply(state.scenes);
+              else if (method === 'activeSceneId') reply(state.activeScene);
+              else reply([]);
+            } else if (resource === 'VideoSettingsService' && method === 'contexts') {
+              reply({ '1920x1080': { baseWidth: 1920, baseHeight: 1080 } });
+            } else if (resource === 'AudioService' && method === 'getSourcesForCurrentScene') {
+              reply(state.audio);
+            } else if (resource === `Scene["${state.activeScene}"]` && method === 'getItems') {
+              reply(state.items);
+            } else if (resource === `Scene["${state.activeScene}"]` && method === 'getItem') {
+              reply(state.itemDetail[args[0]] || null);
+            } else if (method === 'setVisibility') {
+              reply(true);
+            } else if (method === 'setTransform') {
+              state.transforms[resource] = args[0];
+              reply(true);
+            } else if (method === 'setMuted') {
+              const src = state.audio.find((a) => a.resourceId === resource);
+              if (src) src.muted = !!args[0];
+              reply(true);
+            } else {
+              reply(null);
+            }
+          }
+        });
+      });
+      server.listen(0, '127.0.0.1', () => resolve({ server, state, port: server.address().port }));
+    });
+  }
+
+  const sl = await startFakeStreamlabsLayout();
+  const slReq = (opts) => streamlabsTcpRequest({ host: '127.0.0.1', port: sl.port, ...opts });
+  const slProvider = new SceneProviders({
+    meldBridge: meldOff,
+    getObsConfig: () => ({ url: 'ws://127.0.0.1:1' }),
+    streamlabsRequest: slReq,
+    timeoutMs: 2000,
+  });
+
+  await test('Streamlabs list_scene_sources returns Webcam', async () => {
+    const r = await slProvider.listProgramSceneSources({ app: 'streamlabs' });
+    assert.strictEqual(r.success, true);
+    assert.strictEqual(r.sources[0].name, 'Webcam');
+  });
+
+  await test('Streamlabs bottom-left layout calls setTransform', async () => {
+    const r = await slProvider.applySourceLayout({ app: 'streamlabs', preset: 'bottom-left', sourceName: 'Webcam' });
+    assert.strictEqual(r.success, true);
+    assert.ok(sl.state.calls.some((c) => c.method === 'setTransform'));
+    const tr = sl.state.transforms['SceneItem["10"]'];
+    assert.ok(tr && tr.position.x > 0);
+    assert.ok(tr.position.y > 400);
+  });
+
+  await test('Streamlabs hide uses setVisibility', async () => {
+    const r = await slProvider.applySourceLayout({ app: 'streamlabs', preset: 'hide', sourceName: 'Webcam' });
+    assert.strictEqual(r.success, true);
+    assert.ok(sl.state.calls.some((c) => c.method === 'setVisibility' && c.args[0] === false));
+  });
+
+  await test('Streamlabs mute mic via controlAudioInput', async () => {
+    const r = await slProvider.controlAudioInput({ app: 'streamlabs', target: 'mic', muted: true });
+    assert.strictEqual(r.success, true);
+    assert.strictEqual(sl.state.audio[0].muted, true);
+  });
+
+  sl.server.close();
 
   console.log('macro allowlist & executor');
   await test('set_scene_source_layout is allowlisted for macro steps', async () => {

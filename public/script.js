@@ -8491,6 +8491,7 @@ function setupOverlayWidget() {
     loadWakeNames();
 
     const voiceActivationSelect = document.getElementById('ai-voice-activation-mode');
+    const pttHotkeyInput = document.getElementById('ai-voice-ptt-hotkey');
     const cameraSourceInput = document.getElementById('ai-camera-source-name');
     const voiceCommandsSaveBtn = document.getElementById('ai-voice-commands-save');
     const voiceCommandsStatus = document.getElementById('ai-voice-commands-status');
@@ -8504,6 +8505,7 @@ function setupOverlayWidget() {
         const data = await res.json();
         const s = data.settings || {};
         if (voiceActivationSelect && s.activationMode) voiceActivationSelect.value = s.activationMode;
+        if (pttHotkeyInput && s.pttHotkey) pttHotkeyInput.value = s.pttHotkey;
         if (cameraSourceInput && s.cameraSourceName != null) cameraSourceInput.value = s.cameraSourceName;
       } catch (err) {
         console.warn('Failed to load voice command settings:', err);
@@ -8514,6 +8516,7 @@ function setupOverlayWidget() {
       if (!voiceActivationSelect) return;
       const settings = {
         activationMode: voiceActivationSelect.value,
+        pttHotkey: pttHotkeyInput ? pttHotkeyInput.value.trim() : '',
         cameraSourceName: cameraSourceInput ? cameraSourceInput.value.trim() : '',
       };
       if (voiceCommandsStatus) voiceCommandsStatus.textContent = 'Saving…';
