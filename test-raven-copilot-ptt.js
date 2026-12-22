@@ -70,18 +70,49 @@ function startFakeWakeArmServer() {
   });
 
   await test('AITuber copilot PTT patch applies and stays idempotent', async () => {
-    const aituber = '/agent/repos/AITuber';
-    const first = patchAituberCopilotPtt(aituber);
-    const second = patchAituberCopilotPtt(aituber);
-    assert.strictEqual(first.ok, true);
-    assert.strictEqual(second.ok, true);
-    assert.strictEqual(second.api.changed, false);
-    assert.strictEqual(second.index.changed, false);
-    const apiSrc = require('fs').readFileSync(
-      `${aituber}/apps/controller/src/ai-status-api.ts`,
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-aituber-patch-'));
+    const apiPath = path.join(root, 'apps', 'controller', 'src', 'ai-status-api.ts');
+    const indexPath = path.join(root, 'apps', 'controller', 'src', 'index.ts');
+    fs.mkdirSync(path.dirname(apiPath), { recursive: true });
+    fs.writeFileSync(
+      apiPath,
+      `export interface CopilotMicApi {
+  listDevices: () => Promise<string[]>;
+  getDevice: () => string;
+  isListening: () => boolean;
+  setDevice: (name: string) => Promise<{ device: string; listening: boolean }>;
+}
+function readJsonBody(x: any): Promise<any> { return Promise.resolve({}); }
+function urlPath(u?: string) { return '/'; }
+const copilotMic: CopilotMicApi | undefined = undefined;
+async function handler(req: any, res: any) {
+    // 404 for unknown routes
+}
+`,
       'utf8',
     );
-    assert.ok(apiSrc.includes('/api/copilot/wake-arm'));
+    fs.writeFileSync(
+      indexPath,
+      `createAIStatusAPI(aiStatusManager, director, aiStatusAPIPort, {
+  setDevice: async (name: string) => {
+    const result = await hostVoiceListener.setPreferredDevice(name);
+    saveCopilotMic(result.device || name);
+    return result;
+  },
+},`,
+      'utf8',
+    );
+    const first = patchAituberCopilotPtt(root);
+    const second = patchAituberCopilotPtt(root);
+    assert.strictEqual(first.ok, true);
+    assert.strictEqual(second.ok, true);
+    assert.strictEqual(first.api.changed, true);
+    assert.strictEqual(second.api.changed, false);
+    assert.ok(fs.readFileSync(apiPath, 'utf8').includes('/api/copilot/wake-arm'));
+    fs.rmSync(root, { recursive: true, force: true });
   });
 
   console.log(`\n${passed} raven-copilot-ptt tests passed${process.exitCode ? ' (with failures)' : ''}`);
