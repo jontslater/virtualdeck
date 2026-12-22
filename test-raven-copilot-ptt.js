@@ -115,7 +115,9 @@ function copyLiveAituberSources(liveRoot, destRoot) {
   await test('patch applies to committed AITuber controller layout (audio output follows mic adapter)', async () => {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-aituber-patch-'));
     copyAituberPatchFixture(work);
-    const indexBefore = fs.readFileSync(path.join(work, 'apps/controller/src/index.ts'), 'utf8');
+    const indexBefore = fs
+      .readFileSync(path.join(work, 'apps/controller/src/index.ts'), 'utf8')
+      .replace(/\r\n/g, '\n');
     assert.match(indexBefore, /return result;\s*\n\s*\},\s*\n\},\s*\{/);
 
     const first = patchAituberCopilotPtt(work);

@@ -5,6 +5,14 @@
 const fs = require('fs');
 const path = require('path');
 
+function readText(filePath) {
+  return fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
+}
+
+function writeText(filePath, src) {
+  fs.writeFileSync(filePath, src, 'utf8');
+}
+
 const MARK_API = '/* vd-copilot-wake-arm */';
 const MARK_INDEX = '/* vd-copilot-wake-arm adapter */';
 const MARK_LISTENER = '/* vd-set-wake-arm-remaining */';
@@ -90,7 +98,7 @@ function repairWakeArmRoute(src) {
 
 function patchAiStatusApi(filePath) {
   if (!fs.existsSync(filePath)) return { ok: false, reason: 'missing ai-status-api.ts' };
-  const original = fs.readFileSync(filePath, 'utf8');
+  const original = readText(filePath);
   let src = original;
   const hadMark = src.includes(MARK_API);
 
@@ -118,13 +126,13 @@ function patchAiStatusApi(filePath) {
   }
 
   const changed = src !== original;
-  if (changed) fs.writeFileSync(filePath, src, 'utf8');
+  if (changed) writeText(filePath, src);
   return { ok: true, changed };
 }
 
 function patchHostVoiceListener(filePath) {
   if (!fs.existsSync(filePath)) return { ok: false, reason: 'missing host-voice-listener.ts' };
-  const original = fs.readFileSync(filePath, 'utf8');
+  const original = readText(filePath);
   let src = original;
   if (src.includes(MARK_LISTENER)) return { ok: true, changed: false };
 
@@ -144,13 +152,13 @@ function patchHostVoiceListener(filePath) {
   }`;
   src = src.replace(needle, replacement);
   const changed = src !== original;
-  if (changed) fs.writeFileSync(filePath, src, 'utf8');
+  if (changed) writeText(filePath, src);
   return { ok: true, changed };
 }
 
 function patchControllerIndex(filePath) {
   if (!fs.existsSync(filePath)) return { ok: false, reason: 'missing index.ts' };
-  const original = fs.readFileSync(filePath, 'utf8');
+  const original = readText(filePath);
   let src = original;
   if (src.includes(MARK_INDEX) && src.includes('setWakeArmRemainingMs:')) {
     return { ok: true, changed: false };
@@ -179,7 +187,7 @@ function patchControllerIndex(filePath) {
   }
 
   const changed = src !== original;
-  if (changed) fs.writeFileSync(filePath, src, 'utf8');
+  if (changed) writeText(filePath, src);
   return { ok: true, changed };
 }
 
