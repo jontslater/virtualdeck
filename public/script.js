@@ -8492,10 +8492,103 @@ function setupOverlayWidget() {
 
     const voiceActivationSelect = document.getElementById('ai-voice-activation-mode');
     const pttHotkeyInput = document.getElementById('ai-voice-ptt-hotkey');
+    const pttHotkeyDefaultBtn = document.getElementById('ai-voice-ptt-hotkey-default');
+    const pttHotkeyStatus = document.getElementById('ai-voice-ptt-hotkey-status');
     const cameraSourceInput = document.getElementById('ai-camera-source-name');
     const micSourceInput = document.getElementById('ai-mic-source-name');
     const voiceCommandsSaveBtn = document.getElementById('ai-voice-commands-save');
     const voiceCommandsStatus = document.getElementById('ai-voice-commands-status');
+    const PTT_DEFAULT_HOTKEY = 'Ctrl+Shift+Space';
+
+    function setVoicePttHotkeyValue(value) {
+      if (pttHotkeyInput) pttHotkeyInput.value = value || PTT_DEFAULT_HOTKEY;
+    }
+
+    function setVoicePttHotkeyStatus(text, isError) {
+      if (!pttHotkeyStatus) return;
+      pttHotkeyStatus.textContent = text;
+      pttHotkeyStatus.classList.toggle('error', !!isError);
+    }
+
+    function validateVoicePttHotkeyLive() {
+      if (!window.VDMacroHotkeys || !pttHotkeyInput) return true;
+      const local = window.VDMacroHotkeys.parseAccelerator(pttHotkeyInput.value.trim() || PTT_DEFAULT_HOTKEY);
+      if (!local.valid) {
+        setVoicePttHotkeyStatus(local.errors.join('; '), true);
+        return false;
+      }
+      setVoicePttHotkeyStatus(`${local.accelerator} — click Save voice commands to apply.`, false);
+      setVoicePttHotkeyValue(local.accelerator);
+      return true;
+    }
+
+    function initVoicePttHotkeyCapture() {
+      if (!pttHotkeyInput || !window.VDMacroHotkeys) return;
+      let before = pttHotkeyInput.value || PTT_DEFAULT_HOTKEY;
+
+      const pauseGlobalHotkeys = () => {
+        if (window.electronAPI && window.electronAPI.disableHotkeys) window.electronAPI.disableHotkeys();
+        if (window.electronAPI && window.electronAPI.disableVoicePtt) window.electronAPI.disableVoicePtt();
+      };
+      const resumeGlobalHotkeys = () => {
+        if (window.electronAPI && window.electronAPI.enableVoicePtt) window.electronAPI.enableVoicePtt();
+        if (window.electronAPI && window.electronAPI.enableHotkeys) window.electronAPI.enableHotkeys();
+      };
+
+      pttHotkeyInput.addEventListener('focus', () => {
+        before = pttHotkeyInput.value.trim() || PTT_DEFAULT_HOTKEY;
+        pttHotkeyInput.classList.add('capturing');
+        pttHotkeyInput.value = 'Press keys…';
+        setVoicePttHotkeyStatus('Press a key combo. Esc cancels.', false);
+        pauseGlobalHotkeys();
+      });
+
+      pttHotkeyInput.addEventListener('blur', () => {
+        pttHotkeyInput.classList.remove('capturing');
+        const current = pttHotkeyInput.value.trim();
+        if (current && current !== 'Press keys…' && !current.endsWith('+…')) {
+          setVoicePttHotkeyValue(current);
+        } else {
+          setVoicePttHotkeyValue(before);
+        }
+        resumeGlobalHotkeys();
+        validateVoicePttHotkeyLive();
+      });
+
+      pttHotkeyInput.addEventListener('keydown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const noMods = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey;
+        if (noMods && e.code === 'Escape') {
+          setVoicePttHotkeyValue(before);
+          pttHotkeyInput.blur();
+          return;
+        }
+        const { accelerator, complete } = window.VDMacroHotkeys.acceleratorFromKeyEvent(e);
+        if (!complete) {
+          pttHotkeyInput.value = accelerator ? `${accelerator}+…` : 'Press keys…';
+          return;
+        }
+        if (accelerator.includes('Alt') && accelerator.includes('F4')) {
+          setVoicePttHotkeyStatus('Alt+F4 is not allowed as a hotkey.', true);
+          setVoicePttHotkeyValue(before);
+          pttHotkeyInput.blur();
+          return;
+        }
+        setVoicePttHotkeyValue(accelerator);
+        pttHotkeyInput.blur();
+      });
+
+      if (pttHotkeyDefaultBtn) {
+        pttHotkeyDefaultBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          setVoicePttHotkeyValue(PTT_DEFAULT_HOTKEY);
+          validateVoicePttHotkeyLive();
+        });
+      }
+    }
+
+    initVoicePttHotkeyCapture();
 
     async function loadVoiceCommandSettings() {
       try {
@@ -8506,7 +8599,8 @@ function setupOverlayWidget() {
         const data = await res.json();
         const s = data.settings || {};
         if (voiceActivationSelect && s.activationMode) voiceActivationSelect.value = s.activationMode;
-        if (pttHotkeyInput && s.pttHotkey) pttHotkeyInput.value = s.pttHotkey;
+        setVoicePttHotkeyValue(s.pttHotkey || PTT_DEFAULT_HOTKEY);
+        validateVoicePttHotkeyLive();
         if (cameraSourceInput && s.cameraSourceName != null) cameraSourceInput.value = s.cameraSourceName;
         if (micSourceInput && s.micSourceName != null) micSourceInput.value = s.micSourceName;
       } catch (err) {
@@ -8516,9 +8610,13 @@ function setupOverlayWidget() {
 
     async function saveVoiceCommandSettings() {
       if (!voiceActivationSelect) return;
+      if (!validateVoicePttHotkeyLive()) {
+        if (voiceCommandsStatus) voiceCommandsStatus.textContent = 'Fix the push-to-talk hotkey first.';
+        return;
+      }
       const settings = {
         activationMode: voiceActivationSelect.value,
-        pttHotkey: pttHotkeyInput ? pttHotkeyInput.value.trim() : '',
+        pttHotkey: pttHotkeyInput ? (pttHotkeyInput.value.trim() || PTT_DEFAULT_HOTKEY) : PTT_DEFAULT_HOTKEY,
         cameraSourceName: cameraSourceInput ? cameraSourceInput.value.trim() : '',
         micSourceName: micSourceInput ? micSourceInput.value.trim() : '',
       };
@@ -8537,9 +8635,19 @@ function setupOverlayWidget() {
           return;
         }
         if (voiceCommandsStatus) {
-          voiceCommandsStatus.textContent = data.requiresRavenRestart
+          let msg = data.requiresRavenRestart
             ? 'Saved. Restart Raven AI to apply activation mode.'
             : 'Voice command settings saved.';
+          if (data.ptt && data.ptt.enabled) {
+            msg += ` Push-to-talk hotkey active: ${data.ptt.hotkey}.`;
+          } else if (data.pttSyncWarning) {
+            msg += ` (PTT warning: ${data.pttSyncWarning})`;
+          }
+          voiceCommandsStatus.textContent = msg;
+        }
+        if (data.settings) {
+          setVoicePttHotkeyValue(data.settings.pttHotkey || PTT_DEFAULT_HOTKEY);
+          validateVoicePttHotkeyLive();
         }
       } catch (err) {
         console.warn('Failed to save voice commands:', err);

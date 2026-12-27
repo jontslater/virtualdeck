@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   refreshHotkeys: () => ipcRenderer.send('refresh-hotkeys'),
   disableHotkeys: () => ipcRenderer.send('disable-hotkeys'),
   enableHotkeys: () => ipcRenderer.send('enable-hotkeys'),
+  disableVoicePtt: () => ipcRenderer.send('disable-voice-ptt'),
+  enableVoicePtt: () => ipcRenderer.send('enable-voice-ptt'),
   // Synchronous parented alert/confirm that hands keyboard focus back to the page (public/dialog-shim.js)
   nativeDialog: (kind, message) => ipcRenderer.sendSync('vd-native-dialog', { kind: kind === 'confirm' ? 'confirm' : 'alert', message: String(message == null ? '' : message) }),
   // Suspend global shortcuts while typing in a VirtualDeck text field (public/input-focus-guard.js)

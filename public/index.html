@@ -1849,7 +1849,11 @@
           <option value="both">Wake word and push-to-talk</option>
         </select>
         <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Push-to-talk hotkey (Windows, while VirtualDeck is running)</label>
-        <input id="ai-voice-ptt-hotkey" class="preference-input" type="text" placeholder="Ctrl+Shift+Space" style="width: 100%; margin-bottom: 8px;" />
+        <div class="macro-hotkey-row" style="margin-bottom: 4px;">
+          <input id="ai-voice-ptt-hotkey" class="preference-input" type="text" readonly placeholder="Click here, then press a key combo" />
+          <button type="button" id="ai-voice-ptt-hotkey-default" class="preference-button small" title="Reset to Ctrl+Shift+Space">Default</button>
+        </div>
+        <small id="ai-voice-ptt-hotkey-status">Esc cancels capture. Default resets to Ctrl+Shift+Space.</small>
         <div style="font-size: 10px; color: var(--text-tertiary); margin: -4px 0 8px;">Raven already listens on your mic; holding this key tells Raven to accept the next phrase without &quot;Hey Raven&quot;. VirtualDeck still filters which commands run. A short tail after release catches late transcripts.</div>
         <label style="font-size: 10px; color: var(--text-tertiary); display: block; margin-bottom: 3px;">Camera / webcam source name (optional)</label>
         <input id="ai-camera-source-name" class="preference-input" type="text" placeholder="Webcam" style="width: 100%; margin-bottom: 8px;" />
