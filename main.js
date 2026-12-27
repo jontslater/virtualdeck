@@ -3101,6 +3101,12 @@ ipcMain.on('disable-hotkeys', () => {
 ipcMain.on('enable-hotkeys', () => {
   hotkeySuspension.remove('renderer');
 });
+ipcMain.on('disable-voice-ptt', () => {
+  if (voicePttController) voicePttController.setCaptureSuspended(true);
+});
+ipcMain.on('enable-voice-ptt', () => {
+  if (voicePttController) voicePttController.setCaptureSuspended(false);
+});
 ipcMain.on('text-input-active', (event, active) => {
   hotkeySuspension.setTextInputActive(active);
 });
