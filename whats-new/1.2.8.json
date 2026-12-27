@@ -6,7 +6,7 @@
     {
       "id": "thanksgiving-skin",
       "title": "Thanksgiving (Cartoon) skin",
-      "body": "A warm harvest theme with drifting leaves, pumpkin accents, and high-contrast cream panels on Twitch stats. Pick it under Tools → Themes after updating.",
+      "body": "A warm harvest theme with drifting leaves, pumpkin accents, and high-contrast cream panels on Twitch stats. Pick it under Look → Themes & skins after updating.",
       "image": "whats-new/assets/thanksgiving-badge.svg",
       "tryAction": "apply-theme",
       "tryPayload": { "themeId": "thanksgiving" },
@@ -15,7 +15,7 @@
     {
       "id": "watch-streak-alerts",
       "title": "Watch Streak milestone alerts",
-      "body": "Celebrate viewers who share Twitch watch streak milestones in chat. Set per-tier overlay media, sounds, and chat replies in Tools → Watch Streak Alerts.",
+      "body": "Celebrate viewers who share Twitch watch streak milestones in chat. Set per-tier overlay media, sounds, and chat replies in Alerts → Watch Streak alerts….",
       "tryAction": "watch-streak-alerts",
       "tryLabel": "Try it"
     },
