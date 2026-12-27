@@ -52,7 +52,7 @@
     const settings = await window.electronAPI?.aiLlmGetSettings?.();
     if (settings?.success && settings.settings?.hasApiKey) return true;
     const go = window.confirm(
-      'VirtualDeck needs your LLM API key (bring your own key) to read rules.\n\nOpen Edit → Preferences → AI provider to add one?',
+      'VirtualDeck needs your LLM API key (bring your own key) to read rules.\n\nOpen Settings → Preferences → AI provider to add one?',
     );
     if (go && window.vdAiProviderSettings?.openPreferencesAiSection) {
       window.vdAiProviderSettings.openPreferencesAiSection();

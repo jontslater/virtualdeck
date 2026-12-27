@@ -5,7 +5,7 @@
   "features": [
     {
       "id": "hydration-panel",
-      "title": "Tools → Hydration panel",
+      "title": "Stream → Hydration Tracker",
       "body": "A dedicated dashboard with a live preview of your hydration browser source while you adjust gauge style, colors, sounds, and channel point rewards.",
       "image": "whats-new/assets/hydration-badge.svg",
       "tryAction": "hydration-panel",
