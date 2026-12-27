@@ -55,6 +55,14 @@ function ensureCanCreateMacro() {
 // List of JARVIS tools that can be used in macros
 const ALLOWLISTED_TOOLS = [
   { name: 'change_scene', label: 'Change Scene', args: ['sceneName'] },
+  {
+    name: 'set_scene_source_layout',
+    label: 'Camera / source layout',
+    args: ['preset', 'sourceName'],
+  },
+  { name: 'mute_mic', label: 'Mute microphone (streaming app)', args: [] },
+  { name: 'unmute_mic', label: 'Unmute microphone (streaming app)', args: [] },
+  { name: 'set_volume', label: 'Set mic / desktop volume', args: ['target', 'level'] },
   { name: 'refresh_browser_sources', label: 'Refresh Browser Sources', args: ['layerName'] },
   { name: 'play_sound', label: 'Play Sound', args: ['name'] },
   { name: 'speak_tts', label: 'Speak (TTS)', args: ['text', 'optional'] },
@@ -662,6 +670,114 @@ function createStepCard(step, index) {
   const selectedTool = availableTools.find(t => t.name === step.tool);
   if (step.tool === 'change_scene' && window.VDMacroScenePicker) {
     card.appendChild(window.VDMacroScenePicker.createScenePicker(step));
+  } else if (step.tool === 'set_scene_source_layout') {
+    const argsContainer = document.createElement('div');
+    argsContainer.className = 'step-args';
+    if (!step.arguments) step.arguments = { preset: 'top-left' };
+
+    const presetGroup = document.createElement('div');
+    presetGroup.className = 'step-arg-group';
+    const presetLabel = document.createElement('label');
+    presetLabel.textContent = 'preset:';
+    presetGroup.appendChild(presetLabel);
+    const presetSelect = document.createElement('select');
+    presetSelect.className = 'step-arg-input';
+    [
+      ['full', 'Full screen cam'],
+      ['top-left', 'Top left'],
+      ['top-right', 'Top right'],
+      ['bottom-left', 'Bottom left'],
+      ['bottom-right', 'Bottom right'],
+      ['show', 'Show source'],
+      ['hide', 'Hide source'],
+    ].forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (String(step.arguments?.preset || 'top-left') === val) opt.selected = true;
+      presetSelect.appendChild(opt);
+    });
+    presetSelect.addEventListener('change', (e) => {
+      if (!step.arguments) step.arguments = {};
+      step.arguments.preset = e.target.value;
+    });
+    presetGroup.appendChild(presetSelect);
+    argsContainer.appendChild(presetGroup);
+
+    const srcGroup = document.createElement('div');
+    srcGroup.className = 'step-arg-group';
+    const srcLabel = document.createElement('label');
+    srcLabel.textContent = 'sourceName (optional):';
+    srcGroup.appendChild(srcLabel);
+    const srcInput = document.createElement('input');
+    srcInput.type = 'text';
+    srcInput.className = 'step-arg-input';
+    srcInput.placeholder = 'Webcam — leave blank to auto-detect';
+    srcInput.value = step.arguments?.sourceName || '';
+    srcInput.addEventListener('input', (e) => {
+      if (!step.arguments) step.arguments = {};
+      step.arguments.sourceName = e.target.value;
+    });
+    srcGroup.appendChild(srcInput);
+    argsContainer.appendChild(srcGroup);
+
+    card.appendChild(argsContainer);
+  } else if (step.tool === 'set_volume') {
+    const argsContainer = document.createElement('div');
+    argsContainer.className = 'step-args';
+    if (!step.arguments) step.arguments = { target: 'mic', level: 100 };
+
+    const targetGroup = document.createElement('div');
+    targetGroup.className = 'step-arg-group';
+    const targetLabel = document.createElement('label');
+    targetLabel.textContent = 'target:';
+    targetGroup.appendChild(targetLabel);
+    const targetSelect = document.createElement('select');
+    targetSelect.className = 'step-arg-input';
+    [
+      ['mic', 'Microphone'],
+      ['master', 'Master (desktop audio)'],
+      ['media', 'Media (desktop audio)'],
+    ].forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (String(step.arguments?.target || 'mic') === val) opt.selected = true;
+      targetSelect.appendChild(opt);
+    });
+    targetSelect.addEventListener('change', (e) => {
+      if (!step.arguments) step.arguments = {};
+      step.arguments.target = e.target.value;
+    });
+    targetGroup.appendChild(targetSelect);
+    argsContainer.appendChild(targetGroup);
+
+    const levelGroup = document.createElement('div');
+    levelGroup.className = 'step-arg-group';
+    const levelLabel = document.createElement('label');
+    levelLabel.textContent = 'level (0–100):';
+    levelGroup.appendChild(levelLabel);
+    const levelInput = document.createElement('input');
+    levelInput.type = 'number';
+    levelInput.min = '0';
+    levelInput.max = '100';
+    levelInput.className = 'step-arg-input';
+    levelInput.value = step.arguments?.level != null ? String(step.arguments.level) : '100';
+    levelInput.addEventListener('input', (e) => {
+      if (!step.arguments) step.arguments = {};
+      step.arguments.level = Number(e.target.value);
+    });
+    levelGroup.appendChild(levelInput);
+    argsContainer.appendChild(levelGroup);
+
+    card.appendChild(argsContainer);
+  } else if (step.tool === 'mute_mic' || step.tool === 'unmute_mic') {
+    const hint = document.createElement('div');
+    hint.className = 'step-arg-hint';
+    hint.style.fontSize = '11px';
+    hint.style.color = 'var(--text-tertiary)';
+    hint.textContent = 'Controls the mic input in OBS / Streamlabs (not Windows volume).';
+    card.appendChild(hint);
   } else if (step.tool === 'trigger_button' && window.VDMacroButtonPicker) {
     card.appendChild(window.VDMacroButtonPicker.createButtonPicker(step));
   } else if (step.tool === 'twitch_start_commercial') {
