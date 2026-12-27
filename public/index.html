@@ -72,6 +72,7 @@
               <button id="menu-tools-overlay" class="menu-dropdown-item" role="menuitem">Overlay Controls</button>
               <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem">Hydration Tracker…</button>
               <button id="menu-tools-counters" class="menu-dropdown-item" role="menuitem">Counters…</button>
+              <button id="menu-tools-podium" class="menu-dropdown-item" role="menuitem">Podium Rewards (1st / 2nd / 3rd)…</button>
               <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem">Custom Goal Widget…</button>
               <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem">Subathon Timer…</button>
               <button id="menu-tools-alerts" class="menu-dropdown-item" role="menuitem">Alert Widget</button>
@@ -2537,6 +2538,46 @@
     </div>
   </div>
 
+  <!-- Podium channel point rewards (First / Second / Third) -->
+  <div id="podium-panel-modal" class="alert-widget hidden" role="dialog" aria-labelledby="podium-panel-title" aria-modal="true">
+    <div id="podium-panel-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
+    <div class="alert-widget-content" style="max-width: 720px; width: min(96vw, 720px);">
+      <div class="widget-header">
+        <h3 id="podium-panel-title">🏆 Podium Channel Points</h3>
+        <button id="podium-panel-close" class="close-btn" type="button" title="Close Podium rewards">✕</button>
+      </div>
+      <div class="widget-content" style="max-height: min(80vh, 720px); overflow-y: auto;">
+        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 0;">
+          One Twitch reward cycles through First → Second → Third each stream. Twitch blocks the same viewer from claiming more than one spot per stream.
+        </p>
+        <div id="podium-scope-warning" class="daily-checkin-eventsub-warning" style="display: none; margin-bottom: 12px; padding: 10px; background: rgba(255, 152, 0, 0.12); border: 1px solid rgba(255, 152, 0, 0.45); border-radius: 6px; font-size: 12px;"></div>
+        <div id="podium-status-line" style="font-size: 12px; margin-bottom: 12px; color: var(--text-secondary);"></div>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;">
+          <input type="checkbox" id="podium-enabled" checked /> Enable podium handling
+        </label>
+        <label for="podium-spot-count">Podium spots (2–5)</label>
+        <input type="number" id="podium-spot-count" min="2" max="5" step="1" value="3" style="width: 100%; margin-bottom: 12px;" />
+        <label for="podium-cost">Reward cost (channel points)</label>
+        <input type="number" id="podium-cost" min="1" step="1" value="500" style="width: 100%; margin-bottom: 12px;" />
+        <div id="podium-spot-fields"></div>
+        <label for="podium-deck-trigger">Deck button label to trigger on claim (optional)</label>
+        <input type="text" id="podium-deck-trigger" placeholder="My sound button name" style="width: 100%; margin-bottom: 12px;" />
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;">
+          <input type="checkbox" id="podium-trigger-cp-alert" /> Also fire a matching <strong>channel-points</strong> alert widget
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+          <button type="button" id="podium-create-reward-btn" class="action-btn primary">Create reward on Twitch</button>
+          <button type="button" id="podium-delete-reward-btn" class="action-btn danger">Delete / unlink reward</button>
+          <button type="button" id="podium-save-config-btn" class="action-btn secondary">Save settings</button>
+          <button type="button" id="podium-reset-stream-btn" class="action-btn secondary">Reset for next stream</button>
+        </div>
+        <h4 style="margin: 0 0 8px;">This stream</h4>
+        <ul id="podium-winners-list" style="margin: 0 0 12px 20px; font-size: 13px;"></ul>
+        <span id="podium-action-status" style="font-size: 12px; color: var(--text-secondary);"></span>
+      </div>
+    </div>
+  </div>
+
   <div id="ai-feature-confirm-modal" class="alert-widget hidden" role="dialog" aria-labelledby="ai-feature-confirm-title" aria-modal="true">
     <div id="ai-feature-confirm-backdrop" class="alert-widget-backdrop" aria-hidden="true"></div>
     <div class="alert-widget-content ai-feature-confirm-dialog">
@@ -3927,6 +3968,7 @@
   <script src="variable-picker.js"></script>
   <script src="hydration-panel.js"></script>
   <script src="counters-panel.js"></script>
+  <script src="podium-panel.js"></script>
   <script src="se-widget-panel.js"></script>
   <script src="subathon-format.js"></script>
   <script src="subathon-panel.js"></script>
