@@ -436,10 +436,49 @@ const tcConfigPath = path.join(userDataPath, 'tc_config.json');
 const dailyCheckinsPath = path.join(userDataPath, 'checkins.json');
 const countersPath = path.join(userDataPath, 'counters.json');
 const hydrationConfigPath = path.join(userDataPath, 'hydration-config.json');
+const podiumConfigPath = path.join(userDataPath, 'podium-config.json');
 const watchStreakConfigPath = path.join(userDataPath, 'watch-streak-config.json');
 const watchStreakLeadersPath = path.join(userDataPath, 'watch-streak-leaders.json');
 let lastWatchStreakAlertPayload = null;
 const hydrationService = createHydrationService(hydrationConfigPath);
+const { createPodiumRewardService } = require('./lib/podium-reward-service');
+const podiumRewardService = createPodiumRewardService({
+  configPath: podiumConfigPath,
+  fetchFn: fetch,
+  getHelix: async () => {
+    const token = helixAccessToken();
+    const clientId = helixClientId();
+    if (!clientId || !token) return null;
+    if (!twitchUserId) await getUserId();
+    if (!twitchUserId) return null;
+    return { clientId, token, broadcasterId: twitchUserId };
+  },
+  validateScopes: async () => {
+    try {
+      const token = helixAccessToken();
+      if (!token) return [];
+      const { validateTwitchAccessToken } = require('./lib/twitch-oauth');
+      const validation = await validateTwitchAccessToken(fetch, token);
+      return validation.ok && Array.isArray(validation.scopes) ? validation.scopes : [];
+    } catch {
+      return [];
+    }
+  },
+  sayChat: async (text) => {
+    await sayInTwitchChat(text);
+  },
+  triggerDeckLabel: (label) => {
+    triggerButtonWithDebounce(label, 'podium-reward');
+  },
+  broadcastState: (payload) => {
+    broadcastToAllRenderers('podium-state-changed', payload);
+  },
+  onClaimed: (payload) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('podium-reward-claimed', payload);
+    }
+  },
+});
 const bundledSeSampleDir = path.join(__dirname, 'examples', 'se-widgets', 'sample-goal-bar');
 let seWidgetService;
 try {
@@ -1158,6 +1197,9 @@ async function checkStreamAndResetHydration() {
     if (sessTransition.transitioned === 'live') {
       broadcastToAllRenderers('stream-session-reset', streamSessionTracker.snapshot());
       if (streamerReminderService) streamerReminderService.clearSession();
+      void podiumRewardService.onStreamWentLive().catch((err) => {
+        console.warn('[Podium] stream live reset failed:', err.message || err);
+      });
     }
 
     if (transition.shouldReset) {
@@ -3398,6 +3440,41 @@ ipcMain.handle('test-hydration', async () => {
   } catch (error) {
     console.error('Error testing hydration:', error);
     return { success: false, error: error.message };
+  }
+});
+
+// ============================================================
+// PODIUM (FIRST / SECOND / THIRD) CHANNEL POINT REWARD
+// ============================================================
+
+ipcMain.handle('get-podium-config', async () => podiumRewardService.loadConfig());
+
+ipcMain.handle('get-podium-oauth-status', async () => podiumRewardService.getOAuthStatusForPodium());
+
+ipcMain.handle('save-podium-config', async (_event, partial) => podiumRewardService.saveUserConfig(partial || {}));
+
+ipcMain.handle('podium-create-reward', async (_event, partial) => {
+  try {
+    const base = { ...podiumRewardService.loadConfig(), ...(partial || {}) };
+    return await podiumRewardService.createRewardOnTwitch(base);
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('podium-delete-reward', async () => {
+  try {
+    return await podiumRewardService.deleteRewardOnTwitch();
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('podium-reset-stream', async () => {
+  try {
+    return await podiumRewardService.resetForNextStream();
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
   }
 });
 
@@ -7862,6 +7939,9 @@ function startTwitchEventSub({ username, oauth, clientId}) {
         handleRaidEventSubNotification(type, eventData);
         handleIncomingRaidEventSub(type, eventData);
         if (type === 'channel.channel_points_custom_reward_redemption.add') {
+          void podiumRewardService.tryHandleRedemption(eventData).catch((err) => {
+            console.warn('[Podium] redemption handler error:', err.message || err);
+          });
           hydrationService.tryHandleRedemption(overlayClients, eventData, { win });
         }
         forwardTwitchToSeWidget(type, eventData);

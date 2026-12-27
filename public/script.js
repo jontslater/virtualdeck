@@ -4191,6 +4191,51 @@ window.electronAPI.onTwitchChatEvent((eventData) => {
   }
 });
 
+let podiumRuntimeConfig = { rewardId: '', enabled: true, triggerChannelPointsAlert: false };
+
+function isPodiumChannelPointsRedemption(event) {
+  const rid = podiumRuntimeConfig && podiumRuntimeConfig.rewardId;
+  if (!rid || podiumRuntimeConfig.enabled === false) return false;
+  const reward = (event && event.reward) || {};
+  return !!(reward.id && String(reward.id) === String(rid));
+}
+
+async function loadPodiumRuntimeConfig() {
+  if (window.electronAPI && window.electronAPI.getPodiumConfig) {
+    try {
+      podiumRuntimeConfig = await window.electronAPI.getPodiumConfig();
+    } catch (err) {
+      console.warn('Podium config load failed:', err);
+    }
+  }
+}
+void loadPodiumRuntimeConfig();
+
+if (window.electronAPI && window.electronAPI.onPodiumStateChanged) {
+  window.electronAPI.onPodiumStateChanged((payload) => {
+    if (payload && payload.config) podiumRuntimeConfig = payload.config;
+  });
+}
+
+if (window.electronAPI && window.electronAPI.onPodiumRewardClaimed) {
+  window.electronAPI.onPodiumRewardClaimed((payload) => {
+    const cfg = payload && payload.config ? payload.config : podiumRuntimeConfig;
+    if (!cfg || !cfg.triggerChannelPointsAlert) return;
+    const event = payload && payload.event;
+    if (!event) return;
+    const cpUserData =
+      window.vdAlertPlaceholders && window.vdAlertPlaceholders.buildChannelPointsUserData
+        ? window.vdAlertPlaceholders.buildChannelPointsUserData(event)
+        : { ...event };
+    if (payload.winner) {
+      cpUserData.place = payload.winner.place;
+      cpUserData.spot = payload.winner.spotTitle;
+    }
+    alertSystem.updateAlerts();
+    alertSystem.triggerAlertForEvent('channel-points', cpUserData, event);
+  });
+}
+
 // Listen for Twitch EventSub events (follows, subs, raids, etc.)
 window.electronAPI.onTwitchEventSub(async (eventData) => {
   console.log('📡 Twitch EventSub received:', eventData);
@@ -4248,6 +4293,10 @@ window.electronAPI.onTwitchEventSub(async (eventData) => {
       }
       
       // Don't process this as a regular channel-points alert
+      return;
+    }
+
+    if (isPodiumChannelPointsRedemption(eventData.event)) {
       return;
     }
 

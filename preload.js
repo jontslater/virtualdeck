@@ -287,6 +287,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getHydrationUrl: async () => ipcRenderer.invoke('get-hydration-url'),
   pickAudioFileForSounds: async () => ipcRenderer.invoke('pick-audio-file-for-sounds'),
   onHydrationStateChanged: (callback) => ipcRenderer.on('hydration-state-changed', (_event, data) => callback(data)),
+  getPodiumConfig: async () => ipcRenderer.invoke('get-podium-config'),
+  getPodiumOAuthStatus: async () => ipcRenderer.invoke('get-podium-oauth-status'),
+  savePodiumConfig: async (partial) => ipcRenderer.invoke('save-podium-config', partial),
+  podiumCreateReward: async (partial) => ipcRenderer.invoke('podium-create-reward', partial),
+  podiumDeleteReward: async () => ipcRenderer.invoke('podium-delete-reward'),
+  podiumResetStream: async () => ipcRenderer.invoke('podium-reset-stream'),
+  onPodiumStateChanged: (callback) =>
+    ipcRenderer.on('podium-state-changed', (_event, data) => callback(data)),
+  onPodiumRewardClaimed: (callback) =>
+    ipcRenderer.on('podium-reward-claimed', (_event, data) => callback(data)),
   seWidgetGetPanelState: async () => ipcRenderer.invoke('se-widget-get-panel-state'),
   seWidgetImportZip: async () => ipcRenderer.invoke('se-widget-import-zip'),
   seWidgetSetActive: async (widgetId) => ipcRenderer.invoke('se-widget-set-active', widgetId),
