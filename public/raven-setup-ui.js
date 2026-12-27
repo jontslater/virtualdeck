@@ -118,7 +118,7 @@
           if (msg) {
             const base = restarted
               ? 'API keys saved and Raven restarted with the new keys.'
-              : 'API keys saved. Turn AI on or use Tools → Raven AI → Start Raven AI.';
+              : 'API keys saved. Turn AI on or use Raven → Start Raven.';
             const warn = Array.isArray(result.warnings) && result.warnings.length ? ` Note: ${result.warnings.join(' ')}` : '';
             msg.textContent = base + warn + ' Try saying "Raven, can you hear me?"';
           }

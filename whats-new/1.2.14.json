@@ -6,12 +6,12 @@
     {
       "id": "license-feedback",
       "title": "Pro activate / re-check feedback",
-      "body": "Preferences → License now shows a clear success toast (what Pro unlocks) or the Lemon Squeezy error when Activate or Re-check fails."
+      "body": "Settings → Preferences → License now shows a clear success toast (what Pro unlocks) or the Lemon Squeezy error when Activate or Re-check fails."
     },
     {
       "id": "christmas-neon-skin",
       "title": "Christmas Neon skin",
-      "body": "Christmas (Neon) appears in Tools → Themes (including upgrades that already had skins). Thanksgiving is removed from Themes. Falling snow toggle still works on the neon skin."
+      "body": "Christmas (Neon) appears in Look → Themes & skins (including upgrades that already had skins). Thanksgiving is removed from Themes. Falling snow toggle still works on the neon skin."
     },
     {
       "id": "overlay-fit",

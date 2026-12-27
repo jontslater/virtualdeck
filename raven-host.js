@@ -272,7 +272,7 @@ function showFirstRunDialog() {
       '1. LLM Provider (OpenAI, etc.) - for AI conversation\n' +
       '2. TTS Provider (ElevenLabs, etc.) - for voice synthesis\n\n' +
       'Click "Open Settings" to add your API keys now.\n\n' +
-      'You can also add keys later in Edit → Preferences (Raven AI — API keys).',
+      'You can also add keys later in Settings → Preferences (Raven AI — API keys).',
     buttons: ['Open Settings', 'Skip for Now'],
     defaultId: 0,
     cancelId: 1,
@@ -407,7 +407,7 @@ async function handleRavenExit(code, { stopRequested, sawPortConflict, logFile }
       message: 'Another program is using a port Raven needs',
       detail:
         `Busy port(s): ${busy.length ? busy.join(', ') : 'see log below'}.\n` +
-        'Close the other program (or a second copy of Raven / VirtualDeck), then use Tools → Raven AI → Restart Raven AI.\n\n' +
+        'Close the other program (or a second copy of Raven / VirtualDeck), then use Raven → Restart Raven.\n\n' +
         `Last log lines:\n${supervisor.tailLog(logFile, 8)}`,
       buttons: ['OK'],
     }).catch(() => {});
@@ -424,7 +424,7 @@ async function handleRavenExit(code, { stopRequested, sawPortConflict, logFile }
       title: 'Raven AI stopped',
       message: `Raven crashed ${supervisor.MAX_RESTARTS} times and was not restarted`,
       detail:
-        'Use Tools → Raven AI → Restart Raven AI to try again. If it keeps happening, check your API keys in Edit → Preferences → Raven AI.\n\n' +
+        'Use Raven → Restart Raven to try again. If it keeps happening, check your API keys in Settings → Preferences → Raven AI.\n\n' +
         `Last log lines:\n${supervisor.tailLog(logFile, 12)}`,
       buttons: ['OK'],
     }).catch(() => {});
@@ -470,15 +470,15 @@ function menuTemplateItems(options = {}) {
   const prefs = loadPrefs();
   const items = [
     {
-      label: 'Start Raven AI',
+      label: 'Start Raven',
       click: () => startRaven(),
     },
     {
-      label: 'Stop Raven AI',
+      label: 'Stop Raven',
       click: () => stopRaven(),
     },
     {
-      label: 'Restart Raven AI',
+      label: 'Restart Raven',
       click: () => restartRaven(),
     },
     {
