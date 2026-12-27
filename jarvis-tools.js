@@ -747,13 +747,15 @@ registry.register(
 registry.register(
   'twitch_start_commercial',
   {
-    description: 'Start a Twitch mid-roll commercial (requires channel:edit:commercial and live stream)',
+    description:
+      'Start a Twitch mid-roll commercial (requires channel:edit:commercial and live stream). Always pass length: duration in seconds (Twitch allows 30, 60, 90, 120, 150, or 180; values are clamped to 30–180).',
     parameters: {
       type: 'object',
       properties: {
         length: {
           type: 'number',
-          description: 'Commercial length in seconds (30–180)',
+          description:
+            'Required when the streamer specifies a duration: commercial length in seconds (30–180, rounded/clamped). Default 60 only if no duration was mentioned.',
         },
         chatMessage: {
           type: 'string',
