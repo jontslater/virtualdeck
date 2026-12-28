@@ -8,7 +8,11 @@ let ravenGamesLib = null;
 let ravenVtuberGames = false;
 try {
   ravenGamesLib = require('./lib/raven-games');
-  ravenVtuberGames = ravenGamesLib.isRavenVtuberGamesEnabled({ env: process.env });
+  const packagedFeatures = ravenGamesLib.loadPackagedFeatures();
+  ravenVtuberGames = ravenGamesLib.isRavenVtuberGamesEnabled({
+    env: process.env,
+    packagedFeatures,
+  });
 } catch (err) {
   console.error('[preload] raven-games unavailable:', err && err.message ? err.message : err);
 }

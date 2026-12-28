@@ -290,8 +290,9 @@
           <label for="raven-games-word-guess-duration" style="font-size: 11px; color: var(--text-secondary);">Round length (seconds)</label>
           <input type="number" id="raven-games-word-guess-duration" class="custom-input" value="180" min="30" max="900" style="width: 100%;" />
         </div>
+        <div id="raven-games-word-guess-api-hint" role="status"></div>
         <label style="font-size: 11px; color: var(--text-secondary); display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
-          <input type="checkbox" id="raven-games-word-guess-autoloop" />
+          <input type="checkbox" id="raven-games-word-guess-autoloop" checked />
           Auto-start next round after reveal
         </label>
         <div style="display: flex; gap: 6px; margin-bottom: 8px;">
@@ -4001,6 +4002,7 @@
   <script src="vd-service-gates.js"></script>
   <script src="deck-icon-catalog.js"></script>
   <script src="deck-icon-picker.js"></script>
+  <script src="raven-trivia-api.js"></script>
   <script src="raven-games-panel.js"></script>
   <script src="raven-ai-control.js"></script>
   <script src="raven-manual-speak.js"></script>

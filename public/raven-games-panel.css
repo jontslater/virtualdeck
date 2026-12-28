@@ -106,10 +106,17 @@ html.vd-raven-vtuber-games #trivia-award-results {
   display: none !important;
 }
 
-html.vd-raven-vtuber-games #dnd-campaign-panel {
-  display: block !important;
+html.vd-raven-vtuber-games #raven-games-panel:not(.hidden) #dnd-campaign-panel {
+  display: block;
   margin-top: 0 !important;
   border: none !important;
   padding: 0 !important;
   background: transparent !important;
+}
+
+#raven-games-word-guess-api-hint {
+  font-size: 11px;
+  color: var(--text-error, #e57373);
+  margin-bottom: 8px;
+  line-height: 1.35;
 }

@@ -3046,7 +3046,7 @@ if (window.electronAPI && window.electronAPI.onRendererReady) {
 
 // Visibility mapping used across helpers
 function getVisibilityMap() {
-  return {
+  const map = {
     'toggle-sound-grid': 'sound-grid',
     'toggle-twitch-stats': 'twitch-stats-container',
     'toggle-recent-activity': 'recent-activity-container',
@@ -3055,8 +3055,34 @@ function getVisibilityMap() {
     'toggle-queue-control': 'queue-control-widget',
     'toggle-profile-panel': 'profile-panel',
     'toggle-ai-dashboard': 'ai-dashboard-controls',
-    'toggle-raven-games-panel': 'raven-games-panel',
   };
+  if (typeof window !== 'undefined' && window.__VD_RAVEN_VTUBER_GAMES__ === true) {
+    map['toggle-raven-games-panel'] = 'raven-games-panel';
+  }
+  return map;
+}
+
+function applyRavenGamesPanelVisibility(prefs) {
+  const panel = document.getElementById('raven-games-panel');
+  const toggle = document.getElementById('toggle-raven-games-panel');
+  if (!panel) return;
+  const vtuberFlag = window.__VD_RAVEN_VTUBER_GAMES__ === true;
+  const lib = window.__ravenGamesLib;
+  const pref = prefs && Object.prototype.hasOwnProperty.call(prefs, 'raven-games-panel')
+    ? prefs['raven-games-panel']
+    : undefined;
+  const show =
+    vtuberFlag && lib && typeof lib.shouldShowRavenGamesPanel === 'function'
+      ? lib.shouldShowRavenGamesPanel(true, pref)
+      : false;
+  if (show) {
+    panel.classList.remove('hidden');
+    panel.setAttribute('aria-hidden', 'false');
+  } else {
+    panel.classList.add('hidden');
+    panel.setAttribute('aria-hidden', 'true');
+  }
+  if (toggle) toggle.checked = show;
 }
 
 function buildDefaultAppIconDataUrl() {
@@ -3451,13 +3477,16 @@ function initializeVisibilityDropdown() {
       Object.keys(checkboxes).forEach(checkboxId => {
         const checkbox = document.getElementById(checkboxId);
         if (checkbox) {
-          checkbox.checked = true;
           const componentId = checkboxes[checkboxId];
+          const visible =
+            componentId === 'raven-games-panel' && window.__VD_RAVEN_VTUBER_GAMES__ === true ? false : true;
+          checkbox.checked = visible;
           const component = document.getElementById(componentId);
           if (component) {
-            component.classList.remove('hidden');
+            if (visible) component.classList.remove('hidden');
+            else component.classList.add('hidden');
             // Restore chat to collapsed state when showing
-            if (componentId === 'twitch-chat-container') {
+            if (visible && componentId === 'twitch-chat-container') {
               component.classList.add('collapsed');
             }
           }
@@ -3468,9 +3497,12 @@ function initializeVisibilityDropdown() {
         try {
           const prefs = {};
           Object.keys(checkboxes).forEach(id => {
-            prefs[checkboxes[id]] = true;
+            const cid = checkboxes[id];
+            prefs[cid] =
+              cid === 'raven-games-panel' && window.__VD_RAVEN_VTUBER_GAMES__ === true ? false : true;
           });
           localStorage.setItem('vdVisibility', JSON.stringify(prefs));
+          applyRavenGamesPanelVisibility(prefs);
           // Trigger profile autosave
           if (profileManager && profileManager.scheduleAutoSave) {
             profileManager.scheduleAutoSave();
@@ -3509,7 +3541,6 @@ function applyVisibilityPrefs() {
     'toggle-sound-controls': 'sound-controls',
     'toggle-queue-control': 'queue-control-widget',
     'toggle-profile-panel': 'profile-panel',
-    'toggle-raven-games-panel': 'raven-games-panel',
   };
 
   let prefs = {};
@@ -3518,6 +3549,8 @@ function applyVisibilityPrefs() {
   } catch (err) {
     prefs = {};
   }
+
+  applyRavenGamesPanelVisibility(prefs);
 
   Object.keys(map).forEach(checkboxId => {
     const componentId = map[checkboxId];
@@ -3546,6 +3579,7 @@ function applyVisibilityPrefs() {
       updateBottomPaddingForPagination();
     }
   } catch (e) { console.warn('Failed to recompute pagination after applyVisibilityPrefs', e); }
+  applyRavenGamesPanelVisibility(prefs);
   if (window.vdRavenSetup && typeof window.vdRavenSetup.applyAiDashboardVisibility === 'function') {
     window.vdRavenSetup.applyAiDashboardVisibility().catch(() => {});
   }
@@ -8055,19 +8089,11 @@ function setupOverlayWidget() {
     return 'http://localhost:3003';
   }
 
-  let triviaApiBaseCache = null;
   async function getTriviaApiBaseUrl() {
-    if (typeof window.vdRavenGamesGetTriviaApiBase === 'function') {
+    if (window.__VD_RAVEN_VTUBER_GAMES__ === true && typeof window.vdRavenGamesGetTriviaApiBase === 'function') {
       return window.vdRavenGamesGetTriviaApiBase();
     }
-    if (triviaApiBaseCache) return triviaApiBaseCache;
-    const gamesLib = window.__ravenGamesLib;
-    if (gamesLib && gamesLib.discoverTriviaApiBase) {
-      triviaApiBaseCache = await gamesLib.discoverTriviaApiBase(fetch.bind(window), { storage: localStorage });
-    } else {
-      triviaApiBaseCache = 'http://localhost:3010';
-    }
-    return triviaApiBaseCache;
+    return 'http://localhost:3003';
   }
 
   function setupAIManagementPanel() {
@@ -9320,11 +9346,14 @@ function setupOverlayWidget() {
     
     // Update D&D campaign state periodically (every 5 seconds)
     setInterval(() => {
-      const dndPanel = document.getElementById('dnd-campaign-panel');
       const gamesPanel = document.getElementById('raven-games-panel');
       const gamesOpen = gamesPanel && !gamesPanel.classList.contains('hidden');
-      const dndVisible = dndPanel && (dndPanel.style.display !== 'none' || gamesOpen);
-      if (dndVisible) {
+      if (window.__VD_RAVEN_VTUBER_GAMES__ === true) {
+        if (gamesOpen) loadDndCampaignState();
+        return;
+      }
+      const dndPanel = document.getElementById('dnd-campaign-panel');
+      if (dndPanel && dndPanel.style.display !== 'none') {
         loadDndCampaignState();
       }
     }, 5000);
@@ -10917,6 +10946,10 @@ function setupOverlayWidget() {
     document.getElementById('trivia-start-panel').style.display = 'block';
     document.getElementById('trivia-active-panel').style.display = 'none';
     document.getElementById('trivia-winners-panel').style.display = 'none';
+    const startBtn = document.getElementById('start-trivia-btn');
+    if (startBtn) startBtn.disabled = false;
+    const statusEl = document.getElementById('trivia-generating-status');
+    if (statusEl) statusEl.style.display = 'none';
     
     // Remove reset button if it exists
     const resetBtn = document.getElementById('trivia-reset-btn');

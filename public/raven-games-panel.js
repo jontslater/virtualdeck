@@ -20,22 +20,19 @@
     return (lib && lib.defaultWordGuessApiBase()) || 'http://localhost:3011';
   }
 
-  let triviaBasePromise = null;
-  function getTriviaBase() {
-    if (!triviaBasePromise) {
-      if (lib && lib.discoverTriviaApiBase) {
-        triviaBasePromise = lib.discoverTriviaApiBase(global.fetch.bind(global), { storage: global.localStorage });
-      } else {
-        triviaBasePromise = Promise.resolve('http://localhost:3010');
-      }
+  async function getTriviaBase() {
+    if (typeof global.vdRavenGamesGetTriviaApiBase === 'function') {
+      return global.vdRavenGamesGetTriviaApiBase();
     }
-    return triviaBasePromise;
+    return 'http://localhost:3010';
   }
-
-  global.vdRavenGamesGetTriviaApiBase = getTriviaBase;
 
   function formatConflict(body) {
     return lib ? lib.formatGameConflictMessage(body) : (body && body.error) || 'Another Raven game is already running.';
+  }
+
+  function dndModeActive(body) {
+    return lib && lib.isDndModeActiveFromStatus ? lib.isDndModeActiveFromStatus(body) : !!(body && (body.dndModeActive || body.isDndMode));
   }
 
   async function copyText(text) {
@@ -62,7 +59,6 @@
     const dndPanel = $('dnd-campaign-panel');
     if (dndHost && dndPanel && dndPanel.parentElement !== dndHost) {
       dndHost.appendChild(dndPanel);
-      dndPanel.style.display = 'block';
     }
 
     const startHost = $('raven-games-trivia-start-host');
@@ -89,32 +85,84 @@
     }
   }
 
+  async function discoverControllerBase() {
+    const candidates = [];
+    try {
+      const stored = global.localStorage && global.localStorage.getItem('AI_STATUS_API_BASE_URL');
+      if (stored) candidates.push(String(stored).replace(/\/+$/, ''));
+    } catch (e) {
+      // ignore
+    }
+    ['http://localhost:3004', 'http://localhost:3014'].forEach((url) => {
+      if (!candidates.includes(url)) candidates.push(url);
+    });
+    for (const base of candidates) {
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 2000);
+        const r = await fetch(`${base}/api/ai/status`, { signal: controller.signal });
+        clearTimeout(t);
+        if (r.ok) {
+          try {
+            global.localStorage.setItem('AI_STATUS_API_BASE_URL', base);
+          } catch (e) {
+            // ignore
+          }
+          return base;
+        }
+      } catch (e) {
+        // try next
+      }
+    }
+    return null;
+  }
+
   async function probeRavenController() {
     const conn = $('raven-games-connection');
-    const base =
-      (global.localStorage && global.localStorage.getItem('AI_STATUS_API_BASE_URL')) || 'http://localhost:3004';
-    const url = `${String(base).replace(/\/+$/, '')}/api/ai/status`;
-    try {
-      const controller = new AbortController();
-      const abortTimer = setTimeout(() => controller.abort(), 2000);
-      const r = await fetch(url, { signal: controller.signal });
-      clearTimeout(abortTimer);
-      if (r.ok) {
-        if (conn) {
-          conn.textContent = 'Raven controller is responding.';
-          conn.classList.remove('raven-games-panel__connection--error');
-        }
-        return true;
+    const base = await discoverControllerBase();
+    if (base) {
+      if (conn) {
+        conn.textContent = 'Raven controller is responding.';
+        conn.classList.remove('raven-games-panel__connection--error');
       }
-    } catch (e) {
-      // fall through
+      return true;
     }
     if (conn) {
       conn.textContent =
-        'Raven is not responding on the controller API. Start Raven from the Raven menu, then try again.';
+        'Raven is not responding on the controller API (ports 3004 / 3014). Start Raven from the Raven menu, then try again.';
       conn.classList.add('raven-games-panel__connection--error');
     }
     return false;
+  }
+
+  let wordGuessApiMissing = false;
+
+  async function probeWordGuessApi() {
+    const hint = $('raven-games-word-guess-api-hint');
+    const controls = [
+      $('raven-games-word-guess-start'),
+      $('raven-games-word-guess-stop'),
+      $('raven-games-word-guess-duration'),
+      $('raven-games-word-guess-autoloop'),
+    ];
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 1500);
+      const r = await fetch(`${wordGuessBase()}/api/word-guess/health`, { signal: controller.signal });
+      clearTimeout(t);
+      wordGuessApiMissing = !r.ok;
+    } catch (e) {
+      wordGuessApiMissing = true;
+    }
+    const msg = wordGuessApiMissing
+      ? 'Word Guess API not available on port 3011. Stage AITuber with Word Guess (PRs #16/#17) and restart Raven.'
+      : '';
+    if (hint) hint.textContent = msg;
+    controls.forEach((el) => {
+      if (el && wordGuessApiMissing) el.setAttribute('disabled', 'disabled');
+      else if (el) el.removeAttribute('disabled');
+    });
+    return !wordGuessApiMissing;
   }
 
   async function refreshOverlayUrlLabels() {
@@ -146,12 +194,22 @@
     if (!statusEl || !timerEl) return;
 
     const sanitized = lib && lib.publicWordGuessStatus ? lib.publicWordGuessStatus(data) : data;
+    const sessionActive =
+      lib && lib.isWordGuessSessionActive
+        ? lib.isWordGuessSessionActive(sanitized)
+        : !!(sanitized && sanitized.active);
     const wg = sanitized && sanitized.wordGame ? sanitized.wordGame : {};
     const status = wg.status || 'idle';
+    const roundBusy =
+      lib && lib.wordGuessRoundBusy
+        ? lib.wordGuessRoundBusy(sanitized)
+        : status === 'active' || status === 'preparing';
 
     statusEl.textContent =
       status === 'idle'
-        ? 'No round running.'
+        ? sessionActive
+          ? 'Session active — ready for next round.'
+          : 'No round running.'
         : status === 'preparing'
           ? 'Preparing round…'
           : status === 'active'
@@ -161,12 +219,11 @@
               : 'Round ended';
 
     const remaining = wg.remainingSec != null ? wg.remainingSec : wg.durationSec;
-    timerEl.textContent =
-      status === 'active' || status === 'preparing'
-        ? lib
-          ? lib.formatWordGuessTimer(remaining)
-          : String(remaining || '—')
-        : '—';
+    timerEl.textContent = roundBusy
+      ? lib
+        ? lib.formatWordGuessTimer(remaining)
+        : String(remaining || '—')
+      : '—';
 
     if (secretEl) {
       if (status === 'revealed' && wg.secretRevealed) {
@@ -180,9 +237,9 @@
 
     const startBtn = $('raven-games-word-guess-start');
     const stopBtn = $('raven-games-word-guess-stop');
-    const active = status === 'active' || status === 'preparing';
-    if (startBtn) startBtn.disabled = active;
-    if (stopBtn) stopBtn.disabled = !active;
+    if (wordGuessApiMissing) return;
+    if (startBtn) startBtn.disabled = sessionActive && roundBusy;
+    if (stopBtn) stopBtn.disabled = !sessionActive;
   }
 
   async function pollGamesStatus() {
@@ -190,6 +247,7 @@
     if (!panel || panel.classList.contains('hidden')) return false;
 
     await probeRavenController();
+    await probeWordGuessApi();
 
     let activeGame = null;
     let lockMessage = null;
@@ -199,8 +257,9 @@
       if (wgRes.ok) {
         const wgData = await wgRes.json();
         renderWordGuessStatus(wgData);
-        const st = wgData && wgData.wordGame && wgData.wordGame.status;
-        if (st === 'active' || st === 'preparing') activeGame = 'Word Guess';
+        if (wgData && wgData.active) activeGame = 'Word Guess';
+      } else {
+        renderWordGuessStatus(null);
       }
     } catch (e) {
       renderWordGuessStatus(null);
@@ -221,7 +280,7 @@
       const dr = await fetch(`${dndBase()}/api/dnd/mode/status`, { cache: 'no-store' });
       if (dr.ok) {
         const dData = await dr.json();
-        if (dData && dData.enabled) activeGame = activeGame || 'D&D';
+        if (dndModeActive(dData)) activeGame = activeGame || 'D&D';
       }
     } catch (e) {
       // ignore
@@ -234,17 +293,40 @@
     return true;
   }
 
+  async function fetchWordGuessStatus() {
+    try {
+      const r = await fetch(`${wordGuessBase()}/api/word-guess/status`, { cache: 'no-store' });
+      if (!r.ok) return null;
+      return r.json();
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function startWordGuess() {
+    if (wordGuessApiMissing) return;
     const durationInput = $('raven-games-word-guess-duration');
     const autoLoopInput = $('raven-games-word-guess-autoloop');
     const roundDurationSec = durationInput ? parseInt(durationInput.value, 10) : 180;
-    const autoLoop = autoLoopInput ? !!autoLoopInput.checked : false;
+    const autoLoop = autoLoopInput ? !!autoLoopInput.checked : true;
     const startBtn = $('raven-games-word-guess-start');
     if (startBtn) {
       startBtn.disabled = true;
       startBtn.textContent = 'Starting…';
     }
     try {
+      const prior = await fetchWordGuessStatus();
+      const sessionActive =
+        lib && lib.isWordGuessSessionActive
+          ? lib.isWordGuessSessionActive(prior)
+          : !!(prior && prior.active);
+      const roundEnded =
+        lib && lib.wordGuessRoundEnded ? lib.wordGuessRoundEnded(prior) : !lib || !lib.wordGuessRoundBusy(prior);
+
+      if (sessionActive && roundEnded && !autoLoop) {
+        await fetch(`${wordGuessBase()}/api/word-guess/stop`, { method: 'POST' });
+      }
+
       const res = await fetch(`${wordGuessBase()}/api/word-guess/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -260,7 +342,6 @@
       alert('Could not start Word Guess. Is Raven running with the Word Guess API on port 3011?');
     } finally {
       if (startBtn) {
-        startBtn.disabled = false;
         startBtn.textContent = 'Start round';
       }
       pollGamesStatus();
@@ -268,6 +349,7 @@
   }
 
   async function stopWordGuess() {
+    if (wordGuessApiMissing) return;
     try {
       await fetch(`${wordGuessBase()}/api/word-guess/stop`, { method: 'POST' });
     } catch (e) {
@@ -279,6 +361,10 @@
   function wireWordGuessControls() {
     const startBtn = $('raven-games-word-guess-start');
     const stopBtn = $('raven-games-word-guess-stop');
+    const autoLoopInput = $('raven-games-word-guess-autoloop');
+    if (autoLoopInput && !autoLoopInput.hasAttribute('checked')) {
+      autoLoopInput.checked = true;
+    }
     if (startBtn) startBtn.addEventListener('click', () => startWordGuess());
     if (stopBtn) stopBtn.addEventListener('click', () => stopWordGuess());
   }
@@ -302,12 +388,25 @@
   }
 
   function init() {
-    if (!enabled()) return;
+    if (!enabled()) {
+      const panel = $('raven-games-panel');
+      if (panel) panel.classList.add('hidden');
+      return;
+    }
 
     document.documentElement.classList.add('vd-raven-vtuber-games');
     const menuItem = $('menu-look-raven-games');
     if (menuItem) menuItem.classList.remove('hidden');
     mountExistingPanels();
+    if (typeof global.applyRavenGamesPanelVisibility === 'function') {
+      let prefs = {};
+      try {
+        prefs = JSON.parse(global.localStorage.getItem('vdVisibility') || '{}');
+      } catch (e) {
+        prefs = {};
+      }
+      global.applyRavenGamesPanelVisibility(prefs);
+    }
     wireCopyButtons();
     wireWordGuessControls();
     refreshOverlayUrlLabels().catch(() => {});
