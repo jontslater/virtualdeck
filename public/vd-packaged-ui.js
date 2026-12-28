@@ -4,6 +4,8 @@
 (function () {
   if (window.__VD_IS_PACKAGED__ !== true) return;
 
+  const vtuberGames = window.__VD_RAVEN_VTUBER_GAMES__ === true;
+
   const HIDDEN_IDS = [
     'menu-tools-devtools',
     'menu-tools-raven-settings',
@@ -14,7 +16,7 @@
     'overlay-ai-control-panel',
     'overlay-vtuber-controls',
     'export-winners-btn',
-    'dnd-campaign-panel',
+    ...(vtuberGames ? [] : ['dnd-campaign-panel']),
   ];
 
   function hideById(id) {

@@ -3,6 +3,22 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const vdPackaged = process.argv.some((arg) => arg === '--vd-packaged=1');
 contextBridge.exposeInMainWorld('__VD_IS_PACKAGED__', vdPackaged);
+
+let ravenGamesLib = null;
+let ravenVtuberGames = false;
+try {
+  ravenGamesLib = require('./lib/raven-games');
+  const packagedFeatures = ravenGamesLib.loadPackagedFeatures();
+  ravenVtuberGames = ravenGamesLib.isRavenVtuberGamesEnabled({
+    env: process.env,
+    packagedFeatures,
+  });
+} catch (err) {
+  console.error('[preload] raven-games unavailable:', err && err.message ? err.message : err);
+}
+contextBridge.exposeInMainWorld('__ravenGamesLib', ravenGamesLib);
+contextBridge.exposeInMainWorld('__VD_RAVEN_VTUBER_GAMES__', ravenVtuberGames);
+
 let ravenAiControlLib = null;
 try {
   ravenAiControlLib = require('./lib/raven-ai-control');

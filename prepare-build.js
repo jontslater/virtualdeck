@@ -311,6 +311,23 @@ if (process.env.VD_LICENSE_PROVIDER) {
   console.log('✅ Wrote usage stats ping URL:', usageStatsPackagedPath);
 }
 
+{
+  const vtuberGames =
+    String(process.env.VD_RAVEN_VTUBER_GAMES || '').trim() === '1' ||
+    String(process.env.VD_RAVEN_VTUBER_GAMES || '').trim().toLowerCase() === 'true';
+  const featuresPath = path.join(__dirname, 'lib', 'raven-vtuber', 'packaged-features.json');
+  fs.mkdirSync(path.dirname(featuresPath), { recursive: true });
+  fs.writeFileSync(
+    featuresPath,
+    JSON.stringify({ ravenVtuberGames: vtuberGames }, null, 2),
+  );
+  console.log(
+    vtuberGames
+      ? '✅ Raven VTuber games panel enabled for this build'
+      : 'ℹ️  Raven VTuber games panel off (set VD_RAVEN_VTUBER_GAMES=1 for VTuber builds)',
+  );
+}
+
 console.log('🎉 Build preparation complete!');
 console.log(`📁 Test media files copied to: ${userDataPath}`);
 console.log('📋 Build info saved to: build-info.json');
