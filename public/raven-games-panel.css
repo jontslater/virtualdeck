@@ -1,0 +1,115 @@
+.raven-games-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 88px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(78vh, 720px);
+  overflow: auto;
+  z-index: 850;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  padding: 12px 14px 14px;
+}
+
+.raven-games-panel.hidden {
+  display: none !important;
+}
+
+.raven-games-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.raven-games-panel__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.raven-games-panel__connection {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+.raven-games-panel__connection--error {
+  color: var(--text-error, #e57373);
+}
+
+.raven-games-lock-banner {
+  display: none;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: rgba(255, 152, 0, 0.12);
+  border: 1px solid rgba(255, 152, 0, 0.35);
+  color: var(--text-primary);
+}
+
+.raven-games-lock-banner.is-visible {
+  display: block;
+}
+
+.raven-games-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.raven-games-section summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.raven-games-url-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 10px;
+}
+
+.raven-games-url-row code {
+  flex: 1;
+  word-break: break-all;
+  font-size: 10px;
+}
+
+.raven-games-word-guess-status {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+.raven-games-word-guess-timer {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+html.vd-raven-vtuber-games #trivia-winners-panel,
+html.vd-raven-vtuber-games #trivia-award-actions,
+html.vd-raven-vtuber-games #trivia-award-progress,
+html.vd-raven-vtuber-games #trivia-award-results {
+  display: none !important;
+}
+
+html.vd-raven-vtuber-games #dnd-campaign-panel {
+  display: block !important;
+  margin-top: 0 !important;
+  border: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+}

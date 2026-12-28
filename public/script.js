@@ -3055,6 +3055,7 @@ function getVisibilityMap() {
     'toggle-queue-control': 'queue-control-widget',
     'toggle-profile-panel': 'profile-panel',
     'toggle-ai-dashboard': 'ai-dashboard-controls',
+    'toggle-raven-games-panel': 'raven-games-panel',
   };
 }
 
@@ -3507,7 +3508,8 @@ function applyVisibilityPrefs() {
     'toggle-twitch-chat': 'twitch-chat-container',
     'toggle-sound-controls': 'sound-controls',
     'toggle-queue-control': 'queue-control-widget',
-    'toggle-profile-panel': 'profile-panel'
+    'toggle-profile-panel': 'profile-panel',
+    'toggle-raven-games-panel': 'raven-games-panel',
   };
 
   let prefs = {};
@@ -8053,6 +8055,21 @@ function setupOverlayWidget() {
     return 'http://localhost:3003';
   }
 
+  let triviaApiBaseCache = null;
+  async function getTriviaApiBaseUrl() {
+    if (typeof window.vdRavenGamesGetTriviaApiBase === 'function') {
+      return window.vdRavenGamesGetTriviaApiBase();
+    }
+    if (triviaApiBaseCache) return triviaApiBaseCache;
+    const gamesLib = window.__ravenGamesLib;
+    if (gamesLib && gamesLib.discoverTriviaApiBase) {
+      triviaApiBaseCache = await gamesLib.discoverTriviaApiBase(fetch.bind(window), { storage: localStorage });
+    } else {
+      triviaApiBaseCache = 'http://localhost:3010';
+    }
+    return triviaApiBaseCache;
+  }
+
   function setupAIManagementPanel() {
     console.log('🤖 Setting up AI Management Panel');
 
@@ -9304,7 +9321,10 @@ function setupOverlayWidget() {
     // Update D&D campaign state periodically (every 5 seconds)
     setInterval(() => {
       const dndPanel = document.getElementById('dnd-campaign-panel');
-      if (dndPanel && dndPanel.style.display !== 'none') {
+      const gamesPanel = document.getElementById('raven-games-panel');
+      const gamesOpen = gamesPanel && !gamesPanel.classList.contains('hidden');
+      const dndVisible = dndPanel && (dndPanel.style.display !== 'none' || gamesOpen);
+      if (dndVisible) {
         loadDndCampaignState();
       }
     }, 5000);
@@ -10052,7 +10072,8 @@ function setupOverlayWidget() {
         window.vdServiceGates && window.vdServiceGates.trivia && window.vdServiceGates.trivia.overlayVisible;
       if (triviaOverlayOpen) {
         try {
-          const triviaResponse = await fetch('http://localhost:3003/api/trivia/status');
+          const triviaBase = await getTriviaApiBaseUrl();
+          const triviaResponse = await fetch(`${triviaBase}/api/trivia/status`);
           if (triviaResponse.ok) {
             const triviaStatus = await triviaResponse.json();
             triviaActive = triviaStatus && triviaStatus.active;
@@ -10583,7 +10604,8 @@ function setupOverlayWidget() {
         (window.vdServiceGates.trivia.overlayVisible || window.vdServiceGates.trivia.sessionActive);
       if (triviaOpen) {
         try {
-          const triviaResponse = await fetch('http://localhost:3003/api/trivia/status');
+          const triviaBase = await getTriviaApiBaseUrl();
+          const triviaResponse = await fetch(`${triviaBase}/api/trivia/status`);
           if (triviaResponse.ok) {
             const triviaStatus = await triviaResponse.json();
             triviaActive = triviaStatus && triviaStatus.active;
@@ -10685,11 +10707,15 @@ function setupOverlayWidget() {
         baseIntervalMs: 5000,
         maxIntervalMs: 60000,
         when: () => {
+          const gamesPanel = document.getElementById('raven-games-panel');
+          const gamesOpen = gamesPanel && !gamesPanel.classList.contains('hidden');
           const overlay = document.getElementById('overlay-widget');
-          if (!window.vdPoll.isElementActive(overlay)) return false;
+          const overlayOpen = window.vdPoll.isElementActive(overlay);
+          if (!overlayOpen && !gamesOpen) return false;
           if (window.vdServiceGates && window.vdServiceGates.trivia) {
-            window.vdServiceGates.trivia.overlayVisible = true;
+            window.vdServiceGates.trivia.overlayVisible = overlayOpen || gamesOpen;
           }
+          if (gamesOpen) return true;
           const triviaTab = document.getElementById('ai-tab-trivia');
           return triviaTab && triviaTab.style.display === 'block';
         },
@@ -10734,8 +10760,8 @@ function setupOverlayWidget() {
       statusEl.style.display = 'block';
       statusEl.textContent = `Generating ${questionCount} questions...`;
       
-      // Call trivia API to start session
-      const response = await fetch('http://localhost:3003/api/trivia/start', {
+      const triviaBase = await getTriviaApiBaseUrl();
+      const response = await fetch(`${triviaBase}/api/trivia/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -10747,7 +10773,12 @@ function setupOverlayWidget() {
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: response.statusText }));
-        throw new Error(errorData.error || `Failed to start trivia: ${response.statusText}`);
+        const gamesLib = window.__ravenGamesLib;
+        const msg =
+          response.status === 409 && gamesLib
+            ? gamesLib.formatGameConflictMessage(errorData)
+            : errorData.error || `Failed to start trivia: ${response.statusText}`;
+        throw new Error(msg);
       }
       
       const data = await response.json();
@@ -10776,11 +10807,16 @@ function setupOverlayWidget() {
   // Stop Trivia Session
   async function stopTriviaSession() {
     try {
-      if (!confirm('Stop trivia session? Winners list will be compiled automatically.')) {
+      const vtuberBuild = window.__VD_RAVEN_VTUBER_GAMES__ === true;
+      const confirmMsg = vtuberBuild
+        ? 'Stop trivia session?'
+        : 'Stop trivia session? Winners list will be compiled automatically.';
+      if (!confirm(confirmMsg)) {
         return;
       }
       
-      const response = await fetch('http://localhost:3003/api/trivia/stop', {
+      const triviaBase = await getTriviaApiBaseUrl();
+      const response = await fetch(`${triviaBase}/api/trivia/stop`, {
         method: 'POST',
       });
       
@@ -10791,23 +10827,19 @@ function setupOverlayWidget() {
       const data = await response.json();
       console.log('✅ Trivia session stopped:', data);
       
-      // Update UI to show winners panel (works for both modal and overlay)
       const activePanel = document.getElementById('trivia-active-panel');
       const winnersPanel = document.getElementById('trivia-winners-panel');
       
-      if (activePanel) activePanel.style.display = 'none';
-      if (winnersPanel) winnersPanel.style.display = 'block';
-      
-      // Load pending awards
-      loadPendingAwards();
-      
-      // Add "Back to Start" button after winners are displayed
-      setupTriviaResetButton();
-      
-      // Ensure modal stays open
-      const triviaModal = document.getElementById('trivia-modal');
-      if (triviaModal) {
-        triviaModal.classList.remove('hidden');
+      if (vtuberBuild) {
+        if (activePanel) activePanel.style.display = 'none';
+        resetTriviaUI();
+      } else {
+        if (activePanel) activePanel.style.display = 'none';
+        if (winnersPanel) winnersPanel.style.display = 'block';
+        loadPendingAwards();
+        setupTriviaResetButton();
+        const triviaModal = document.getElementById('trivia-modal');
+        if (triviaModal) triviaModal.classList.remove('hidden');
       }
     } catch (err) {
       console.error('❌ Error stopping trivia:', err);
@@ -10818,7 +10850,8 @@ function setupOverlayWidget() {
   // Update Trivia UI (current question, timer, leaderboard)
   async function updateTriviaUI() {
     try {
-      const response = await fetch('http://localhost:3003/api/trivia/status');
+      const triviaBase = await getTriviaApiBaseUrl();
+      const response = await fetch(`${triviaBase}/api/trivia/status`);
       if (!response.ok) return;
       
       const data = await response.json();
@@ -10851,9 +10884,13 @@ function setupOverlayWidget() {
           document.getElementById('trivia-leaderboard-list').innerHTML = 'No scores yet...';
         }
       } else {
+        if (window.__VD_RAVEN_VTUBER_GAMES__ === true) {
+          resetTriviaUI();
+          return;
+        }
         // Not active - check if there are pending awards
         try {
-          const pendingResponse = await fetch('http://localhost:3003/api/trivia/pending-awards');
+          const pendingResponse = await fetch(`${triviaBase}/api/trivia/pending-awards`);
           if (pendingResponse.ok) {
             const pendingData = await pendingResponse.json();
             if (pendingData && pendingData.awards && pendingData.awards.length > 0) {
@@ -10912,8 +10949,10 @@ function setupOverlayWidget() {
   
   // Load Pending Awards
   async function loadPendingAwards() {
+    if (window.__VD_RAVEN_VTUBER_GAMES__ === true) return;
     try {
-      const response = await fetch('http://localhost:3003/api/trivia/pending-awards');
+      const triviaBase = await getTriviaApiBaseUrl();
+      const response = await fetch(`${triviaBase}/api/trivia/pending-awards`);
       if (!response.ok) {
         // No pending awards
         document.getElementById('trivia-winners-panel').style.display = 'none';
@@ -10966,7 +11005,8 @@ function setupOverlayWidget() {
   // Award All Winners
   async function awardAllWinners() {
     try {
-      const pendingAwards = await fetch('http://localhost:3003/api/trivia/pending-awards').then(r => r.json());
+      const triviaBase = await getTriviaApiBaseUrl();
+      const pendingAwards = await fetch(`${triviaBase}/api/trivia/pending-awards`).then(r => r.json());
       if (!pendingAwards || pendingAwards.awarded) {
         alert('Awards already processed or no pending awards');
         return;
@@ -10985,7 +11025,7 @@ function setupOverlayWidget() {
       awardBtn.disabled = true;
       
       // Call API to award all
-      const response = await fetch('http://localhost:3003/api/trivia/award-all', {
+      const response = await fetch(`${triviaBase}/api/trivia/award-all`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirm: true }),

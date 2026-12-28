@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="se-widget-panel.css" />
   <link rel="stylesheet" href="subathon-panel.css" />
   <link rel="stylesheet" href="counters-panel.css" />
+  <link rel="stylesheet" href="raven-games-panel.css" />
   <link rel="stylesheet" href="variable-picker.css" />
   <!-- Google Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -114,6 +115,7 @@
           <button data-toggle="toggle-twitch-chat" class="menu-dropdown-item" role="menuitem">Twitch Chat</button>
           <button data-toggle="toggle-sound-controls" class="menu-dropdown-item" role="menuitem">Sound Controls</button>
           <button data-toggle="toggle-profile-panel" class="menu-dropdown-item" role="menuitem">Profile Panel</button>
+          <button id="menu-look-raven-games" data-toggle="toggle-raven-games-panel" class="menu-dropdown-item hidden" role="menuitem" title="Raven D&amp;D, trivia, and Word Guess">Raven Games</button>
           <div class="menu-divider"></div>
           <div class="menu-dropdown-section-label">Themes &amp; skins</div>
           <div id="menu-tools-themes" class="menu-dropdown-section">
@@ -198,6 +200,7 @@
       <input type="checkbox" id="toggle-queue-control" checked style="display: none;">
       <input type="checkbox" id="toggle-profile-panel" checked style="display: none;">
       <input type="checkbox" id="toggle-ai-dashboard" checked style="display: none;">
+      <input type="checkbox" id="toggle-raven-games-panel" style="display: none;">
       
       <!-- Hidden buttons that View menu delegates to -->
       <button id="hide-all-components" style="display: none;">Hide All</button>
@@ -252,6 +255,61 @@
           <div class="recent-value" id="latest-subscriber">-</div>
         </div>
       </div>
+    </div>
+
+    <!-- Raven VTuber games (opt-in build flag) -->
+    <div id="raven-games-panel" class="raven-games-panel hidden" role="region" aria-label="Raven games">
+      <div class="raven-games-panel__header">
+        <div class="raven-games-panel__title">🎮 Raven Games</div>
+      </div>
+      <div id="raven-games-connection" class="raven-games-panel__connection">Checking Raven…</div>
+      <div id="raven-games-lock-banner" class="raven-games-lock-banner" role="status"></div>
+
+      <details class="raven-games-section" open>
+        <summary>D&amp;D</summary>
+        <div id="raven-games-dnd-host"></div>
+        <div class="raven-games-url-row">
+          <code id="raven-games-dnd-overlay-url">http://localhost:3007/overlay/party</code>
+          <button type="button" class="action-btn secondary" data-raven-games-copy="raven-games-dnd-overlay-url" title="Copy party overlay URL">Copy</button>
+        </div>
+      </details>
+
+      <details class="raven-games-section" open>
+        <summary>Trivia</summary>
+        <div id="raven-games-trivia-start-host"></div>
+        <div id="raven-games-trivia-active-host"></div>
+        <div class="raven-games-url-row">
+          <code id="raven-games-trivia-overlay-url">http://localhost:3010/overlay/trivia</code>
+          <button type="button" class="action-btn secondary" data-raven-games-copy="raven-games-trivia-overlay-url" title="Copy trivia overlay URL">Copy</button>
+        </div>
+      </details>
+
+      <details class="raven-games-section" open>
+        <summary>Word Guess</summary>
+        <div class="setting-group" style="margin-bottom: 8px;">
+          <label for="raven-games-word-guess-duration" style="font-size: 11px; color: var(--text-secondary);">Round length (seconds)</label>
+          <input type="number" id="raven-games-word-guess-duration" class="custom-input" value="180" min="30" max="900" style="width: 100%;" />
+        </div>
+        <label style="font-size: 11px; color: var(--text-secondary); display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+          <input type="checkbox" id="raven-games-word-guess-autoloop" />
+          Auto-start next round after reveal
+        </label>
+        <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+          <button type="button" id="raven-games-word-guess-start" class="overlay-action-btn" style="flex: 1;">Start round</button>
+          <button type="button" id="raven-games-word-guess-stop" class="overlay-action-btn danger" style="flex: 1;" disabled>Stop</button>
+        </div>
+        <div class="raven-games-word-guess-timer" id="raven-games-word-guess-timer">—</div>
+        <div class="raven-games-word-guess-status" id="raven-games-word-guess-status-text">No round running.</div>
+        <div id="raven-games-word-guess-secret" style="display: none; font-size: 11px; color: var(--accent-primary); margin-top: 4px;"></div>
+        <div class="raven-games-url-row">
+          <code id="raven-games-word-guess-overlay-url">http://localhost:3011/overlay/word-guess</code>
+          <button type="button" class="action-btn secondary" data-raven-games-copy="raven-games-word-guess-overlay-url" title="Copy Word Guess overlay URL">Copy</button>
+        </div>
+        <div class="raven-games-url-row">
+          <code id="raven-games-word-guess-lb-overlay-url">http://localhost:3011/overlay/word-guess-leaderboard</code>
+          <button type="button" class="action-btn secondary" data-raven-games-copy="raven-games-word-guess-lb-overlay-url" title="Copy leaderboard overlay URL">Copy</button>
+        </div>
+      </details>
     </div>
 
     <!-- Alert Queue Control Widget -->
@@ -3943,6 +4001,7 @@
   <script src="vd-service-gates.js"></script>
   <script src="deck-icon-catalog.js"></script>
   <script src="deck-icon-picker.js"></script>
+  <script src="raven-games-panel.js"></script>
   <script src="raven-ai-control.js"></script>
   <script src="raven-manual-speak.js"></script>
   <script src="input-focus-guard.js"></script>
