@@ -5,16 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Combined Chat Overlay</title>
   <link rel="stylesheet" href="/combined-chat-overlay.css" />
+  <link id="cg-style-sheet" rel="stylesheet" href="/chat-games-styles/clean.css" />
 </head>
-<body>
-  <div id="cc-stage">
-    <header class="cc-header">
-      <div class="cc-brand">Combined Chat</div>
-      <div class="cc-sub">Twitch + TikTok + YouTube</div>
+<body data-style="clean" class="cg-source-combined">
+  <section class="chat" id="cc-stage">
+    <header class="header">
+      <div class="brand">
+        <span class="logo"><img src="/chat-games-styles/assets/v-lightbulb-logo.svg" alt="" width="36" height="45" /></span>
+        <div>
+          <h2>Combined chat</h2>
+          <p>Twitch + TikTok + YouTube</p>
+        </div>
+      </div>
+      <span class="live">LIVE</span>
     </header>
     <div id="cc-tiktok-error" class="cc-error hidden"></div>
-    <div id="cc-feed" class="cc-feed" aria-live="polite"></div>
-  </div>
+    <div id="cc-feed" class="feed" aria-live="polite"></div>
+    <footer class="footer"><div class="legend"><span class="item"><span class="badge twitch"></span>Twitch</span><span class="item"><span class="badge tiktok"></span>TikTok</span><span class="item"><span class="badge youtube"></span>YouTube</span></div><span>Combined chat</span></footer>
+  </section>
+  <script src="/chat-games-styles/registry.js"></script>
   <script src="/combined-chat-overlay.js"></script>
 </body>
 </html>

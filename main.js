@@ -31,6 +31,7 @@ const fetch = require('node-fetch');
 const http = require('http');
 const { autoUpdater } = require('electron-updater');
 const { createAppUpdater } = require('./lib/app-updater');
+const { runSmokeTest, shouldRunSmokeTest } = require('./lib/smoke-test');
 const VTuberManager = require('./vtuber-manager');
 const { stopStreamlabsStreamingIfLive, streamlabsTcpRequest } = require('./streamlabs-tcp');
 const { SceneProviders, DEFAULT_OBS_URL } = require('./lib/scene-providers');
@@ -702,6 +703,10 @@ function getRuntimeActiveTheme() {
 }
 
 function createSplashWindow() {
+  if (shouldRunSmokeTest()) {
+    console.log('[Smoke] skipping splash');
+    return;
+  }
   if (!isVeedriesEdition()) return null;
   const edition = getEdition();
   try {
@@ -1795,7 +1800,33 @@ function startOverlayServer() {
         });
         res.end(data);
       });
+    } else if (url.pathname === '/chat-games-scene') {
+      const scenePath = path.join(__dirname, 'overlays', 'chatGamesScene', 'index.html');
+      fs.readFile(scenePath, (err, data) => {
+        if (err) { res.writeHead(500); res.end('Error loading chat games scene'); return; }
+        res.writeHead(200, { 'Content-Type': 'text/html', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' });
+        res.end(data);
+      });
+    } else if (url.pathname === '/chat-games-scene.js') {
+      const jsPath = path.join(__dirname, 'overlays', 'chatGamesScene', 'chat-games-scene.js');
+      fs.readFile(jsPath, (err, data) => {
+        if (err) { res.writeHead(500); res.end('Error loading scene script'); return; }
+        res.writeHead(200, { 'Content-Type': 'application/javascript', 'Access-Control-Allow-Origin': '*' });
+        res.end(data);
+      });
+    } else if (url.pathname.startsWith('/chat-games-styles/')) {
+      const rel = decodeURIComponent(url.pathname.replace('/chat-games-styles/', ''));
+      if (rel.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
+      const filePath = path.join(__dirname, 'overlays', 'chatGamesStyles', rel);
+      fs.readFile(filePath, (err, data) => {
+        if (err) { res.writeHead(404); res.end('Not found'); return; }
+        const ext = path.extname(filePath).toLowerCase();
+        const type = ext === '.css' ? 'text/css' : ext === '.js' ? 'application/javascript' : ext === '.svg' ? 'image/svg+xml' : ext === '.ttf' ? 'font/ttf' : 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' });
+        res.end(data);
+      });
     } else if (url.pathname === '/subathon-overlay.js') {
+
       const jsPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.js');
       fs.readFile(jsPath, (err, data) => {
         if (err) {
@@ -8538,7 +8569,27 @@ app.whenReady().then(() => {
   initAppUpdater();
   setTimeout(() => {
     initAppUpdater().maybeCheckOnStartup();
-  }, 3000);
+  }, shouldRunSmokeTest() ? 500 : 3000);
+
+  if (shouldRunSmokeTest()) {
+    console.log('[Smoke] VD_SMOKE_TEST enabled');
+    // Skip blocking update dialogs during automated smoke.
+    try {
+      const { dialog: d } = require('electron');
+      d.showMessageBox = async () => ({ response: 1 });
+    } catch { /* ignore */ }
+    setTimeout(() => {
+      const { isVeedriesEdition } = require('./lib/edition');
+      void runSmokeTest({
+        app,
+        getMainWindow: () => win,
+        chatGamesService,
+        initAppUpdater,
+        autoUpdater,
+        isVeedriesEdition,
+      });
+    }, 5000);
+  }
   
   // Setting menuItem.checked fires the click handler. Ignore those echoes so
   // syncing the View menu cannot hide a panel the user left visible.
