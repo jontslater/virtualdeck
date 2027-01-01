@@ -33,7 +33,9 @@ jobs:
         run: choco install ffmpeg -y
 
       - name: Generate stream monologue test audio (Windows SAPI TTS)
-        run: node tools/generate-promises-stream-audio.mjs
+        run: |
+          node tools/generate-promises-stream-audio.mjs
+          node tools/generate-promises-short-edge-audio.mjs
 
       - name: Run unit tests (promises recap subset)
         run: >-

@@ -18,6 +18,7 @@ const root = path.join(__dirname, '..');
 const wavPath =
   process.env.VD_PROMISES_INJECT_WAV ||
   path.join(root, 'test-fixtures', 'promises-stream-monologue.wav');
+const shortWavPath = path.join(root, 'test-fixtures', 'promises-short-edge.wav');
 const groundTruth = JSON.parse(
   fs.readFileSync(path.join(root, 'test-fixtures', 'promises-stream-monologue.json'), 'utf8'),
 );
@@ -139,8 +140,10 @@ async function runInjectAndWait(page, timeoutMs = 900000) {
   );
 }
 
-async function runEdgeCases(page) {
+async function runEdgeCases(page, shortWav) {
   const results = {};
+
+  await page.evaluate((p) => window.electronAPI.promisesRecapE2eSetInjectWav(p), shortWav);
 
   await page.evaluate(async () => {
     await window.electronAPI.promisesRecapE2eSetSttOffline(false);
@@ -253,6 +256,13 @@ const report = {
 };
 
 try {
+  if (!fs.existsSync(shortWavPath)) {
+    const { spawnSync } = await import('child_process');
+    spawnSync('node', ['tools/generate-promises-short-edge-audio.mjs'], {
+      cwd: root,
+      stdio: 'inherit',
+    });
+  }
   const page = await electronApp.firstWindow();
   await page.waitForTimeout(4000);
   await page.evaluate(() => {
@@ -292,7 +302,9 @@ try {
   );
   report.accuracy.afterTuningHeuristicOnPerfectText = report.heuristicGroundTruthScore;
 
-  report.edgeCases = await runEdgeCases(page);
+  await page.evaluate(() => window.electronAPI.promisesRecapSetConfig({ enabled: false }));
+  await sleep(1500);
+  report.edgeCases = await runEdgeCases(page, shortWavPath);
 
   const recapWin = electronApp.windows().find((w) => w.url().includes('promises-recap-window'));
   if (recapWin) {
@@ -329,6 +341,14 @@ try {
     console.error('E2E thresholds not met');
     process.exit(1);
   }
+} catch (err) {
+  report.error = err && err.message ? err.message : String(err);
+  try {
+    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
+  } catch {
+    /* ignore */
+  }
+  throw err;
 } finally {
   await electronApp.close();
 }

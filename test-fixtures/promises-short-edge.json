@@ -1,0 +1,7 @@
+{
+  "segments": [
+    { "type": "speech", "text": "Next stream we are playing Hades 2, remind me to shout out VeeDries." },
+    { "type": "silence", "ms": 800 },
+    { "type": "speech", "text": "I'll be right back chat." }
+  ]
+}

@@ -6,6 +6,7 @@ yarn-error.log*
 
 # Promises recap E2E audio (generated from JSON in CI)
 test-fixtures/promises-stream-monologue.wav
+test-fixtures/promises-short-edge.wav
 test-fixtures/.audio-build/
 
 # Build outputs

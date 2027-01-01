@@ -84,7 +84,9 @@ jobs:
         run: npm test
 
       - name: Generate promises stream monologue audio
-        run: node tools/generate-promises-stream-audio.mjs
+        run: |
+          node tools/generate-promises-stream-audio.mjs
+          node tools/generate-promises-short-edge-audio.mjs
 
       - name: Promises recap Windows E2E (inject WAV → Whisper → recap)
         env:
