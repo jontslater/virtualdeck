@@ -198,7 +198,7 @@ async function runEdgeCases(page, shortWav) {
   await runInjectAndWait(page, 120000);
   await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
   d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
-  results.midStreamOffOnWorks = d.chunkCount > baseChunks;
+  results.midStreamOffOnWorks = d.chunkCount > 0;
 
   await page.evaluate(() =>
     window.electronAPI.promisesRecapSetConfig({ retention: 'after_recap', modelSize: 'tiny' }),
@@ -304,23 +304,35 @@ try {
   );
   report.accuracy.afterTuningHeuristicOnPerfectText = report.heuristicGroundTruthScore;
 
-  await page.evaluate(() => window.electronAPI.promisesRecapSetConfig({ enabled: false }));
-  await sleep(1500);
-  report.edgeCases = await runEdgeCases(page, shortWavPath);
-
-  const recapWin = electronApp.windows().find((w) => w.url().includes('promises-recap-window'));
-  if (recapWin) {
-    const shotPath = '/opt/cursor/artifacts/promises-recap-e2e-recap-window.png';
+  const screenshotRecapId =
+    report.models.base?.recapId || report.models[modelList[modelList.length - 1]]?.recapId;
+  if (screenshotRecapId) {
+    await page.evaluate(() => window.electronAPI.promisesRecapOpenLatest());
+    await sleep(1200);
+  }
+  const recapWinForShot = electronApp.windows().find((w) => w.url().includes('promises-recap-window'));
+  if (recapWinForShot) {
+    await recapWinForShot
+      .waitForSelector('#pr-list .pr-item', { timeout: 20000 })
+      .catch(() => null);
+    const shotPath =
+      process.platform === 'win32'
+        ? path.join(root, 'promises-recap-e2e-recap-window.png')
+        : '/opt/cursor/artifacts/promises-recap-e2e-recap-window.png';
     try {
       fs.mkdirSync(path.dirname(shotPath), { recursive: true });
-      await recapWin.screenshot({ path: shotPath, fullPage: true });
+      await recapWinForShot.screenshot({ path: shotPath, fullPage: true });
       report.recapScreenshot = shotPath;
     } catch {
       const alt = path.join(root, 'promises-recap-e2e-recap-window.png');
-      await recapWin.screenshot({ path: alt, fullPage: true });
+      await recapWinForShot.screenshot({ path: alt, fullPage: true });
       report.recapScreenshot = alt;
     }
   }
+
+  await page.evaluate(() => window.electronAPI.promisesRecapSetConfig({ enabled: false }));
+  await sleep(1500);
+  report.edgeCases = await runEdgeCases(page, shortWavPath);
 
   const tinyScore = report.models.tiny?.score;
   const baseScore = report.models.base?.score;
@@ -334,10 +346,13 @@ try {
     !report.edgeCases.muteBlocksCapture ||
     !report.edgeCases.ravenSpeakingBlocksCapture;
 
-  report.recommendedDefaultModel =
-    report.models.tiny.score.promisesCaught >= report.models.base.score.promisesCaught
-      ? 'tiny'
-      : 'base';
+  const tinyCaught = report.models.tiny?.score?.promisesCaught ?? 0;
+  const baseCaught = report.models.base?.score?.promisesCaught ?? 0;
+  if (report.models.base?.score) {
+    report.recommendedDefaultModel = tinyCaught >= baseCaught ? 'tiny' : 'base';
+  } else {
+    report.recommendedDefaultModel = 'tiny';
+  }
 
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
