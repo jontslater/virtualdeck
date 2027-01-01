@@ -712,6 +712,16 @@
           tiktok-live-connector (AGPL-3.0 with §§18–21 permissions for local overlays/games/bots;
           not for hosted relays). Full notice: docs/third-party/tiktok-live-connector-LICENSE.txt
         </p>
+        <p class="about-privacy-note" id="about-youtube-api-note">
+          YouTube Live chat (optional): VirtualDeck uses YouTube API Services on this PC to read live chat for games and overlays.
+          <a href="#" class="cg-external-link" data-external-url="https://virtualdeck.app/legal/privacy.html">Privacy Policy</a>
+          ·
+          <a href="#" class="cg-external-link" data-external-url="https://www.youtube.com/t/terms">YouTube Terms of Service</a>
+          ·
+          <a href="#" class="cg-external-link" data-external-url="https://policies.google.com/privacy">Google Privacy Policy</a>
+          ·
+          <a href="#" class="cg-external-link" data-external-url="https://myaccount.google.com/connections">Manage or revoke access</a>
+        </p>
       </div>
     </div>
   </div>
@@ -2357,17 +2367,35 @@
             <p id="cg-tiktok-error" style="font-size: 12px; color: #fbbf24; min-height: 1.2em;"></p>
 
             <h4 style="margin: 14px 0 8px;">YouTube Live</h4>
-            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
-              Paste your Google Cloud Desktop OAuth Client ID/Secret (you own the project), sign in, then connect to your active broadcast or a live video URL.
+            <p id="cg-yt-intro" style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
+              Sign in with Google to read your live chat on this PC, then connect to your active broadcast or paste a live video URL.
+            </p>
+            <p class="cg-yt-privacy-notice" style="font-size: 11px; color: var(--text-secondary); line-height: 1.45; margin: 0 0 10px;">
+              VirtualDeck uses YouTube API Services to read your live chat. Chat is processed on this PC.
+              <a href="#" class="cg-external-link" data-external-url="https://virtualdeck.app/legal/privacy.html">Privacy Policy</a>
+              ·
+              <a href="#" class="cg-external-link" data-external-url="https://www.youtube.com/t/terms">YouTube Terms</a>
+              ·
+              <a href="#" class="cg-external-link" data-external-url="https://policies.google.com/privacy">Google Privacy</a>
+              ·
+              <a href="#" class="cg-external-link" data-external-url="https://myaccount.google.com/connections">Revoke access</a>
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
-              <input id="cg-yt-client-id" class="preference-input" placeholder="OAuth Client ID" style="min-width: 220px; flex: 1;" />
-              <input id="cg-yt-client-secret" class="preference-input" type="password" placeholder="OAuth Client Secret" style="min-width: 180px;" />
-              <input id="cg-yt-api-key" class="preference-input" type="password" placeholder="API key (optional, public chat)" style="min-width: 180px;" />
-              <button type="button" id="cg-yt-save-creds-btn" class="action-btn secondary">Save credentials</button>
               <button type="button" id="cg-yt-oauth-btn" class="action-btn primary">Sign in with Google</button>
-              <button type="button" id="cg-yt-signout-btn" class="action-btn secondary">Sign out</button>
+              <button type="button" id="cg-yt-signout-btn" class="action-btn secondary" title="Revokes Google access and deletes local YouTube data">Disconnect and revoke YouTube</button>
             </div>
+            <details id="cg-yt-advanced-oauth" style="margin-bottom: 8px;">
+              <summary style="font-size: 12px; cursor: pointer;">Advanced: your own Google Cloud OAuth or API key</summary>
+              <p style="font-size: 11px; color: var(--text-secondary); margin: 8px 0;">
+                Optional fallback if built-in sign-in is unavailable. Paste a Desktop OAuth client and/or API key for public live chat.
+              </p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
+                <input id="cg-yt-client-id" class="preference-input" placeholder="OAuth Client ID" style="min-width: 220px; flex: 1;" />
+                <input id="cg-yt-client-secret" class="preference-input" type="password" placeholder="OAuth Client Secret" style="min-width: 180px;" />
+                <input id="cg-yt-api-key" class="preference-input" type="password" placeholder="API key (optional, public chat)" style="min-width: 180px;" />
+                <button type="button" id="cg-yt-save-creds-btn" class="action-btn secondary">Save advanced credentials</button>
+              </div>
+            </details>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
               <input id="cg-yt-video-url" class="preference-input" placeholder="Live video URL or ID (optional)" style="min-width: 240px; flex: 1;" />
               <button type="button" id="cg-yt-connect-btn" class="action-btn primary">Connect YouTube chat</button>

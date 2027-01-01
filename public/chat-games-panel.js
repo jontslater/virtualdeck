@@ -15,6 +15,16 @@
     return window.electronAPI && window.electronAPI[name];
   }
 
+  function openExternalUrl(url) {
+    const target = String(url || '').trim();
+    if (!target) return;
+    if (window.electronAPI && typeof window.electronAPI.openExternalUrl === 'function') {
+      void window.electronAPI.openExternalUrl(target);
+      return;
+    }
+    window.open(target, '_blank', 'noopener,noreferrer');
+  }
+
   function featureName() {
     return (state.status && state.status.featureDisplayName) || 'Chat Games';
   }
@@ -166,6 +176,15 @@
     if (keyInput) keyInput.placeholder = ytCreds.hasApiKey ? 'API key saved' : 'API key (optional, public chat)';
     const oauthBtn = $('cg-yt-oauth-btn');
     if (oauthBtn) oauthBtn.textContent = ytCreds.hasRefreshToken ? 'Signed in (sign in again)' : 'Sign in with Google';
+    const intro = $('cg-yt-intro');
+    if (intro && ytCreds.hasBuiltInOAuth && !ytCreds.clientId) {
+      intro.textContent =
+        'Click Sign in with Google (VirtualDeck app). Advanced credentials are optional.';
+    }
+    const adv = $('cg-yt-advanced-oauth');
+    if (adv && ytCreds.hasBuiltInOAuth && !ytCreds.clientId && !ytCreds.hasApiKey) {
+      adv.open = false;
+    }
 
     const durationSelect = $('cg-round-duration');
     const durationSec =
@@ -315,6 +334,11 @@
         alert(result.error);
       }
     }
+    if (result && result.warning) {
+      if (typeof window.showCustomAlert === 'function') {
+        window.showCustomAlert(result.warning, 'info');
+      }
+    }
     return result;
   }
 
@@ -381,14 +405,28 @@
       }
       return result;
     };
+    const maybeSaveAdvancedCreds = async () => {
+      const clientId = ($('cg-yt-client-id')?.value || '').trim();
+      const clientSecret = ($('cg-yt-client-secret')?.value || '').trim();
+      const apiKey = ($('cg-yt-api-key')?.value || '').trim();
+      if (!clientId && !clientSecret && !apiKey) return null;
+      return saveYouTubeCreds();
+    };
+
     $('cg-yt-save-creds-btn')?.addEventListener('click', () => void saveYouTubeCreds());
     $('cg-yt-oauth-btn')?.addEventListener('click', () =>
-      void saveYouTubeCreds().then(() => control('youtube-oauth')),
+      void maybeSaveAdvancedCreds().then(() => control('youtube-oauth')),
     );
     $('cg-yt-signout-btn')?.addEventListener('click', () => void control('youtube-sign-out'));
     $('cg-yt-connect-btn')?.addEventListener('click', () => {
       const videoUrl = ($('cg-yt-video-url')?.value || '').trim();
-      void saveYouTubeCreds().then(() => control('connect-youtube', { videoUrl }));
+      void maybeSaveAdvancedCreds().then(() => control('connect-youtube', { videoUrl }));
+    });
+    document.addEventListener('click', (e) => {
+      const link = e.target && e.target.closest && e.target.closest('.cg-external-link');
+      if (!link) return;
+      e.preventDefault();
+      openExternalUrl(link.getAttribute('data-external-url'));
     });
     $('cg-yt-disconnect-btn')?.addEventListener('click', () => void control('disconnect-youtube'));
 
