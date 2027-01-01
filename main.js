@@ -3989,7 +3989,7 @@ ipcMain.handle('test-subathon', async () => {
 
 ipcMain.handle('chat-games-get-status', async () => {
   if (!chatGamesService) return { enabled: false, error: 'Chat Games service unavailable' };
-  return chatGamesService.getStatus();
+  return chatGamesService.getPanelStatus ? chatGamesService.getPanelStatus() : chatGamesService.getStatus();
 });
 
 ipcMain.handle('chat-games-get-config', async () => {

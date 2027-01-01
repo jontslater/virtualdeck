@@ -79,7 +79,7 @@ function inspect() {
     const r = box(el);
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) issues.push(`${el.className || el.id} leaves viewport`);
     regions.slice(i + 1).forEach((o) => { if (hit(r, box(o))) issues.push(`${el.className} overlaps ${o.className}`); });
-    for (const c of el.querySelectorAll('.msg,.lettertiles span,.game-top>*,.header>*,.footer>*,h1,p,.ranks li,.text,.amount,.rank,.correct,.legend')) {
+    for (const c of el.querySelectorAll('.msg,.lettertiles span,.game-top>*,.header>*,.footer>*,h1,p,.ranks li,.text,.amount,.rank,.correct,.legend,.mg>*,.mg-choice,.mg-chip,.mg-row>*,.mg-fav>span,.mg-wrow span,.mg-versus>*,.game-bottom>*,.kicker,.cg-timer')) {
       if (!vis(c)) continue;
       const b = box(c);
       if (b.left < r.left - 2 || b.right > r.right + 2 || b.top < r.top - 2 || b.bottom > r.bottom + 2) issues.push(`${c.className || c.tagName} escapes ${el.className}`);
@@ -91,6 +91,10 @@ function inspect() {
     const range = document.createRange();
     range.selectNodeContents(m.querySelector('.text'));
     if (vis(c) && hit(box(c), range.getBoundingClientRect())) issues.push('correct tag overlaps text');
+  }
+  for (const group of document.querySelectorAll('.mg,.mg-choices,.mg-chips,.mg-row,.mg-choice,.mg-list,.mg-team,.game.mg-on,.game.mg-on .game-top,.game.mg-on .game-main')) {
+    const kids = [...group.children].filter((k) => vis(k) && k.tagName !== 'I');
+    kids.forEach((k, i) => kids.slice(i + 1).forEach((o) => { if (hit(box(k), box(o))) issues.push(`${k.className || k.tagName} overlaps ${o.className || o.tagName}`); }));
   }
   if (!regions.length) issues.push('nothing rendered');
   return { issues, messages: document.querySelectorAll('.msg').length, winner: document.querySelector('.winner h1')?.textContent || null };
@@ -130,6 +134,7 @@ async function all(phase, shots) {
 }
 fs.mkdirSync(path.join(outDir, 'extra'), { recursive: true });
 
+if (!process.env.VD_GAMES_ONLY) {
 await all('idle');
 for (let i = 0; i < 4; i += 1) await service.control({ action: 'word-start', secretWord: 'lighthouse' });
 await say('twitch', 'MoonlitMomo', 'Hey Vee! Ready to play?');
@@ -157,48 +162,120 @@ await say('tiktok', 'Chatty', 'This is a much longer chat message that has to wr
 await all('stress-active');
 await say('tiktok', 'ExtraordinarilyLongName99', 'internationalization');
 await all('stress-won');
-
-
-// Mini-game overlays across styles (one active game each, still=1 layout check).
-fs.mkdirSync(path.join(outDir, 'games'), { recursive: true });
-const miniGames = [
-  ['unscramble', { word: 'blanket', category: 'home' }],
-  ['emoji-riddles', { emojis: '🌧️🐈🐕', answer: 'raining cats and dogs' }],
-  ['finish-sentence', { prompt: 'A stitch in time saves ____', answer: 'nine' }],
-  ['save-the-candle', { word: 'lantern', candle: 6 }],
-  ['this-or-that', { a: 'Tea', b: 'Coffee' }],
-  ['five-letter', { word: 'crane' }],
-  ['trivia', { question: 'How many legs does a spider usually have?', choices: ['6','8','4','10'], correctIndex: 1 }],
-  ['chat-favorites', { prompt: 'Name something cozy' }],
-  ['word-chain', { seed: 'stream', goal: 15 }],
-  ['call-it', { prompt: 'Will it rain?', outcomes: ['Yes', 'No', 'Maybe'] }],
-];
-for (const [gameId, opts] of miniGames) {
-  await service.control({ action: 'set-game', gameId });
-  await service.control({ action: 'game-start', ...opts });
-  if (gameId === 'chat-favorites') {
-    await say('twitch', 'CozyCam', 'blanket');
-    await say('tiktok', 'TeaTime', 'cocoa');
-    await say('youtube', 'WarmWave', 'blanket');
-    await service.control({ action: 'favorites-build' });
-  } else if (gameId === 'five-letter') {
-    await say('twitch', 'TileFan', 'trace');
-  } else if (gameId === 'this-or-that') {
-    await say('twitch', 'Voter1', '1');
-    await say('tiktok', 'Voter2', 'Coffee');
-  } else if (gameId === 'word-chain') {
-    await say('twitch', 'Linker', 'maple');
-  } else if (gameId === 'save-the-candle') {
-    await say('twitch', 'Candle1', 'l');
-  }
-  // One screenshot style per game for the report; layout-check all five styles.
-  for (const style of styles) {
-    const shot = style === 'cozy' ? `games/${gameId}-${style}` : null;
-    await check(`mini-${gameId}`, '/chat-games-scene', style, [1920, 1080], shot);
-    await check(`mini-${gameId}`, '/chat-games', style, [760, 640], null);
-  }
-  await service.control({ action: 'game-end' });
 }
+
+
+// Other Chat Games and team modes: every style, live and revealed.
+fs.mkdirSync(path.join(outDir, 'games'), { recursive: true });
+await service.saveConfig({ roundWarningSec: 0, roundDurationSec: 60 });
+const ctl = async (action, extra = {}) => {
+  const r = await service.control({ action, ...extra });
+  if (!r.success) throw new Error(`${action}: ${r.error}`);
+  return r;
+};
+const host = service._gameHost;
+const crowd = [['twitch', 'MoonlitMomo'], ['tiktok', 'PebblePop'], ['youtube', 'MapleMuffin'], ['twitch', 'CloverByte'], ['tiktok', 'NeonNoodle'], ['youtube', 'SunnySideSam'], ['twitch', 'PixelPine'], ['tiktok', 'TeaTime'], ['youtube', 'QuizFox']];
+const crowdSay = async (texts) => { service.guessStream.resetLimits(); for (const [i, [p, u]] of crowd.entries()) await say(p, u, texts[i % texts.length]); };
+const turn = async (i, text) => { service.guessStream.resetLimits(); await say(...crowd[i], text); host.control('next-turn'); };
+
+// Reuse open pages so each state is checked live over the socket.
+const views = [];
+for (const style of styles) {
+  for (const [route, width, height] of [['/chat-games-scene', 1920, 1080], ['/chat-games', 760, 640], ['/chat-games', 480, 720]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto(`http://127.0.0.1:${port}${route}?style=${style}&still=1`, { waitUntil: 'networkidle' });
+    await page.addStyleTag({ content: 'html{background:linear-gradient(160deg,#343465,#172c40)}' });
+    views.push({ page, style, route, width, height, errors });
+  }
+}
+async function checkGame(phase, shotStyle) {
+  const id = service.getStatus().games.active.id;
+  await Promise.all(views.map(async (v) => {
+    await v.page.waitForSelector(`.mg[data-game="${id}"]`, { state: "attached" });
+    await v.page.waitForTimeout(150);
+    const res = await v.page.evaluate(inspect);
+    res.issues.push(...v.errors.splice(0));
+    const shot = v.style === shotStyle && v.route === '/chat-games-scene' ? `games/${phase}` : null;
+    if (shot) await v.page.screenshot({ path: path.join(outDir, `${shot}.png`) });
+    if (process.env.VD_ALL_SHOTS && v.width === 760) await v.page.screenshot({ path: path.join(outDir, `games/all-${phase}-${v.style}.png`) });
+    report.push({ phase, route: v.route, style: v.style, viewport: `${v.width}x${v.height}`, shot: shot && `${shot}.png`, ...res });
+    console.log(phase, v.route, v.style, `${v.width}x${v.height}`, res.issues.length ? `ISSUES ${[...new Set(res.issues)].join('; ')}` : 'ok');
+  }));
+}
+const chainWords = ['maple', 'eagle', 'ember', 'river', 'robin', 'nectar', 'rainbow', 'willow', 'window', 'walnut'];
+const favs = ['blanket', 'blankets', 'hot cocoa', 'blanket', 'hot cocoa', 'fuzzy socks', 'a good book', 'candles', 'cookies'];
+const games = [
+  ['unscramble', { word: 'blanket', category: 'home' }, () => crowdSay(['blanket', 'banker', 'kettle'])],
+  ['emoji-riddles', { emojis: '🌧️🐈🐕', answer: 'raining cats and dogs' }, () => crowdSay(['raining cats and dogs', 'pet shower'])],
+  ['finish-sentence', { prompt: 'A stitch in time saves ____.', answer: 'nine' }, () => crowdSay(['nine', 'ten'])],
+  ['save-the-candle', { word: 'lantern', category: 'home' }, async () => {
+    await turn(0, 'n'); await turn(1, 'z'); await turn(2, 'e'); await turn(3, 'q');
+    await say(...crowd[4], 't'); await say(...crowd[5], 't'); await say(...crowd[6], 'r');
+  }],
+  ['this-or-that', { a: 'Tea', b: 'Coffee' }, () => crowdSay(['1', 'coffee', 'tea', '2', '1'])],
+  ['five-letter', { word: 'crane' }, async () => { await turn(0, 'slate'); await turn(1, 'trace'); await turn(2, 'crown'); }],
+  ['trivia', { question: 'Which planet is known as the Red Planet?', choices: ['Venus', 'Mars', 'Jupiter', 'Saturn'], correctIndex: 1 }, () => crowdSay(['2', 'mars', '1', '3'])],
+  ['chat-favorites', { prompt: 'Name something that makes a rainy day cozy' }, async () => {
+    await crowdSay(favs); await ctl('favorites-build'); await ctl('favorites-vee-guesses', { guesses: ['blanket', 'fuzzy socks', 'umbrella'] });
+  }],
+  ['word-chain', { seed: 'stream' }, async () => { for (const [i, w] of chainWords.slice(0, 7).entries()) await turn(i, w); }],
+  ['call-it', { prompt: 'Will Vee beat the boss on the first try?', outcomes: ['First try', 'Second try', 'Many tries'] }, async () => {
+    await crowdSay(['1', '3', '3', '2']); await ctl('call-it-lock');
+  }],
+];
+for (const [i, [gameId, opts, play]] of games.entries()) {
+  await ctl('set-game', { gameId });
+  await checkGame(`${gameId}-idle`);
+  await ctl('game-start', opts);
+  await play();
+  await checkGame(gameId, styles[(i + 4) % 5]);
+  if (gameId === 'call-it') await ctl('call-it-mark', { outcome: 2 });
+  else await ctl('game-reveal');
+  await checkGame(`${gameId}-revealed`);
+}
+
+await ctl('set-game', { gameId: 'finish-sentence' });
+await ctl('game-start', { mode: 'free', prompt: 'The coziest rainy-day activity is ____.' });
+await crowdSay(['baking cookies', 'reading under a blanket', 'napping with the cat', 'a long bath and a podcast', 'building a pillow fort']);
+await ctl('finish-favorites', { favorites: svcPanel().responses.slice(0, 5).map((r) => r.id) });
+function svcPanel() { return service.getPanelStatus().gamePanel; }
+await checkGame('finish-free', 'cozy');
+
+// Longest content in the banks.
+const longest = (list, f) => list.reduce((a, b) => (f(b) > f(a) ? b : a));
+const content = require('../lib/chat-games/content');
+await ctl('set-game', { gameId: 'trivia' });
+await ctl('game-start', longest(content.TRIVIA, (t) => t.question.length + t.choices.join('').length));
+await checkGame('stress-trivia');
+await ctl('set-game', { gameId: 'this-or-that' });
+await ctl('game-start', longest(content.THIS_OR_THAT, (t) => t.a.length + t.b.length));
+await checkGame('stress-this-or-that');
+await ctl('set-game', { gameId: 'unscramble' });
+await ctl('game-start', longest(content.UNSCRAMBLE_WORDS, (t) => t.word.length));
+await checkGame('stress-unscramble');
+
+const playHints = async () => {
+  const h = host.getTestHints();
+  await crowdSay([h.right[0], h.right[0], h.wrong[0], h.right[0], h.wrong[0], h.wrong[0], h.right[0]]);
+};
+await ctl('set-team-mode', { teamMode: 'platform-cup' });
+for (let i = 0; i < 3; i += 1) { await ctl('game-start'); await playHints(); await ctl('game-reveal'); }
+await ctl('game-start'); await playHints(); await ctl('game-reveal');
+await checkGame('team-platform-cup', 'glow');
+await ctl('set-team-mode', { teamMode: 'relay' });
+await ctl('game-start', { seed: 'stream' });
+await turn(0, 'maple'); await say(...crowd[3], 'eagle');
+await checkGame('team-relay', 'arcade');
+await ctl('set-team-mode', { teamMode: 'chat-vs-vee', rewardText: 'Vee wears the frog hat' });
+await ctl('set-game', { gameId: 'trivia' });
+await ctl('game-start'); await playHints(); await ctl('game-reveal');
+await checkGame('team-chat-vs-vee', 'cards');
+await ctl('set-team-mode', { teamMode: 'none' });
+await ctl('set-game', { gameId: 'word-guess' });
+await Promise.all(views.map(async (v) => { await v.page.waitForSelector('.game:not(.mg-on)'); await v.page.close(); }));
 
 await browser.close();
 await service.shutdown();

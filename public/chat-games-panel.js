@@ -104,60 +104,188 @@
         (row) =>
           `<div class="cg-feed-line"><strong>#${row.rank}</strong> ${escapeHtml(
             row.displayName || row.user,
-          )} ${platformSpan(row.platform)} — ${row.wins} win${row.wins === 1 ? '' : 's'}</div>`,
+          )} ${platformSpan(row.platform)} — ${row.points || 0} pts · ${row.wins} win${row.wins === 1 ? '' : 's'}</div>`,
       )
       .join('');
   }
 
 
-  function renderGameExtra(status) {
-    const box = $('cg-game-extra');
-    if (!box) return;
-    const id = status.activeGameId || 'word-guess';
-    if (box.dataset.gameId === id) return;
-    box.dataset.gameId = id;
-    if (id === 'word-guess') {
-      box.innerHTML = '<p style="margin:0;font-size:12px;color:var(--text-secondary);">Word Guess uses the controls in the Word Guess section below.</p>';
-      return;
+  const UNTIMED = ['save-the-candle', 'five-letter', 'word-chain'];
+  const input = (id, ph, extra = '') => `<input id="${id}" class="preference-input" placeholder="${ph}" aria-label="${ph}" ${extra} />`;
+  const row = (html) => `<div class="cg-row">${html}</div>`;
+  const btn = (act, label, extra = '') => `<button type="button" class="action-btn secondary" data-act="${act}" ${extra}>${label}</button>`;
+  const val = (id) => ($(id)?.value || '').trim();
+
+  function gameExtras(id, games) {
+    switch (id) {
+      case 'emoji-riddles': return row(input('cg-emoji-custom', 'Your emojis (optional)') + input('cg-emoji-answer', 'Answer (separate others with commas)'));
+      case 'finish-sentence': return row(`<label class="cg-field"><input type="checkbox" id="cg-finish-free" /> Free answers (you pick favorites)</label>${input('cg-custom-prompt', 'Your free-answer prompt (optional)')}`);
+      case 'this-or-that': return row(input('cg-tot-a', 'Option 1 (optional)') + input('cg-tot-b', 'Option 2 (optional)'));
+      case 'chat-favorites': return row(input('cg-custom-prompt', 'Your prompt (optional)'));
+      case 'word-chain': return row(`<label class="cg-field">Category <select id="cg-chain-cat" class="preference-input"><option value="any">Any word</option>${(games.categories || []).map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select></label>`);
+      case 'call-it': return row(input('cg-call-prompt', 'What are we predicting?')) + row(input('cg-call-1', 'Outcome 1', 'value="Yes"') + input('cg-call-2', 'Outcome 2', 'value="No"') + input('cg-call-3', 'Outcome 3 (optional)'));
+      default: return '';
     }
-    if (id === 'emoji-riddles') {
-      box.innerHTML = `<label>Custom emoji puzzle <input id="cg-emoji-custom" class="preference-input" placeholder="🌧️🐈🐕 = raining cats and dogs" style="width:100%;margin-top:4px;" /></label>`;
-      return;
-    }
-    if (id === 'finish-sentence') {
-      box.innerHTML = `<label><input type="checkbox" id="cg-finish-free" /> Free-answer mode (Vee picks favorites)</label>
-        <input id="cg-finish-favorites" class="preference-input" placeholder="Favorite answers to highlight (comma-separated)" />
-        <button type="button" id="cg-finish-fav-btn" class="action-btn secondary">Highlight favorites</button>`;
-      $('cg-finish-fav-btn')?.addEventListener('click', () => {
-        const fav = ($('cg-finish-favorites')?.value || '').split(',').map((s)=>s.trim()).filter(Boolean);
-        void control('finish-favorites', { favorites: fav });
-      }, { once: true });
-      return;
-    }
-    if (id === 'chat-favorites') {
-      box.innerHTML = `<button type="button" id="cg-fav-build-btn" class="action-btn secondary">Build board from chat</button>
-        <input id="cg-fav-vee" class="preference-input" placeholder="Vee guesses (comma-separated)" />
-        <button type="button" id="cg-fav-guess-btn" class="action-btn secondary">Submit Vee guesses</button>`;
-      $('cg-fav-build-btn')?.addEventListener('click', () => void control('favorites-build'), { once:true });
-      $('cg-fav-guess-btn')?.addEventListener('click', () => {
-        const guesses=($('cg-fav-vee')?.value||'').split(',').map(s=>s.trim()).filter(Boolean);
-        void control('favorites-vee-guesses', { guesses });
-      }, { once:true });
-      return;
-    }
-    if (id === 'call-it') {
-      box.innerHTML = `<input id="cg-call-prompt" class="preference-input" placeholder="Prediction prompt" />
-        <input id="cg-call-outcomes" class="preference-input" placeholder="Outcomes (comma-separated, 2–3)" value="Yes,No" />
-        <button type="button" id="cg-call-lock-btn" class="action-btn secondary">Lock votes</button>
-        <input id="cg-call-mark" class="preference-input" placeholder="Correct outcome text or 1/2/3" />
-        <button type="button" id="cg-call-mark-btn" class="action-btn secondary">Mark correct</button>`;
-      $('cg-call-lock-btn')?.addEventListener('click', () => void control('call-it-lock'), { once:true });
-      $('cg-call-mark-btn')?.addEventListener('click', () => void control('call-it-mark', { outcome: $('cg-call-mark')?.value }), { once:true });
-      return;
-    }
-    box.innerHTML = '<p style="margin:0;font-size:12px;color:var(--text-secondary);">Start a round, then chat plays with plain messages. Fair rounds use a warning + grace window for YouTube lag.</p>';
   }
 
+  function startOptions(id) {
+    switch (id) {
+      case 'emoji-riddles': return { emojis: val('cg-emoji-custom'), answer: val('cg-emoji-answer') };
+      case 'finish-sentence': return $('cg-finish-free')?.checked ? { mode: 'free', prompt: val('cg-custom-prompt') } : {};
+      case 'this-or-that': return { a: val('cg-tot-a'), b: val('cg-tot-b') };
+      case 'chat-favorites': return { prompt: val('cg-custom-prompt') };
+      case 'word-chain': return { category: val('cg-chain-cat') };
+      case 'call-it': return { prompt: val('cg-call-prompt'), outcomes: [1, 2, 3].map((n) => val(`cg-call-${n}`)).filter(Boolean) };
+      default: return {};
+    }
+  }
+
+  function setHtml(el, html) {
+    if (el && el._html !== html) { el._html = html; el.innerHTML = html; }
+  }
+
+  function gameLine(g) {
+    if (!g || g.status === 'idle') return 'Ready when you are. Press Start.';
+    const t = formatMmSs(Math.ceil((g.remainingMs || 0) / 1000));
+    const n = `${g.participants || 0} playing${g.correctCount != null && !UNTIMED.includes(g.id) ? ` · ${g.correctCount} correct` : ''}`;
+    if (g.phase === 'warning') return `Get ready… answers open in ${t}`;
+    if (g.phase === 'grace') return `Time's up. Waiting ${t} for slower chat · ${n}`;
+    if (g.phase === 'active') return `Live · ${t} left · ${n}`;
+    if (g.phase === 'hold') return { 'call-it': 'Predictions locked. What happened?', 'chat-favorites': 'Your turn! Guess what chat said.', 'finish-sentence': 'Pick up to 5 favorites, then press Reveal.' }[g.id] || 'Waiting for you.';
+    const res = g.results || {};
+    return `${g.answer ? `Answer: ${g.answer} · ` : 'Round over · '}${res.count || 0} viewer${res.count === 1 ? '' : 's'} scored`;
+  }
+
+  function teamLine(team, catalog) {
+    if (!team) return '';
+    const note = team.fallback ? 'Only one platform is connected, so this is Chat vs Vee. ' : '';
+    if (team.mode === 'platform-cup') {
+      const next = (catalog.find((c) => c.id === team.nextGame) || {}).label;
+      const score = team.rows.map((r) => `${r.label} ${r.points}${r.guest ? ' (guest)' : ''}`).join(' · ');
+      return `Platform Cup ${team.round}/${team.maxRounds}${score ? ` · ${score}` : ''} · ${team.finished ? `${team.winners.join(' & ') || 'No'} winner. Start begins a new cup.` : `Next: ${next}`}`;
+    }
+    if (team.mode === 'relay') return `Relay · ${team.label}'s turn (${team.remainingSec}s) · ${team.progress.value}/${team.progress.goal} ${team.progress.label}`;
+    return `${note}Chat ${team.chat} – ${team.vee} Vee`;
+  }
+
+  function renderLive(g, panel) {
+    const box = $('cg-game-live');
+    if (!box) return;
+    let html = '';
+    const running = g && !['idle', 'revealed'].includes(g.status);
+    if (running && g.id === 'call-it') {
+      html = row((g.status === 'hold' || g.phase === 'grace' ? '' : btn('call-it-lock', 'Lock predictions')) + g.overlay.choices.map((c, i) => btn('call-it-mark', `✓ ${escapeHtml(c)}`, `data-i="${i}"`)).join(''));
+    } else if (running && g.id === 'chat-favorites') {
+      html = g.status === 'hold'
+        ? row(input('cg-fav-vee', 'Your guess') + btn('favorites-vee-guesses', 'Guess')) + `<p>${g.overlay.hits}/${g.overlay.board.length} found. Press Reveal to show the rest.</p>`
+        : row(btn('favorites-build', 'Close answers and start guessing'));
+    } else if (running && g.id === 'finish-sentence' && g.overlay.free) {
+      const list = (panel && panel.responses) || [];
+      html = list.length ? `<div id="cg-picks">${list.map((r) => `<button type="button" class="cg-chip" data-act="pick" data-id="${escapeHtml(r.id)}" aria-pressed="${r.picked}">${escapeHtml(r.text)} · ${escapeHtml(r.name)}</button>`).join('')}</div>` : '<p>Answers from chat will show up here.</p>';
+    }
+    if (box._html !== html) {
+      const keep = val('cg-fav-vee');
+      const focused = document.activeElement && document.activeElement.id === 'cg-fav-vee';
+      setHtml(box, html);
+      const f = $('cg-fav-vee');
+      if (f) { f.value = keep; if (focused) f.focus(); }
+    }
+  }
+
+  function renderGames(status) {
+    const games = status.games;
+    const picker = $('cg-active-game');
+    if (!games || !picker) return;
+    const cfg = status.config || {};
+    const id = status.activeGameId || 'word-guess';
+    const catalog = games.catalog || [];
+    setHtml(picker, catalog.map((c) => `<button type="button" data-game="${c.id}" title="${escapeHtml(c.description)}" aria-pressed="${c.id === id}">${escapeHtml(c.label)}</button>`).join(''));
+    setText('cg-game-desc', (catalog.find((c) => c.id === id) || {}).description);
+    const sync = (elId, v) => { const el = $(elId); if (el && document.activeElement !== el) el.value = String(v); };
+    const mode = status.teamMode || 'none';
+    sync('cg-team-mode', mode);
+    sync('cg-fair-duration', cfg.roundDurationSec || 90);
+    sync('cg-fair-grace', cfg.roundGraceSec || 15);
+    sync('cg-points-correct', cfg.pointsPerCorrect || 10);
+    const reward = $('cg-team-reward');
+    reward.hidden = !(mode === 'chat-vs-vee' || (games.team && games.team.fallback));
+    sync('cg-team-reward', cfg.teamRewardText || '');
+    $('cg-round-settings').hidden = id === 'word-guess' || UNTIMED.includes(id);
+    setText('cg-team-status', teamLine(games.team, catalog));
+    const extra = $('cg-game-extra');
+    if (extra.dataset.gameId !== id) { extra.dataset.gameId = id; extra.innerHTML = gameExtras(id, games); }
+    if (status.gamePanel !== undefined) state.gamePanel = status.gamePanel;
+    const g = games.active;
+    if (g) {
+      setText('cg-game-status-line', gameLine(g));
+      const idle = g.status === 'idle';
+      $('cg-game-start-btn').textContent = g.status === 'revealed' ? 'Next round' : 'Start';
+      $('cg-game-skip-btn').disabled = idle;
+      $('cg-game-reveal-btn').disabled = idle || g.status === 'revealed';
+      $('cg-game-end-btn').disabled = idle;
+    } else {
+      setText('cg-game-status-line', $('cg-word-state')?.textContent || '');
+      $('cg-game-start-btn').textContent = 'Start';
+      ['skip', 'reveal', 'end'].forEach((k) => { $(`cg-game-${k}-btn`).disabled = false; });
+    }
+    renderLive(g, state.gamePanel);
+  }
+
+  async function gameControl(action, extra) {
+    const err = $('cg-game-error');
+    err.hidden = true;
+    const result = await api('chatGamesControl')({ action, ...(extra || {}) });
+    if (result && result.status) applyStatus(result.status); else await refresh();
+    if (result && result.success === false && result.error) { err.textContent = result.error; err.hidden = false; }
+    return result;
+  }
+
+  function wireGames() {
+    const root = $('cg-play');
+    if (!root) return;
+    const cur = () => (state.status && state.status.activeGameId) || 'word-guess';
+    const teamDriven = () => state.status && state.status.games && state.status.games.team && ['platform-cup', 'relay'].includes(state.status.games.team.mode);
+    $('cg-active-game').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-game]');
+      if (b) void gameControl('set-game', { gameId: b.dataset.game });
+    });
+    $('cg-team-mode').addEventListener('change', (e) => { e.target.blur(); void gameControl('set-team-mode', { teamMode: e.target.value }); });
+    $('cg-team-reward').addEventListener('change', (e) => void savePartial({ teamRewardText: e.target.value }));
+    [['cg-fair-duration', 'roundDurationSec'], ['cg-fair-grace', 'roundGraceSec'], ['cg-points-correct', 'pointsPerCorrect']].forEach(([id, key]) => {
+      $(id).addEventListener('change', (e) => void savePartial({ [key]: Number(e.target.value) }));
+    });
+    ['start', 'skip', 'reveal', 'end'].forEach((k) => {
+      $(`cg-game-${k}-btn`).addEventListener('click', async () => {
+        const id = cur();
+        if (id === 'word-guess' && !(k === 'start' && teamDriven())) {
+          await gameControl(`word-${k}`, k === 'start' ? { durationSec: Number($('cg-round-duration')?.value || 180) } : {});
+          return;
+        }
+        const res = await gameControl(`game-${k}`, k === 'start' ? startOptions(id) : {});
+        if (k === 'start' && res && res.success && id !== 'call-it') $('cg-game-extra').querySelectorAll('input.preference-input').forEach((i) => { i.value = ''; });
+      });
+    });
+    const live = $('cg-game-live');
+    live.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'pick') {
+        const picked = new Set(((state.gamePanel && state.gamePanel.responses) || []).filter((r) => r.picked).map((r) => r.id));
+        if (picked.has(b.dataset.id)) picked.delete(b.dataset.id); else picked.add(b.dataset.id);
+        void gameControl('finish-favorites', { favorites: [...picked] });
+      } else if (act === 'call-it-mark') void gameControl(act, { outcome: Number(b.dataset.i) });
+      else if (act === 'favorites-vee-guesses') {
+        const guesses = val('cg-fav-vee').split(',').map((s) => s.trim()).filter(Boolean);
+        if (!guesses.length) return;
+        $('cg-fav-vee').value = '';
+        void gameControl(act, { guesses });
+      } else void gameControl(act);
+    });
+    live.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.id === 'cg-fav-vee') live.querySelector('[data-act="favorites-vee-guesses"]').click();
+    });
+  }
 
   function escapeHtml(s) {
     return String(s || '')
@@ -239,30 +367,6 @@
     );
     const styleSelect = $('cg-overlay-style');
     const style = status.overlayStyle || cfg.overlayStyle || 'clean';
-    const gameSelect = $('cg-active-game');
-    const games = (status.games && status.games.catalog) || [];
-    if (gameSelect) {
-      const cur = status.activeGameId || cfg.activeGameId || 'word-guess';
-      if (!gameSelect.options.length && games.length) {
-        gameSelect.innerHTML = games.map((g) => `<option value="${g.id}">${g.label}</option>`).join('');
-      }
-      if (document.activeElement !== gameSelect) gameSelect.value = cur;
-    }
-    const teamSelect = $('cg-team-mode');
-    if (teamSelect && document.activeElement !== teamSelect) teamSelect.value = status.teamMode || cfg.teamMode || 'none';
-    const fairDur = $('cg-fair-duration');
-    if (fairDur && document.activeElement !== fairDur) fairDur.value = String(cfg.roundDurationSec || 90);
-    const fairGrace = $('cg-fair-grace');
-    if (fairGrace && document.activeElement !== fairGrace) fairGrace.value = String(cfg.roundGraceSec || 15);
-    const pts = $('cg-points-correct');
-    if (pts && document.activeElement !== pts) pts.value = String(cfg.pointsPerCorrect || 10);
-    const active = status.games && status.games.active;
-    const line = $('cg-game-status-line');
-    if (line && active) {
-      line.textContent = `${active.label || status.activeGameId}: ${active.status || 'idle'}${active.phase ? ' · '+active.phase : ''}${active.correctCount!=null ? ' · '+active.correctCount+' correct' : ''}`;
-    }
-    renderGameExtra(status);
-
     if (styleSelect) {
       for (const s of status.overlayStyles || []) {
         const opt = [...styleSelect.options].find((o) => o.value === s.id);
@@ -348,6 +452,7 @@
     }
     renderGuesses(wg);
     renderLeaderboard(status.leaderboard);
+    renderGames(status);
 
     const notice = $('cg-third-party-notice');
     if (notice && status.thirdPartyNotice) notice.textContent = status.thirdPartyNotice;
@@ -433,49 +538,7 @@
     $('cg-overlay-style')?.addEventListener('change', (e) => {
       void savePartial({ overlayStyle: e.target.value });
     });
-    $('cg-active-game')?.addEventListener('change', (e) => {
-      void control('set-game', { gameId: e.target.value });
-    });
-    $('cg-team-mode')?.addEventListener('change', (e) => {
-      void control('set-team-mode', { teamMode: e.target.value, rewardText: $('cg-team-reward')?.value });
-    });
-    $('cg-fair-duration')?.addEventListener('change', (e) => {
-      void savePartial({ roundDurationSec: Number(e.target.value) || 90 });
-    });
-    $('cg-fair-grace')?.addEventListener('change', (e) => {
-      void savePartial({ roundGraceSec: Number(e.target.value) || 15 });
-    });
-    $('cg-points-correct')?.addEventListener('change', (e) => {
-      void savePartial({ pointsPerCorrect: Number(e.target.value) || 10 });
-    });
-    $('cg-game-start-btn')?.addEventListener('click', () => {
-      const id = $('cg-active-game')?.value || 'word-guess';
-      if (id === 'word-guess') { void control('word-start'); return; }
-      const extra = {};
-      if (id === 'emoji-riddles') {
-        const raw = $('cg-emoji-custom')?.value || '';
-        const m = raw.match(/^(.+?)\s*=\s*(.+)$/);
-        if (m) { extra.emojis = m[1].trim(); extra.answer = m[2].trim(); }
-      }
-      if (id === 'finish-sentence' && $('cg-finish-free')?.checked) extra.mode = 'free';
-      if (id === 'call-it') {
-        extra.prompt = $('cg-call-prompt')?.value || 'Call it!';
-        extra.outcomes = ($('cg-call-outcomes')?.value || 'Yes,No').split(',').map((s)=>s.trim()).filter(Boolean);
-      }
-      void control('game-start', extra);
-    });
-    $('cg-game-skip-btn')?.addEventListener('click', () => {
-      const id = $('cg-active-game')?.value;
-      void control(id === 'word-guess' ? 'word-skip' : 'game-skip');
-    });
-    $('cg-game-reveal-btn')?.addEventListener('click', () => {
-      const id = $('cg-active-game')?.value;
-      void control(id === 'word-guess' ? 'word-reveal' : 'game-reveal');
-    });
-    $('cg-game-end-btn')?.addEventListener('click', () => {
-      const id = $('cg-active-game')?.value;
-      void control(id === 'word-guess' ? 'word-end' : 'game-end');
-    });
+    wireGames();
 
     $('cg-save-tiktok-btn')?.addEventListener('click', () => {
       const username = ($('cg-tiktok-username')?.value || '').trim().replace(/^@/, '');

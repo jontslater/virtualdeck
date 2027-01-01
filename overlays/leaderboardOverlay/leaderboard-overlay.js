@@ -43,7 +43,7 @@
       li.innerHTML = `
         <span class="lb-rank">#${row.rank}</span>
         <span class="lb-name">${escapeHtml(row.displayName || row.user)}${platformBadge(row.platform)}</span>
-        <span class="lb-wins">${row.wins} win${row.wins === 1 ? '' : 's'}</span>
+        <span class="lb-wins">${row.points ? `${row.points} pts · ` : ""}${row.wins} win${row.wins === 1 ? "" : "s"}</span>
       `;
       list.appendChild(li);
     });

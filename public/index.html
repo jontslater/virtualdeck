@@ -2272,7 +2272,7 @@
       </div>
       <div class="widget-content subathon-widget-body">
         <p style="margin-bottom: 10px; color: var(--text-secondary); font-size: 13px;">
-          Off by default. Unified chat merges Twitch + TikTok + YouTube Live so Word Guess treats every plain chat word as a guess. TikTok/YouTube run only on this PC.
+          Off by default. Unified chat merges Twitch + TikTok + YouTube Live so viewers play just by typing in chat. TikTok/YouTube run only on this PC.
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom: 12px;">
           <span id="cg-enabled-pill" class="cg-status-pill off">Beta OFF</span>
@@ -2305,48 +2305,61 @@
             <span id="cg-youtube-pill" class="cg-status-pill off">idle</span>
           </label>
         </div>
-        <div class="cg-game-picker" style="margin-bottom: 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <label for="cg-active-game" style="font-weight:600;">Game</label>
-          <select id="cg-active-game" class="preference-input"></select>
-          <label for="cg-team-mode" style="font-weight:600; margin-left:8px;">Teams</label>
-          <select id="cg-team-mode" class="preference-input">
-            <option value="none">No teams</option>
-            <option value="platform-cup">Platform Cup</option>
-            <option value="relay">Cross-Platform Relay</option>
-            <option value="chat-vs-vee">Chat vs Vee</option>
-          </select>
-          <input id="cg-team-reward" class="preference-input" placeholder="Optional Chat vs Vee reward text" style="min-width:220px;" />
-        </div>
-        <div class="cg-fair-round" style="margin-bottom: 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <label for="cg-fair-duration" style="font-weight:600;">Fair round</label>
-          <select id="cg-fair-duration" class="preference-input" title="Answer window for quiz-style games">
-            <option value="60">60s</option>
-            <option value="90" selected>90s</option>
-            <option value="120">120s</option>
-          </select>
-          <label for="cg-fair-grace" style="font-weight:600;">Grace</label>
-          <select id="cg-fair-grace" class="preference-input">
-            <option value="15" selected>15s</option>
-            <option value="20">20s</option>
-            <option value="30">30s</option>
-          </select>
-          <label for="cg-points-correct" style="font-weight:600;">Points</label>
-          <select id="cg-points-correct" class="preference-input">
-            <option value="5">5</option>
-            <option value="10" selected>10</option>
-            <option value="15">15</option>
-          </select>
-        </div>
-        <div id="cg-game-controls" class="cg-game-controls" style="margin-bottom:14px; padding:12px; background:rgba(255,255,255,0.04); border-radius:10px;">
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <button type="button" id="cg-game-start-btn" class="action-btn">Start</button>
+        <style>
+          #cg-play { margin: 0 0 16px; padding: 14px; border-radius: 14px; background: rgba(255,214,170,0.07); border: 1px solid rgba(255,214,170,0.22); display: flex; flex-direction: column; gap: 10px; }
+          #cg-play [hidden] { display: none !important; }
+          #cg-play .cg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+          #cg-play .cg-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin: 0; }
+          #cg-play .preference-input { width: auto; min-width: 0; max-width: 100%; margin: 0; box-sizing: border-box; }
+          #cg-play input.preference-input { flex: 1 1 180px; }
+          #cg-play .action-btn { margin: 0; white-space: nowrap; }
+          #cg-play p { margin: 0; font-size: 12px; color: var(--text-secondary); }
+          #cg-active-game { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+          #cg-active-game button, #cg-play .cg-chip { font: inherit; font-size: 12px; padding: 7px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: inherit; cursor: pointer; text-align: center; overflow-wrap: anywhere; }
+          #cg-active-game button[aria-pressed="true"], #cg-play .cg-chip[aria-pressed="true"] { background: rgba(255,190,120,0.25); border-color: #f0b27a; font-weight: 600; }
+          #cg-game-extra, #cg-game-live { display: flex; flex-direction: column; gap: 8px; }
+          #cg-game-extra:empty, #cg-game-live:empty, #cg-team-status:empty { display: none; }
+          #cg-picks { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+          #cg-play #cg-game-status-line { font-size: 13px; color: inherit; }
+          #cg-play #cg-game-error { color: #fbbf24; }
+        </style>
+        <section id="cg-play" aria-label="Choose a game">
+          <div id="cg-active-game" role="group" aria-label="Game"></div>
+          <p id="cg-game-desc"></p>
+          <div class="cg-row">
+            <label class="cg-field">Teams
+              <select id="cg-team-mode" class="preference-input">
+                <option value="none">No teams</option>
+                <option value="platform-cup">Platform Cup</option>
+                <option value="relay">Cross-Platform Word Relay</option>
+                <option value="chat-vs-vee">Chat vs Vee: United Front</option>
+              </select>
+            </label>
+            <input id="cg-team-reward" class="preference-input" maxlength="100" placeholder="Reward if chat wins (optional)" aria-label="Reward if chat wins" hidden />
+            <span class="cg-row" id="cg-round-settings">
+              <label class="cg-field">Round
+                <select id="cg-fair-duration" class="preference-input"><option value="60">60s</option><option value="75">75s</option><option value="90">90s</option><option value="105">105s</option><option value="120">120s</option></select>
+              </label>
+              <label class="cg-field" title="Extra time for slower chat, like YouTube">Grace
+                <select id="cg-fair-grace" class="preference-input"><option value="15">15s</option><option value="20">20s</option><option value="30">30s</option></select>
+              </label>
+            </span>
+            <label class="cg-field">Points
+              <select id="cg-points-correct" class="preference-input"><option>5</option><option>10</option><option>15</option><option>20</option></select>
+            </label>
+          </div>
+          <p id="cg-team-status"></p>
+          <div id="cg-game-extra"></div>
+          <div class="cg-row" id="cg-game-controls">
+            <button type="button" id="cg-game-start-btn" class="action-btn primary">Start</button>
             <button type="button" id="cg-game-skip-btn" class="action-btn secondary">Skip</button>
             <button type="button" id="cg-game-reveal-btn" class="action-btn secondary">Reveal</button>
             <button type="button" id="cg-game-end-btn" class="action-btn secondary">End</button>
           </div>
-          <div id="cg-game-extra" style="display:flex; flex-direction:column; gap:8px;"></div>
-          <p id="cg-game-status-line" style="margin:8px 0 0; font-size:13px; color:var(--text-secondary);">Pick a game and press Start.</p>
-        </div>
+          <p id="cg-game-status-line" aria-live="polite">Pick a game and press Start.</p>
+          <p id="cg-game-error" role="alert" hidden></p>
+          <div id="cg-game-live"></div>
+        </section>
         <div class="cg-style-picker" style="margin-bottom: 14px;">
           <label for="cg-overlay-style" style="font-weight:600; margin-right:8px;">Overlay style</label>
           <select id="cg-overlay-style" class="preference-input">
@@ -2360,7 +2373,7 @@
         </div>
         <div class="cg-overlay-urls" style="margin-bottom: 14px;">
           <p class="url-display" style="margin-bottom: 8px">
-            Word Guess:
+            Game board:
             <span id="cg-word-guess-url">http://127.0.0.1:8080/chat-games</span>
             <button type="button" id="cg-copy-word-guess-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
             <button type="button" id="cg-open-word-guess-btn" class="action-btn secondary">Open overlay window</button>
@@ -2378,7 +2391,7 @@
             <button type="button" id="cg-open-combined-chat-btn" class="action-btn secondary">Open overlay window</button>
           </p>
           <p class="url-display" style="margin-bottom: 0">
-            Full scene, 1920×1080 (chat + Word Guess):
+            Full scene, 1920×1080 (chat + game):
             <span id="cg-scene-url">http://127.0.0.1:8080/chat-games-scene</span>
             <button type="button" id="cg-copy-scene-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
             <button type="button" id="cg-open-scene-btn" class="action-btn secondary">Open overlay window</button>
