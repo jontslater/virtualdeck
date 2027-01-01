@@ -2311,6 +2311,10 @@
           #cg-play .cg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
           #cg-play .cg-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin: 0; }
           #cg-play .preference-input { width: auto; min-width: 0; max-width: 100%; margin: 0; box-sizing: border-box; }
+          #cg-play .preference-input { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.25); color: inherit; }
+          #cg-play .preference-input option { background: #2a2340; color: #fff; }
+          #cg-play .preference-input::placeholder { color: inherit; opacity: 0.55; }
+          #cg-play .action-btn:disabled { opacity: 0.45; cursor: default; }
           #cg-play input.preference-input { flex: 1 1 180px; }
           #cg-play .action-btn { margin: 0; white-space: nowrap; }
           #cg-play p { margin: 0; font-size: 12px; color: var(--text-secondary); }
