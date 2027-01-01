@@ -12,7 +12,10 @@ assert.strictEqual(isPromiseCandidateLine("I'll fix my mic after this"), true);
 assert.strictEqual(isPromiseCandidateLine("I'll be right back"), false);
 assert.strictEqual(isPromiseCandidateLine('I will die here lol'), false);
 assert.strictEqual(isPromiseCandidateLine('brb getting water'), false);
+assert.strictEqual(isPromiseCandidateLine('I promise that boss is broken'), false);
+assert.strictEqual(isPromiseCandidateLine("I'm gonna grab water"), false);
 assert.strictEqual(isPromiseCandidateLine('nice play chat'), false);
+assert.strictEqual(isPromiseCandidateLine("Saturday we're doing the Underplayed show"), true);
 
 const scored = scorePromiseLine("We'll do a subathon next week");
 assert.ok(scored.isCandidate && scored.score > 0.4);

@@ -1,0 +1,61 @@
+name: Promises recap E2E (Windows)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/promises-recap/**'
+      - 'lib/promises-recap-service.js'
+      - 'public/promises-mic-capture.js'
+      - 'public/promises-recap*'
+      - 'test-fixtures/promises-stream-monologue.json'
+      - 'tools/promises-recap-windows-e2e.mjs'
+      - 'tools/generate-promises-stream-audio.mjs'
+      - '.github/workflows/promises-recap-e2e-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  promises-recap-e2e:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ffmpeg (ffprobe for audio duration)
+        run: choco install ffmpeg -y
+
+      - name: Generate stream monologue test audio (Windows SAPI TTS)
+        run: node tools/generate-promises-stream-audio.mjs
+
+      - name: Run unit tests (promises recap subset)
+        run: >-
+          node test-promises-recap-heuristics.js &&
+          node test-promises-recap-candidates.js &&
+          node test-promises-recap-parse.js &&
+          node test-promises-recap-dom.js
+
+      - name: E2E — mic inject, VAD, local Whisper tiny+base, recap
+        env:
+          VD_PROMISES_INJECT_WAV: ${{ github.workspace }}/test-fixtures/promises-stream-monologue.wav
+          VD_PROMISES_E2E_REPORT: ${{ github.workspace }}/promises-recap-e2e-report.json
+        run: node tools/promises-recap-windows-e2e.mjs
+
+      - name: Upload E2E report and monologue audio
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: promises-recap-e2e-${{ github.run_number }}
+          path: |
+            promises-recap-e2e-report.json
+            test-fixtures/promises-stream-monologue.wav
+            promises-recap-e2e-recap-window.png
+          if-no-files-found: warn
+          retention-days: 14

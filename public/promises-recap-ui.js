@@ -159,6 +159,11 @@
     api?.onPromisesRecapReady?.(() => {
       void api.promisesRecapOpenLatest?.();
     });
+    api?.onPromisesRecapError?.((p) => {
+      if (!p?.message) return;
+      const cost = document.getElementById('promises-recap-save-status');
+      if (cost) cost.textContent = p.message;
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

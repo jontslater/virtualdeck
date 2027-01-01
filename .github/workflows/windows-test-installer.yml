@@ -83,6 +83,14 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Generate promises stream monologue audio
+        run: node tools/generate-promises-stream-audio.mjs
+
+      - name: Promises recap Windows E2E (inject WAV → Whisper → recap)
+        env:
+          VD_PROMISES_INJECT_WAV: ${{ github.workspace }}/test-fixtures/promises-stream-monologue.wav
+        run: node tools/promises-recap-windows-e2e.mjs
+
       - name: Stage Raven + build NSIS (no publish)
         env:
           AITUBER_ROOT: ${{ github.workspace }}/vendor/AITuber
