@@ -1,0 +1,12 @@
+{
+  "chunks": [
+    { "t": 1000, "streamOffsetMs": 10000, "text": "welcome back everyone lets get into it" },
+    { "t": 2000, "streamOffsetMs": 45000, "text": "I'll play Resident Evil next stream if we hit the goal" },
+    { "t": 3000, "streamOffsetMs": 52000, "text": "chat is insane today" },
+    { "t": 4000, "streamOffsetMs": 120000, "text": "I'll be right back grabbing water" },
+    { "t": 5000, "streamOffsetMs": 300000, "text": "remind me to shout out PixelPat for the huge raid" },
+    { "t": 6000, "streamOffsetMs": 310000, "text": "okay where were we" },
+    { "t": 7000, "streamOffsetMs": 450000, "text": "I will die here lol" },
+    { "t": 8000, "streamOffsetMs": 600000, "text": "giveaway at 200 followers mark my words" }
+  ]
+}

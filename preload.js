@@ -322,4 +322,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onStreamerReminder: (callback) =>
     ipcRenderer.on('popouts-streamer-reminder', (_event, payload) => callback(payload)),
   talkingPointsSkip: async () => ipcRenderer.invoke('talking-points-skip'),
+  promisesRecapGetConfig: async () => ipcRenderer.invoke('promises-recap-get-config'),
+  promisesRecapSetConfig: async (patch) => ipcRenderer.invoke('promises-recap-set-config', patch || {}),
+  promisesRecapBuildNow: async () => ipcRenderer.invoke('promises-recap-build-now'),
+  promisesRecapOpenLatest: async () => ipcRenderer.invoke('promises-recap-open-latest'),
+  promisesRecapList: async () => ipcRenderer.invoke('promises-recap-list'),
+  promisesRecapIngestTest: async (chunks) => ipcRenderer.invoke('promises-recap-ingest-test', chunks),
+  onPromisesRecapState: (callback) =>
+    ipcRenderer.on('promises-recap-state', (_event, payload) => callback(payload)),
+  onPromisesRecapCarryover: (callback) =>
+    ipcRenderer.on('promises-recap-carryover', (_event, payload) => callback(payload)),
+  onPromisesRecapReady: (callback) =>
+    ipcRenderer.on('promises-recap-ready', (_event, payload) => callback(payload)),
 });
