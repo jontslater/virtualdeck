@@ -341,6 +341,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('promises-recap-e2e-set-stt-offline', offline),
   promisesRecapE2eSetInjectWav: async (wavPath) =>
     ipcRenderer.invoke('promises-recap-e2e-set-inject-wav', wavPath),
+  promisesRecapE2eSendPcmChunk: async (payload) =>
+    ipcRenderer.invoke('promises-recap-e2e-send-pcm-chunk', payload),
   promisesRecapE2eEndAndRecap: async () => ipcRenderer.invoke('promises-recap-e2e-end-and-recap'),
   promisesRecapWaitMicInjectDone: () =>
     new Promise((resolve) => {

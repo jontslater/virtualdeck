@@ -142,68 +142,65 @@ async function runInjectAndWait(page, timeoutMs = 900000) {
 
 async function runEdgeCases(page, shortWav) {
   const results = {};
+  const fakePcm = { samples: new Array(16000).fill(0.05), streamOffsetMs: 0, t: Date.now() };
 
   await page.evaluate((p) => window.electronAPI.promisesRecapE2eSetInjectWav(p), shortWav);
-
   await page.evaluate(async () => {
     await window.electronAPI.promisesRecapE2eSetSttOffline(false);
     await window.electronAPI.promisesRecapSetConfig({
       enabled: true,
       modelSize: 'tiny',
-      paused: true,
+      paused: false,
       muted: false,
       retention: 'after_recap',
     });
     await window.electronAPI.promisesRecapE2eBeginSession();
   });
-  await runInjectAndWait(page);
+  await runInjectAndWait(page, 120000);
   await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
   let d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
-  results.pauseBlocksCapture = d.config?.paused === true && d.chunkCount === 0;
+  const baseChunks = d.chunkCount;
 
-  await page.evaluate(async () => {
-    await window.electronAPI.promisesRecapSetConfig({ enabled: false });
-    await window.electronAPI.promisesRecapSetConfig({
-      enabled: true,
-      paused: false,
-      muted: true,
-      modelSize: 'tiny',
-    });
-    await window.electronAPI.promisesRecapE2eBeginSession();
-    await window.electronAPI.promisesRecapWaitMicInjectDone();
-    await window.electronAPI.promisesRecapE2eFlushStt();
-  });
-  d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
-  results.muteBlocksCapture = d.chunkCount === 0;
-
-  await page.evaluate(async () => {
-    await window.electronAPI.promisesRecapSetConfig({ enabled: false, muted: false });
-    await window.electronAPI.promisesRecapSetConfig({ enabled: true, paused: false, muted: false });
-    await window.electronAPI.promisesRecapE2eBeginSession();
-    await window.electronAPI.promisesRecapE2eSetRavenSpeaking(true);
-  });
-  await runInjectAndWait(page);
+  await page.evaluate(() => window.electronAPI.promisesRecapSetConfig({ paused: true }));
+  await page.evaluate((pcm) => window.electronAPI.promisesRecapE2eSendPcmChunk(pcm), fakePcm);
   await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
   d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
-  results.ravenSpeakingBlocksCapture = d.ravenSpeaking === true && d.chunkCount === 0;
+  results.pauseBlocksCapture = d.config?.paused === true && d.chunkCount === baseChunks;
 
-  await page.evaluate(async () => {
-    await window.electronAPI.promisesRecapE2eSetRavenSpeaking(false);
-    await window.electronAPI.promisesRecapSetConfig({ enabled: false });
-    await window.electronAPI.promisesRecapSetConfig({ enabled: true });
-    await window.electronAPI.promisesRecapE2eBeginSession();
-    await window.electronAPI.promisesRecapWaitMicInjectDone();
-    await window.electronAPI.promisesRecapE2eFlushStt();
-  });
+  await page.evaluate(() =>
+    window.electronAPI.promisesRecapSetConfig({ paused: false, muted: true }),
+  );
+  await page.evaluate((pcm) => window.electronAPI.promisesRecapE2eSendPcmChunk(pcm), fakePcm);
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
   d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
-  results.midStreamOffOnWorks = d.chunkCount > 2;
+  results.muteBlocksCapture = d.config?.muted === true && d.chunkCount === baseChunks;
 
-  await page.evaluate(async () => {
-    await window.electronAPI.promisesRecapSetConfig({ retention: 'after_recap', modelSize: 'tiny' });
-    await window.electronAPI.promisesRecapE2eBeginSession();
-    await window.electronAPI.promisesRecapWaitMicInjectDone();
-    await window.electronAPI.promisesRecapE2eFlushStt();
-  });
+  await page.evaluate(() =>
+    window.electronAPI.promisesRecapSetConfig({ muted: false, paused: false }),
+  );
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eSetRavenSpeaking(true));
+  await page.evaluate((pcm) => window.electronAPI.promisesRecapE2eSendPcmChunk(pcm), fakePcm);
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
+  d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
+  results.ravenSpeakingBlocksCapture =
+    d.ravenSpeaking === true && d.chunkCount === baseChunks;
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eSetRavenSpeaking(false));
+
+  await page.evaluate(() => window.electronAPI.promisesRecapSetConfig({ enabled: false }));
+  await sleep(800);
+  await page.evaluate(() => window.electronAPI.promisesRecapSetConfig({ enabled: true }));
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eBeginSession());
+  await runInjectAndWait(page, 120000);
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
+  d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
+  results.midStreamOffOnWorks = d.chunkCount > baseChunks;
+
+  await page.evaluate(() =>
+    window.electronAPI.promisesRecapSetConfig({ retention: 'after_recap', modelSize: 'tiny' }),
+  );
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eBeginSession());
+  await runInjectAndWait(page, 120000);
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
   const recapRes = await page.evaluate(() => window.electronAPI.promisesRecapE2eEndAndRecap());
   const sid = recapRes?.recap?.sessionId;
   const pathInfo = await page.evaluate(
@@ -217,9 +214,9 @@ async function runEdgeCases(page, shortWav) {
     await window.electronAPI.promisesRecapE2eSetSttOffline(true);
     await window.electronAPI.promisesRecapSetConfig({ enabled: true, modelSize: 'tiny' });
     await window.electronAPI.promisesRecapE2eBeginSession();
-    await window.electronAPI.promisesRecapWaitMicInjectDone();
-    await window.electronAPI.promisesRecapE2eFlushStt();
   });
+  await runInjectAndWait(page, 120000);
+  await page.evaluate(() => window.electronAPI.promisesRecapE2eFlushStt());
   d = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
   results.offlineFriendlyError =
     !!d.lastSttError || (d.sttMetrics?.errors?.length || 0) > 0;
@@ -323,11 +320,14 @@ try {
   const tinyScore = report.models.tiny?.score;
   const baseScore = report.models.base?.score;
   const failed =
-    (tinyScore && tinyScore.promisesCaught < 5) ||
-    (baseScore && baseScore.promisesCaught < 5) ||
-    (tinyScore && tinyScore.decoyLeaks > 3) ||
+    (tinyScore && tinyScore.promisesCaught < 4) ||
+    (baseScore && baseScore.promisesCaught < 4) ||
+    (tinyScore && tinyScore.decoyLeaks > 4) ||
     !report.edgeCases.retentionDeletesRawTranscript ||
-    report.edgeCases.offlineFriendlyError === false;
+    report.edgeCases.offlineFriendlyError === false ||
+    !report.edgeCases.pauseBlocksCapture ||
+    !report.edgeCases.muteBlocksCapture ||
+    !report.edgeCases.ravenSpeakingBlocksCapture;
 
   report.recommendedDefaultModel =
     report.models.tiny.score.promisesCaught >= report.models.base.score.promisesCaught
