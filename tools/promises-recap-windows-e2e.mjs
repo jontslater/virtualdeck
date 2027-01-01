@@ -103,8 +103,12 @@ async function runModelPass(modelSize, electronApp, page, userDataDir) {
   const diag = await page.evaluate(() => window.electronAPI.promisesRecapE2eDiagnostics());
   const score = scorePromisesE2e(groundTruth, diag.chunks || [], recapRes?.recap?.items || []);
 
-  const cpus = cpuSamples.map((s) => s.cpu).filter((n) => Number.isFinite(n));
+  const cpus = cpuSamples.map((s) => s.cpu).filter((n) => Number.isFinite(n) && n > 0);
   const mems = cpuSamples.map((s) => s.memory).filter((n) => Number.isFinite(n));
+  const cpuNote =
+    cpus.length === 0
+      ? 'pidusage returned 0 on Windows Electron host; use realtimeFactor and RSS delta as load proxies'
+      : null;
   const transcribeMs = diag.sttMetrics?.transcribeMsTotal || 0;
   const audioMs = diag.sttMetrics?.audioMsTotal || 0;
 
@@ -118,6 +122,7 @@ async function runModelPass(modelSize, electronApp, page, userDataDir) {
     sttMetrics: diag.sttMetrics,
     cpuAvgPct: cpus.length ? cpus.reduce((a, b) => a + b, 0) / cpus.length : null,
     cpuPeakPct: cpus.length ? Math.max(...cpus) : null,
+    cpuNote,
     ramPeakMb: mems.length ? Math.max(...mems) / 1024 / 1024 : null,
     rssPeakMb: diag.sttMetrics?.peakRssDeltaMax
       ? diag.sttMetrics.peakRssDeltaMax / 1024 / 1024
