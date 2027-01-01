@@ -2305,6 +2305,48 @@
             <span id="cg-youtube-pill" class="cg-status-pill off">idle</span>
           </label>
         </div>
+        <div class="cg-game-picker" style="margin-bottom: 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <label for="cg-active-game" style="font-weight:600;">Game</label>
+          <select id="cg-active-game" class="preference-input"></select>
+          <label for="cg-team-mode" style="font-weight:600; margin-left:8px;">Teams</label>
+          <select id="cg-team-mode" class="preference-input">
+            <option value="none">No teams</option>
+            <option value="platform-cup">Platform Cup</option>
+            <option value="relay">Cross-Platform Relay</option>
+            <option value="chat-vs-vee">Chat vs Vee</option>
+          </select>
+          <input id="cg-team-reward" class="preference-input" placeholder="Optional Chat vs Vee reward text" style="min-width:220px;" />
+        </div>
+        <div class="cg-fair-round" style="margin-bottom: 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <label for="cg-fair-duration" style="font-weight:600;">Fair round</label>
+          <select id="cg-fair-duration" class="preference-input" title="Answer window for quiz-style games">
+            <option value="60">60s</option>
+            <option value="90" selected>90s</option>
+            <option value="120">120s</option>
+          </select>
+          <label for="cg-fair-grace" style="font-weight:600;">Grace</label>
+          <select id="cg-fair-grace" class="preference-input">
+            <option value="15" selected>15s</option>
+            <option value="20">20s</option>
+            <option value="30">30s</option>
+          </select>
+          <label for="cg-points-correct" style="font-weight:600;">Points</label>
+          <select id="cg-points-correct" class="preference-input">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="15">15</option>
+          </select>
+        </div>
+        <div id="cg-game-controls" class="cg-game-controls" style="margin-bottom:14px; padding:12px; background:rgba(255,255,255,0.04); border-radius:10px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <button type="button" id="cg-game-start-btn" class="action-btn">Start</button>
+            <button type="button" id="cg-game-skip-btn" class="action-btn secondary">Skip</button>
+            <button type="button" id="cg-game-reveal-btn" class="action-btn secondary">Reveal</button>
+            <button type="button" id="cg-game-end-btn" class="action-btn secondary">End</button>
+          </div>
+          <div id="cg-game-extra" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <p id="cg-game-status-line" style="margin:8px 0 0; font-size:13px; color:var(--text-secondary);">Pick a game and press Start.</p>
+        </div>
         <div class="cg-style-picker" style="margin-bottom: 14px;">
           <label for="cg-overlay-style" style="font-weight:600; margin-right:8px;">Overlay style</label>
           <select id="cg-overlay-style" class="preference-input">

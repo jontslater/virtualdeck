@@ -123,13 +123,13 @@
       const who = (tag) => `<${tag} class="who">${badge(p)}<b class="user">${esc(name)}</b></${tag}>`;
       const g = m.gift;
       if (g && (g.type === 'superchat' || g.type === 'supersticker')) {
-        const text = m.message === `[${g.type}]` ? '' : m.message;
+        const text = m._masked ? '★★★' : (m.message === `[${g.type}]` ? '' : m.message);
         return `<div class="msg super ${p}">${avatar(name)}<div class="body"><div class="super-head">${who('div')}<span class="amount"><span class="super-label">${g.type === 'superchat' ? 'SUPER CHAT' : 'SUPER STICKER'}</span> ${esc(money(g))}</span></div>${text ? `<div class="text">${esc(text)}</div>` : ''}</div></div>`;
       }
       const guess = m.guess;
       const win = Boolean(guess && guess.won);
       const rank = guess && state.style === 'arcade' ? `<span class="rank">#${esc(guess.rank)}</span>` : '';
-      return `<div class="msg ${p}${win ? ' win' : ''}${rank ? '' : ' plain'}">${avatar(name)}<div class="body">${who('span')}<span class="text">${esc(m.message)}</span>${rank}${win ? '<span class="correct">✦ correct</span>' : ''}</div></div>`;
+      return `<div class="msg ${p}${win ? ' win' : ''}${rank ? '' : ' plain'}">${avatar(name)}<div class="body">${who('span')}<span class="text">${esc(m._masked ? '★★★' : m.message)}</span>${rank}${win ? '<span class="correct">✦ correct</span>' : ''}</div></div>`;
     }).join('');
     // Drop the oldest rows until the newest fit without clipping.
     while (els.feed.children.length > 1 && els.feed.scrollHeight > els.feed.clientHeight + 1) els.feed.firstElementChild.remove();
@@ -147,6 +147,75 @@
 
   function ranksHtml(list) {
     return `<ol class="ranks" id="cg-top-guesses">${list.map((x) => `<li><span class="r">#${esc(x.rank)}</span><span class="w">${esc(x.word)}</span><span class="g"><span>${esc(x.displayName || x.user)}</span>${badge(plat(x.platform))}</span></li>`).join('')}</ol>`;
+  }
+
+  function normalizeMini(g) {
+    if (!g) return g;
+    const o = g.overlay || {};
+    const statusMap = { warning: 'preparing', collecting: 'active', 'vee-turn': 'active', closed: 'revealed' };
+    return Object.assign({}, g, {
+      id: g.roundId || g.id,
+      label: g.label,
+      status: statusMap[g.status] || g.status,
+      remainingSec: g.remainingMs != null ? Math.ceil(g.remainingMs / 1000) : null,
+      secretRevealed: g.hideAnswers ? null : g.answer,
+      topGuesses: [],
+      winner: g.results && g.results.awarded && g.results.awarded[0]
+        ? { displayName: g.results.awarded[0].displayName, platform: g.results.awarded[0].platform, word: g.answer }
+        : null,
+      overlay: o,
+      teaser: g.teaser || [],
+      correctCount: g.correctCount,
+      prompt: g.prompt || g.publicPrompt,
+      hideAnswers: g.hideAnswers,
+      kind: o.kind || g.id,
+    });
+  }
+
+  function multiGameHtml(g) {
+    const o = g.overlay || {};
+    const kind = o.kind || g.kind || '';
+    const left = g.remainingSec != null ? g.remainingSec : (g.remainingMs != null ? Math.ceil(g.remainingMs / 1000) : null);
+    const timer = left != null ? `<span class="cg-timer" id="cg-timer">${mmss(left)}</span>` : '';
+    const teasers = (g.teaser || []).map((t) => `<div class="cg-teaser">${esc(t)}</div>`).join('');
+    const count = g.correctCount != null ? `<div class="cg-count">${esc(g.correctCount)} correct</div>` : '';
+    const title = (name) => `<div class="game-top"><span>${name}</span>${timer}<span class="game-status">${esc(g.status || '')}</span></div>`;
+    if (kind === 'unscramble') {
+      return `${title('Unscramble')}<div class="game-main"><p class="jumble" style="font-size:42px;letter-spacing:0.2em;font-weight:800;">${esc(o.jumble || g.prompt || '')}</p><p>${esc(g.hint || 'Unscramble the letters in chat')}</p>${count}${teasers}</div>`;
+    }
+    if (kind === 'emoji-riddles') {
+      return `${title('Emoji Riddles')}<div class="game-main"><p style="font-size:64px;line-height:1.2;">${esc(o.emojis || g.prompt || '')}</p><p>Guess the phrase in chat</p>${count}${teasers}</div>`;
+    }
+    if (kind === 'finish-sentence') {
+      return `${title('Finish the Sentence')}<div class="game-main"><p style="font-size:28px;">${esc(o.prompt || g.prompt || '')}</p>${count}${teasers}</div>`;
+    }
+    if (kind === 'save-the-candle') {
+      const flames = '🔥'.repeat(Math.max(0, Number(o.candle) || 0));
+      return `${title('Save the Candle')}<div class="game-main"><p class="lettertiles" style="font-size:36px;letter-spacing:0.15em;">${esc(o.pattern || '')}</p><p>Vote letters · candle ${esc(o.candle)}/${esc(o.maxCandle)} ${flames || '💨'}</p></div>`;
+    }
+    if (kind === 'this-or-that') {
+      return `${title('This or That')}<div class="game-main"><p style="font-size:32px;"><b>1)</b> ${esc(o.a)} &nbsp;|&nbsp; <b>2)</b> ${esc(o.b)}</p><p>${esc((o.totals && o.totals.a) || 0)} vs ${esc((o.totals && o.totals.b) || 0)}</p></div>`;
+    }
+    if (kind === 'five-letter') {
+      const rows = (o.rows || []).map((r) => `<div class="wd-row">${r.tiles.map((t, i) => `<span class="wd-${t}">${esc(String(r.word)[i].toUpperCase())}</span>`).join('')}</div>`).join('');
+      return `${title('Five-Letter Board')}<div class="game-main">${rows || '<p>Waiting for guesses…</p>'}</div>`;
+    }
+    if (kind === 'trivia') {
+      const choices = (o.choices || []).map((c, i) => `<div><b>${i + 1}.</b> ${esc(c)}</div>`).join('');
+      return `${title('Cozy Trivia')}<div class="game-main"><p style="font-size:26px;">${esc(o.question || g.prompt || '')}</p>${choices}${count}${teasers}</div>`;
+    }
+    if (kind === 'chat-favorites') {
+      const board = (o.board || []).map((b) => `<div>#${esc(b.rank)} ${b.revealed && b.answer ? esc(b.answer) : '•••'} <span>(${esc(b.count || 0)})</span></div>`).join('');
+      return `${title('Chat Favorites')}<div class="game-main"><p>${esc(o.prompt || '')}</p><p>${esc(o.submissionCount || 0)} answers</p>${board}</div>`;
+    }
+    if (kind === 'word-chain') {
+      return `${title('Word Chain')}<div class="game-main"><p>Next letter: <b>${esc((o.nextLetter || '?').toUpperCase())}</b></p><p style="font-size:24px;">${esc((o.chain || []).join(' → '))}</p></div>`;
+    }
+    if (kind === 'call-it') {
+      const outs = (o.outcomes || []).map((x, i) => `<div><b>${i + 1}.</b> ${esc(x)} — ${esc((o.totals && o.totals[i]) || 0)}</div>`).join('');
+      return `${title('Call It!')}${o.locked ? '<span>LOCKED</span>' : ''}<div class="game-main"><p>${esc(o.prompt || '')}</p>${outs}</div>`;
+    }
+    return null;
   }
 
   function gameHtml(g, ranks) {
@@ -230,7 +299,7 @@
         els.note.hidden = !near.length;
         els.note.innerHTML = `<div>CLOSEST GUESSES</div>${near.map((x) => `<div>${esc(x.word)} <b>#${esc(x.rank)}</b></div>`).join('')}`;
       }
-      const paint = () => { els.game.innerHTML = gameHtml(g, list.length ? ranksHtml(list) : ''); };
+      const paint = () => { const multi = multiGameHtml(g); els.game.innerHTML = multi || gameHtml(g, list.length ? ranksHtml(list) : ''); };
       paint();
       if (mode === 'scene') {
         if (arcadeScene) els.note.style.top = els.winner.hidden ? `${els.game.offsetTop + els.game.offsetHeight + 36}px` : '';
@@ -291,7 +360,11 @@
 
   function onStatus(st) {
     if (!st) return;
-    if (st.wordGame) state.game = st.wordGame;
+    if (st.activeGameId && st.activeGameId !== 'word-guess' && st.games && st.games.active) {
+      state.game = normalizeMini(st.games.active);
+    } else if (st.wordGame) {
+      state.game = st.wordGame;
+    }
     const tt = st.tiktok || {};
     state.error = tt.status === 'error' || (tt.status === 'reconnecting' && tt.error) ? tt.error || 'TikTok connection error' : '';
     if (st.overlayColors) { state.colors = st.overlayColors; applyColors(); }

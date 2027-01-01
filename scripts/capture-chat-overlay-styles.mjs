@@ -158,8 +158,51 @@ await all('stress-active');
 await say('tiktok', 'ExtraordinarilyLongName99', 'internationalization');
 await all('stress-won');
 
+
+// Mini-game overlays across styles (one active game each, still=1 layout check).
+fs.mkdirSync(path.join(outDir, 'games'), { recursive: true });
+const miniGames = [
+  ['unscramble', { word: 'blanket', category: 'home' }],
+  ['emoji-riddles', { emojis: '🌧️🐈🐕', answer: 'raining cats and dogs' }],
+  ['finish-sentence', { prompt: 'A stitch in time saves ____', answer: 'nine' }],
+  ['save-the-candle', { word: 'lantern', candle: 6 }],
+  ['this-or-that', { a: 'Tea', b: 'Coffee' }],
+  ['five-letter', { word: 'crane' }],
+  ['trivia', { question: 'How many legs does a spider usually have?', choices: ['6','8','4','10'], correctIndex: 1 }],
+  ['chat-favorites', { prompt: 'Name something cozy' }],
+  ['word-chain', { seed: 'stream', goal: 15 }],
+  ['call-it', { prompt: 'Will it rain?', outcomes: ['Yes', 'No', 'Maybe'] }],
+];
+for (const [gameId, opts] of miniGames) {
+  await service.control({ action: 'set-game', gameId });
+  await service.control({ action: 'game-start', ...opts });
+  if (gameId === 'chat-favorites') {
+    await say('twitch', 'CozyCam', 'blanket');
+    await say('tiktok', 'TeaTime', 'cocoa');
+    await say('youtube', 'WarmWave', 'blanket');
+    await service.control({ action: 'favorites-build' });
+  } else if (gameId === 'five-letter') {
+    await say('twitch', 'TileFan', 'trace');
+  } else if (gameId === 'this-or-that') {
+    await say('twitch', 'Voter1', '1');
+    await say('tiktok', 'Voter2', 'Coffee');
+  } else if (gameId === 'word-chain') {
+    await say('twitch', 'Linker', 'maple');
+  } else if (gameId === 'save-the-candle') {
+    await say('twitch', 'Candle1', 'l');
+  }
+  // One screenshot style per game for the report; layout-check all five styles.
+  for (const style of styles) {
+    const shot = style === 'cozy' ? `games/${gameId}-${style}` : null;
+    await check(`mini-${gameId}`, '/chat-games-scene', style, [1920, 1080], shot);
+    await check(`mini-${gameId}`, '/chat-games', style, [760, 640], null);
+  }
+  await service.control({ action: 'game-end' });
+}
+
 await browser.close();
 await service.shutdown();
+
 wss.clients.forEach((c) => c.terminate());
 server.close();
 fs.rmSync(tmp, { recursive: true, force: true });

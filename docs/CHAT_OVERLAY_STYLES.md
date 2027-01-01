@@ -4,7 +4,8 @@ Styles: `clean` (default), `cards`, `glow`, `arcade`, `cozy`.
 
 - Pick one under Tools → Chat Games → Overlay style. Open overlays switch immediately.
 - Add `?style=<id>` to any Chat Games OBS URL to lock that source to one style.
-- `/chat-games-scene` shows chat and Word Guess together on a 1920×1080 canvas.
+- `/chat-games-scene` shows chat and the active Chat Game together on a 1920×1080 canvas (Word Guess plus Unscramble, Emoji Riddles, Trivia, and the rest).
+- See `docs/CHAT_GAMES.md` for how each game works for Vee.
 
 ## Porting and per-streamer colors
 

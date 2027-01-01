@@ -109,6 +109,56 @@
       .join('');
   }
 
+
+  function renderGameExtra(status) {
+    const box = $('cg-game-extra');
+    if (!box) return;
+    const id = status.activeGameId || 'word-guess';
+    if (box.dataset.gameId === id) return;
+    box.dataset.gameId = id;
+    if (id === 'word-guess') {
+      box.innerHTML = '<p style="margin:0;font-size:12px;color:var(--text-secondary);">Word Guess uses the controls in the Word Guess section below.</p>';
+      return;
+    }
+    if (id === 'emoji-riddles') {
+      box.innerHTML = `<label>Custom emoji puzzle <input id="cg-emoji-custom" class="preference-input" placeholder="🌧️🐈🐕 = raining cats and dogs" style="width:100%;margin-top:4px;" /></label>`;
+      return;
+    }
+    if (id === 'finish-sentence') {
+      box.innerHTML = `<label><input type="checkbox" id="cg-finish-free" /> Free-answer mode (Vee picks favorites)</label>
+        <input id="cg-finish-favorites" class="preference-input" placeholder="Favorite answers to highlight (comma-separated)" />
+        <button type="button" id="cg-finish-fav-btn" class="action-btn secondary">Highlight favorites</button>`;
+      $('cg-finish-fav-btn')?.addEventListener('click', () => {
+        const fav = ($('cg-finish-favorites')?.value || '').split(',').map((s)=>s.trim()).filter(Boolean);
+        void control('finish-favorites', { favorites: fav });
+      }, { once: true });
+      return;
+    }
+    if (id === 'chat-favorites') {
+      box.innerHTML = `<button type="button" id="cg-fav-build-btn" class="action-btn secondary">Build board from chat</button>
+        <input id="cg-fav-vee" class="preference-input" placeholder="Vee guesses (comma-separated)" />
+        <button type="button" id="cg-fav-guess-btn" class="action-btn secondary">Submit Vee guesses</button>`;
+      $('cg-fav-build-btn')?.addEventListener('click', () => void control('favorites-build'), { once:true });
+      $('cg-fav-guess-btn')?.addEventListener('click', () => {
+        const guesses=($('cg-fav-vee')?.value||'').split(',').map(s=>s.trim()).filter(Boolean);
+        void control('favorites-vee-guesses', { guesses });
+      }, { once:true });
+      return;
+    }
+    if (id === 'call-it') {
+      box.innerHTML = `<input id="cg-call-prompt" class="preference-input" placeholder="Prediction prompt" />
+        <input id="cg-call-outcomes" class="preference-input" placeholder="Outcomes (comma-separated, 2–3)" value="Yes,No" />
+        <button type="button" id="cg-call-lock-btn" class="action-btn secondary">Lock votes</button>
+        <input id="cg-call-mark" class="preference-input" placeholder="Correct outcome text or 1/2/3" />
+        <button type="button" id="cg-call-mark-btn" class="action-btn secondary">Mark correct</button>`;
+      $('cg-call-lock-btn')?.addEventListener('click', () => void control('call-it-lock'), { once:true });
+      $('cg-call-mark-btn')?.addEventListener('click', () => void control('call-it-mark', { outcome: $('cg-call-mark')?.value }), { once:true });
+      return;
+    }
+    box.innerHTML = '<p style="margin:0;font-size:12px;color:var(--text-secondary);">Start a round, then chat plays with plain messages. Fair rounds use a warning + grace window for YouTube lag.</p>';
+  }
+
+
   function escapeHtml(s) {
     return String(s || '')
       .replace(/&/g, '&amp;')
@@ -189,6 +239,30 @@
     );
     const styleSelect = $('cg-overlay-style');
     const style = status.overlayStyle || cfg.overlayStyle || 'clean';
+    const gameSelect = $('cg-active-game');
+    const games = (status.games && status.games.catalog) || [];
+    if (gameSelect) {
+      const cur = status.activeGameId || cfg.activeGameId || 'word-guess';
+      if (!gameSelect.options.length && games.length) {
+        gameSelect.innerHTML = games.map((g) => `<option value="${g.id}">${g.label}</option>`).join('');
+      }
+      if (document.activeElement !== gameSelect) gameSelect.value = cur;
+    }
+    const teamSelect = $('cg-team-mode');
+    if (teamSelect && document.activeElement !== teamSelect) teamSelect.value = status.teamMode || cfg.teamMode || 'none';
+    const fairDur = $('cg-fair-duration');
+    if (fairDur && document.activeElement !== fairDur) fairDur.value = String(cfg.roundDurationSec || 90);
+    const fairGrace = $('cg-fair-grace');
+    if (fairGrace && document.activeElement !== fairGrace) fairGrace.value = String(cfg.roundGraceSec || 15);
+    const pts = $('cg-points-correct');
+    if (pts && document.activeElement !== pts) pts.value = String(cfg.pointsPerCorrect || 10);
+    const active = status.games && status.games.active;
+    const line = $('cg-game-status-line');
+    if (line && active) {
+      line.textContent = `${active.label || status.activeGameId}: ${active.status || 'idle'}${active.phase ? ' · '+active.phase : ''}${active.correctCount!=null ? ' · '+active.correctCount+' correct' : ''}`;
+    }
+    renderGameExtra(status);
+
     if (styleSelect) {
       for (const s of status.overlayStyles || []) {
         const opt = [...styleSelect.options].find((o) => o.value === s.id);
@@ -358,6 +432,49 @@
     wirePlatformToggles();
     $('cg-overlay-style')?.addEventListener('change', (e) => {
       void savePartial({ overlayStyle: e.target.value });
+    });
+    $('cg-active-game')?.addEventListener('change', (e) => {
+      void control('set-game', { gameId: e.target.value });
+    });
+    $('cg-team-mode')?.addEventListener('change', (e) => {
+      void control('set-team-mode', { teamMode: e.target.value, rewardText: $('cg-team-reward')?.value });
+    });
+    $('cg-fair-duration')?.addEventListener('change', (e) => {
+      void savePartial({ roundDurationSec: Number(e.target.value) || 90 });
+    });
+    $('cg-fair-grace')?.addEventListener('change', (e) => {
+      void savePartial({ roundGraceSec: Number(e.target.value) || 15 });
+    });
+    $('cg-points-correct')?.addEventListener('change', (e) => {
+      void savePartial({ pointsPerCorrect: Number(e.target.value) || 10 });
+    });
+    $('cg-game-start-btn')?.addEventListener('click', () => {
+      const id = $('cg-active-game')?.value || 'word-guess';
+      if (id === 'word-guess') { void control('word-start'); return; }
+      const extra = {};
+      if (id === 'emoji-riddles') {
+        const raw = $('cg-emoji-custom')?.value || '';
+        const m = raw.match(/^(.+?)\s*=\s*(.+)$/);
+        if (m) { extra.emojis = m[1].trim(); extra.answer = m[2].trim(); }
+      }
+      if (id === 'finish-sentence' && $('cg-finish-free')?.checked) extra.mode = 'free';
+      if (id === 'call-it') {
+        extra.prompt = $('cg-call-prompt')?.value || 'Call it!';
+        extra.outcomes = ($('cg-call-outcomes')?.value || 'Yes,No').split(',').map((s)=>s.trim()).filter(Boolean);
+      }
+      void control('game-start', extra);
+    });
+    $('cg-game-skip-btn')?.addEventListener('click', () => {
+      const id = $('cg-active-game')?.value;
+      void control(id === 'word-guess' ? 'word-skip' : 'game-skip');
+    });
+    $('cg-game-reveal-btn')?.addEventListener('click', () => {
+      const id = $('cg-active-game')?.value;
+      void control(id === 'word-guess' ? 'word-reveal' : 'game-reveal');
+    });
+    $('cg-game-end-btn')?.addEventListener('click', () => {
+      const id = $('cg-active-game')?.value;
+      void control(id === 'word-guess' ? 'word-end' : 'game-end');
     });
 
     $('cg-save-tiktok-btn')?.addEventListener('click', () => {

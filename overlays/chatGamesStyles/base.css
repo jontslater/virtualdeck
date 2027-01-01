@@ -81,3 +81,11 @@ body:not(.cg-ready) .cg-stage{visibility:hidden}
 .cg-stage.solo.chat-left .chat{justify-content:flex-end}
 .cg-stage.solo .winner{transform:none}
 .cg-stage.solo .deco{display:none}
+
+.wd-row{display:flex;gap:8px;margin:6px 0;justify-content:center}
+.wd-row span{width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-weight:800;border:2px solid #ffffff55}
+.wd-correct{background:#3aa56a;border-color:#3aa56a}
+.wd-present{background:#c9a227;border-color:#c9a227}
+.wd-absent{background:#3a3a48;border-color:#3a3a48}
+.cg-teaser,.cg-count{margin-top:10px;opacity:.9}
+.jumble{word-break:break-word}
