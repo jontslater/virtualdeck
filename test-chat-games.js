@@ -563,6 +563,14 @@ async function testYouTubeErrors() {
   session.on('chat', (m) => chats.push(m));
   await session._pollOnce();
   assert.strictEqual(chats.length, 0, 'backlog is skipped');
+
+  const svc = createChatGamesService({ configPath: path.join(dir, 'c.json'), youtubeTokenPath: path.join(dir, 'yt.json'), fetchImpl });
+  await svc.saveConfig({ enabled: true });
+  await svc.control({ action: 'connect-youtube', videoUrl: 'dQw4w9WgXcQ' });
+  await svc.control({ action: 'disconnect-youtube' });
+  await svc.saveConfig({ testMode: false });
+  assert.strictEqual(svc.getStatus().youtube.status, 'stopped', 'manual disconnect sticks');
+  await svc.shutdown();
   mode = 'net';
   await session._pollOnce();
   assert.strictEqual(session.getState().status, 'reconnecting');
