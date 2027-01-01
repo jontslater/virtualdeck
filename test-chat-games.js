@@ -139,6 +139,17 @@ async function testLeaderboard() {
   const top = board.getTop();
   assert.strictEqual(top[0].platform, 'youtube');
   assert.strictEqual(top[0].wins, 2);
+  board.recordWin({ platform: 'twitch', user: 'old', displayName: 'OldWin' });
+  const entries = JSON.parse(fs.readFileSync(file, 'utf8')).entries;
+  const oldRow = entries.find((e) => e.user === 'old');
+  assert.ok(oldRow);
+  oldRow.lastWinAt = Date.now() - 31 * 24 * 60 * 60 * 1000;
+  fs.writeFileSync(file, JSON.stringify({ version: 1, entries }));
+  board.reload();
+  board.pruneOlderThan(30 * 24 * 60 * 60 * 1000);
+  assert.ok(!board.getTop().some((r) => r.user === 'old'));
+  board.removeByPlatform('youtube');
+  assert.ok(!board.getTop().some((r) => r.platform === 'youtube'));
   board.reset();
   fs.rmSync(dir, { recursive: true, force: true });
 }
@@ -362,6 +373,8 @@ async function testOverlayAssets() {
   assert.ok(fs.existsSync(path.join(root, 'overlays/leaderboardOverlay/index.html')));
   const panel = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
   assert.ok(panel.includes('cg-yt-oauth-btn'));
+  assert.ok(panel.includes('Disconnect and revoke YouTube'));
+  assert.ok(panel.includes('cg-yt-privacy-notice'));
   assert.ok(panel.includes('cg-dot-youtube'));
   assert.ok(fs.existsSync(path.join(root, 'docs/YOUTUBE_CHAT_SETUP.md')));
   assert.ok(fs.existsSync(path.join(root, 'docs/VEEDRIES_UPDATES.md')));
@@ -607,16 +620,43 @@ async function testYouTubeErrors() {
   await session.disconnect();
   fs.rmSync(dir, { recursive: true, force: true });
 
+  let tokenBody = '';
   const auth = await startInstalledAppOAuth({
     clientId: 'id',
     clientSecret: 's',
-    fetchImpl: async () => ({ ok: true, json: async () => ({ access_token: 'a', refresh_token: 'r' }) }),
+    fetchImpl: async (url, opts) => {
+      tokenBody = opts && opts.body ? String(opts.body) : '';
+      return { ok: true, json: async () => ({ access_token: 'a', refresh_token: 'r' }) };
+    },
     openExternal: (url) => {
       const q = new URL(url).searchParams;
+      assert.ok(q.get('code_challenge'), 'PKCE code_challenge required');
+      assert.strictEqual(q.get('code_challenge_method'), 'S256');
       return fetch(`${q.get('redirect_uri')}/?code=c&state=${q.get('state')}`);
     },
   });
   assert.strictEqual(auth.refreshToken, 'r');
+  assert.ok(tokenBody.includes('code_verifier'), 'token exchange should send code_verifier');
+
+  const revokeCalls = [];
+  const session2 = createYouTubeLiveSession({
+    tokenPath: path.join(dir, 'revoke.json'),
+    fetchImpl: async (url, opts) => {
+      if (String(url).includes('oauth2.googleapis.com/revoke')) {
+        revokeCalls.push(String(opts.body || ''));
+        return { ok: true };
+      }
+      if (String(url).includes('oauth2.googleapis.com/token')) {
+        return { ok: true, json: async () => ({ access_token: 't2', expires_in: 3600 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+  });
+  session2._store.save({ clientId: 'c', clientSecret: 's', refreshToken: 'rtok' });
+  const revoked = await session2.disconnectAndRevoke();
+  assert.strictEqual(revoked.success, true);
+  assert.ok(revokeCalls.some((b) => b.includes('rtok')));
+  assert.strictEqual(session2._store.load().refreshToken, '');
 }
 
 function testGuessStream() {

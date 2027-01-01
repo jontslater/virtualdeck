@@ -71,6 +71,8 @@ scripts/.raven-env-defaults-backup-path
 
 # Twitch OAuth credentials (copy from twitch-oauth-config.example.js)
 twitch-oauth-config.js
+# Google/YouTube OAuth secrets file at repo root only (copy from youtube-oauth-config.example.js)
+/youtube-oauth-config.js
 lib/license/packaged-env.json
 
 # Electron build artifacts
