@@ -451,6 +451,8 @@ try {
     getOverlayPort: () => overlayServerPort || 8080,
     broadcastToAllRenderers: (channel, payload) => broadcastToAllRenderers(channel, payload),
     openExternal: (url) => shell.openExternal(url),
+    safeStorage,
+
     getTwitchConnected: () => {
       try {
         const connected = Boolean(twitchClient && twitchClient.readyState && twitchClient.readyState() === 'OPEN');

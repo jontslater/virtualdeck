@@ -30,6 +30,8 @@ Chat Games can ingest YouTube Live chat alongside Twitch and TikTok. You create 
 
 Optional: paste an **API key** for public live chat / video lookups without finding “my” broadcast.
 
+Credentials and tokens are stored under the app userData folder (`chat-games-youtube.json`) with the same portable-secret encryption used for Twitch (OS safeStorage when available, AES-GCM fallback otherwise). They are not written into `chat-games-config.json`.
+
 ## Quota
 
 Default YouTube Data API quota is **10,000 units/day**. `liveChatMessages.list` costs **5 units** per poll. The app honors `pollingIntervalMillis` and backs off hard on `quotaExceeded`. The panel shows a short quota message when limits are hit.

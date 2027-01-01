@@ -236,6 +236,14 @@ async function testYouTubeMocked() {
     expiresAt: Date.now() + 3600_000,
   });
 
+  const onDisk = JSON.parse(fs.readFileSync(tokenPath, 'utf8'));
+  assert.ok(onDisk.clientSecret_secret, 'client secret should be encrypted on disk');
+  assert.ok(onDisk.refreshToken_secret, 'refresh token should be encrypted on disk');
+  assert.strictEqual(onDisk.clientSecret, undefined);
+  assert.strictEqual(onDisk.refreshToken, undefined);
+  assert.strictEqual(session._store.load().clientSecret, 'secret');
+  assert.strictEqual(session._store.load().refreshToken, '1//refresh');
+
   const chats = [];
   session.on('chat', (m) => chats.push(m));
 
