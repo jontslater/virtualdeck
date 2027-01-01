@@ -22,6 +22,7 @@ assert.ok(html.includes('id="menu-alerts"'), 'Alerts top-level menu');
 assert.ok(html.includes('id="menu-chat"'), 'Chat top-level menu');
 assert.ok(html.includes('id="menu-deck"'), 'Deck top-level menu');
 assert.ok(html.includes('menu-stream-talk-reminders-toggle'), 'Talk Reminders on/off in Stream menu');
+assert.ok(html.includes('menu-stream-promises-recap-toggle'), 'Promises recap on/off in Stream menu');
 assert.ok(html.includes('menu-tools-twitch-activity'), 'Twitch Setup surfaced in title-bar Settings');
 assert.ok(html.includes('menu-dropdown--anchored'), 'anchored scrollable menus');
 assert.ok(host.includes("label: 'Restart Raven AI'") || host.includes("label: 'Restart Raven'"), 'native Restart Raven menu item');

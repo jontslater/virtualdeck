@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stream Promises Recap</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg-primary, #1a1a1a);
+        color: var(--text-primary, #eee);
+        font-family: system-ui, sans-serif;
+        max-height: 100vh;
+        overflow: auto;
+      }
+      .pr-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .pr-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pr-actions button {
+        font-size: 12px;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      .pr-item {
+        border: 1px solid var(--border-color, #444);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        background: var(--bg-secondary, #252525);
+      }
+      .pr-item-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .pr-meta {
+        font-size: 11px;
+        color: var(--text-secondary, #aaa);
+        margin-top: 4px;
+      }
+      .pr-quote {
+        font-size: 12px;
+        font-style: italic;
+        margin-top: 6px;
+        opacity: 0.9;
+      }
+      .pr-edit-input {
+        width: 100%;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pr-header">
+      <h1 style="font-size: 18px; margin: 0">Stream promises recap</h1>
+      <div class="pr-actions">
+        <button type="button" id="pr-copy">Copy list</button>
+        <button type="button" id="pr-export-md">Export .md</button>
+        <button type="button" id="pr-export-txt">Export .txt</button>
+        <button type="button" id="pr-discord">Send to Discord</button>
+      </div>
+    </div>
+    <p id="pr-sub" class="pr-meta" style="margin-bottom: 12px"></p>
+    <div id="pr-list"></div>
+    <script src="promises-recap-window.js"></script>
+  </body>
+</html>

@@ -322,4 +322,38 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onStreamerReminder: (callback) =>
     ipcRenderer.on('popouts-streamer-reminder', (_event, payload) => callback(payload)),
   talkingPointsSkip: async () => ipcRenderer.invoke('talking-points-skip'),
+  promisesRecapGetConfig: async () => ipcRenderer.invoke('promises-recap-get-config'),
+  promisesRecapSetConfig: async (patch) => ipcRenderer.invoke('promises-recap-set-config', patch || {}),
+  promisesRecapBuildNow: async () => ipcRenderer.invoke('promises-recap-build-now'),
+  promisesRecapOpenLatest: async () => ipcRenderer.invoke('promises-recap-open-latest'),
+  promisesRecapList: async () => ipcRenderer.invoke('promises-recap-list'),
+  promisesRecapIngestTest: async (chunks) => ipcRenderer.invoke('promises-recap-ingest-test', chunks),
+  promisesRecapE2eDiagnostics: async () => ipcRenderer.invoke('promises-recap-e2e-diagnostics'),
+  promisesRecapE2eFlushStt: async () => ipcRenderer.invoke('promises-recap-e2e-flush-stt'),
+  promisesRecapE2eResetModels: async () => ipcRenderer.invoke('promises-recap-e2e-reset-models'),
+  promisesRecapE2eSetRavenSpeaking: async (speaking) =>
+    ipcRenderer.invoke('promises-recap-e2e-set-raven-speaking', speaking),
+  promisesRecapE2eClearModelCache: async () => ipcRenderer.invoke('promises-recap-e2e-clear-model-cache'),
+  promisesRecapE2eSessionTranscriptPath: async (sessionId) =>
+    ipcRenderer.invoke('promises-recap-e2e-session-transcript-path', sessionId),
+  promisesRecapE2eBeginSession: async () => ipcRenderer.invoke('promises-recap-e2e-begin-session'),
+  promisesRecapE2eSetSttOffline: async (offline) =>
+    ipcRenderer.invoke('promises-recap-e2e-set-stt-offline', offline),
+  promisesRecapE2eSetInjectWav: async (wavPath) =>
+    ipcRenderer.invoke('promises-recap-e2e-set-inject-wav', wavPath),
+  promisesRecapE2eSendPcmChunk: async (payload) =>
+    ipcRenderer.invoke('promises-recap-e2e-send-pcm-chunk', payload),
+  promisesRecapE2eEndAndRecap: async () => ipcRenderer.invoke('promises-recap-e2e-end-and-recap'),
+  promisesRecapWaitMicInjectDone: () =>
+    new Promise((resolve) => {
+      ipcRenderer.once('promises-mic-inject-done', (_event, payload) => resolve(payload));
+    }),
+  onPromisesRecapState: (callback) =>
+    ipcRenderer.on('promises-recap-state', (_event, payload) => callback(payload)),
+  onPromisesRecapCarryover: (callback) =>
+    ipcRenderer.on('promises-recap-carryover', (_event, payload) => callback(payload)),
+  onPromisesRecapReady: (callback) =>
+    ipcRenderer.on('promises-recap-ready', (_event, payload) => callback(payload)),
+  onPromisesRecapError: (callback) =>
+    ipcRenderer.on('promises-recap-error', (_event, payload) => callback(payload)),
 });

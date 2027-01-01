@@ -137,6 +137,7 @@ const { createStreamSessionTracker } = require('./lib/popouts/stream-session');
 const { createTrayManager } = require('./lib/tray-manager');
 const { createRavenReplyBridge } = require('./lib/popouts/raven-reply-bridge');
 const { createStreamerReminderService } = require('./lib/popouts/streamer-reminder-service');
+const { createPromisesRecapService } = require('./lib/promises-recap-service');
 const {
   normalizeCountersData,
   handleCounterChatMessage,
@@ -1158,6 +1159,12 @@ async function checkStreamAndResetHydration() {
     if (sessTransition.transitioned === 'live') {
       broadcastToAllRenderers('stream-session-reset', streamSessionTracker.snapshot());
       if (streamerReminderService) streamerReminderService.clearSession();
+      if (promisesRecapService) promisesRecapService.onStreamLiveTransition();
+    }
+    if (sessTransition.transitioned === 'offline') {
+      if (promisesRecapService) {
+        void promisesRecapService.onStreamOffline();
+      }
     }
 
     if (transition.shouldReset) {
@@ -1245,6 +1252,8 @@ let popoutManager = null;
 let trayManager = null;
 let ravenReplyBridge = null;
 let streamerReminderService = null;
+let promisesRecapService = null;
+let cachedRavenSpeaking = false;
 const streamSessionTracker = createStreamSessionTracker();
 
 function broadcastToAllRenderers(channel, payload) {
@@ -8203,6 +8212,40 @@ app.whenReady().then(() => {
     },
     streamerReminderService,
   });
+  promisesRecapService = createPromisesRecapService({
+    app,
+    getStoredPreferences,
+    saveStoredPreferences,
+    getMainWindow: () => win,
+    broadcastToAllRenderers,
+    queryStreamIsLive,
+    getTwitchHelix: () => ({
+      clientId: helixClientId(),
+      token: helixAccessToken(),
+      userId: twitchUserId,
+    }),
+    getDiscordWebhook: () => {
+      try {
+        const profile = loadProfile(currentActiveProfile);
+        return profile && profile.discord ? profile.discord.webhookUrl : '';
+      } catch {
+        return '';
+      }
+    },
+    AIConfigManager,
+    getRavenSpeaking: () => cachedRavenSpeaking,
+  });
+  promisesRecapService.start();
+  setInterval(() => {
+    fetch('http://127.0.0.1:3004/api/ai/status')
+      .then((r) => r.json())
+      .then((data) => {
+        cachedRavenSpeaking = data && data.state === 'speaking';
+      })
+      .catch(() => {
+        cachedRavenSpeaking = false;
+      });
+  }, 2000);
   trayManager = createTrayManager({
     app,
     Tray,
@@ -8311,6 +8354,8 @@ app.whenReady().then(() => {
     ] },
     { label: 'Stream', submenu: [
       { label: 'Talk Reminders...', click: () => clickTitleBarMenuItem('menu-tools-talk-reminders') },
+      { label: 'Stream Promises Recap...', click: () => clickTitleBarMenuItem('menu-tools-promises-recap') },
+      { label: 'End stream / Build recap', click: () => clickTitleBarMenuItem('menu-tools-promises-recap-build') },
       { label: 'Hydration Tracker...', click: () => clickTitleBarMenuItem('menu-tools-hydration') },
       { label: 'Subathon Timer...', click: () => clickTitleBarMenuItem('menu-tools-subathon') },
       { label: 'Custom Goal Widget...', click: () => clickTitleBarMenuItem('menu-tools-se-widget') },

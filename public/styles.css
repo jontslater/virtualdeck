@@ -740,6 +740,44 @@ html[data-theme], body[data-theme] {
   box-shadow: inset 0 0 0 1px rgba(76, 175, 80, 0.35);
 }
 
+.promises-recap-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-tertiary);
+  background: var(--bg-quinary);
+  font-size: 11px;
+  color: var(--text-secondary);
+  -webkit-app-region: no-drag;
+  max-width: min(320px, 42vw);
+  flex-shrink: 1;
+}
+
+.promises-recap-indicator--active {
+  border-color: rgba(33, 150, 243, 0.55);
+  background: rgba(33, 150, 243, 0.12);
+  color: var(--text-primary);
+}
+
+.promises-recap-indicator-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.promises-recap-indicator-btn {
+  font-size: 10px;
+  padding: 2px 6px;
+  cursor: pointer;
+  border: 1px solid var(--border-tertiary);
+  border-radius: 3px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
 .menu-dropdown-item--featured {
   font-weight: 600;
   border-bottom: 1px solid var(--border-secondary);

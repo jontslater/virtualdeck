@@ -76,6 +76,11 @@
             <button id="menu-tools-talk-reminders" class="menu-dropdown-item menu-dropdown-item--featured" role="menuitem" title="Streamer-only talk reminders and talking points">Talk Reminders…</button>
             <button type="button" id="menu-stream-talk-reminders-toggle" class="menu-inline-toggle" aria-pressed="false" title="Turn talk reminders on or off">Off</button>
           </div>
+          <div class="menu-talk-reminders-row" role="none">
+            <button id="menu-tools-promises-recap" class="menu-dropdown-item menu-dropdown-item--featured" role="menuitem" title="After-stream checklist from your mic promises (local speech-to-text)">Stream Promises Recap…</button>
+            <button type="button" id="menu-stream-promises-recap-toggle" class="menu-inline-toggle" aria-pressed="false" title="Turn stream promises recap on or off">Off</button>
+          </div>
+          <button id="menu-tools-promises-recap-build" class="menu-dropdown-item" role="menuitem" title="End stream session and build recap now">End stream / Build recap</button>
           <button id="menu-tools-hydration" class="menu-dropdown-item" role="menuitem" title="Drink goal, reminders, and overlay">Hydration Tracker…</button>
           <button id="menu-tools-subathon" class="menu-dropdown-item" role="menuitem" title="Subathon countdown and time rules">Subathon Timer…</button>
           <button id="menu-tools-se-widget" class="menu-dropdown-item" role="menuitem" title="Custom goal widget packs for your overlay">Custom Goal Widget…</button>
@@ -322,6 +327,11 @@
         >
           Talk reminders
         </button>
+        <div id="promises-recap-toolbar-indicator" class="promises-recap-indicator" hidden aria-hidden="true" title="Listening for stream promises on your mic only">
+          <span class="promises-recap-indicator-label">Listening for promises</span>
+          <button type="button" id="promises-recap-pause-btn" class="promises-recap-indicator-btn">Pause</button>
+          <button type="button" id="promises-recap-mute-btn" class="promises-recap-indicator-btn" aria-pressed="false">Mute</button>
+        </div>
         <div class="deck-grid-toolbar-controls" id="deck-grid-toolbar-controls" aria-label="Deck grid layout">
           <label for="deck-grid-preset" class="deck-grid-toolbar-label">Grid</label>
           <select id="deck-grid-preset" class="deck-grid-toolbar-select preference-input" title="Deck columns and rows">
@@ -1503,6 +1513,42 @@
           <div class="preference-item">
             <button id="preferences-twitch-setup" class="preference-button">Open Twitch Setup</button>
             <small>Configure your Twitch OAuth token, Client ID, and Username to enable chat, alerts, and events</small>
+          </div>
+        </div>
+
+        <!-- Stream Promises Recap -->
+        <div class="preferences-section" id="promises-recap-preferences-section">
+          <h3>Stream Promises Recap</h3>
+          <p class="preference-hint" style="font-size: 12px; color: var(--text-secondary);">
+            Listens to <strong>your mic only</strong> while live (local speech-to-text on this PC). At stream end, builds a private checklist of things you committed to on stream. Transcripts and recaps stay on this computer.
+          </p>
+          <div class="preference-item">
+            <label>
+              <input type="checkbox" id="promises-recap-enabled" />
+              Enable Stream Promises Recap
+            </label>
+          </div>
+          <div class="preference-item">
+            <label for="promises-recap-model-size">Local model size</label>
+            <select id="promises-recap-model-size" class="preference-input">
+              <option value="tiny">Tiny (faster, Ryzen 3 friendly)</option>
+              <option value="base">Base (more accurate)</option>
+            </select>
+            <small>Downloaded once when you first enable; not bundled in the installer.</small>
+          </div>
+          <div class="preference-item">
+            <label for="promises-recap-retention">Raw transcript retention</label>
+            <select id="promises-recap-retention" class="preference-input">
+              <option value="after_recap">Delete after recap is built (default)</option>
+              <option value="7d">Keep 7 days</option>
+              <option value="30d">Keep 30 days</option>
+            </select>
+          </div>
+          <p id="promises-recap-cost-hint" class="preference-hint" style="font-size: 12px;"></p>
+          <div class="preference-inline-actions">
+            <button type="button" id="promises-recap-save-prefs" class="preference-button">Save promises recap settings</button>
+            <button type="button" id="promises-recap-open-history" class="preference-button">Open latest recap</button>
+            <span id="promises-recap-save-status" class="vd-webhook-test-status" role="status"></span>
           </div>
         </div>
 
@@ -3968,6 +4014,7 @@
   <script src="deck-grid-layout.js"></script>
   <script src="deck-grid-layout-ui.js"></script>
   <script src="talk-reminders-ui.js"></script>
+  <script src="promises-recap-ui.js"></script>
   <script src="deck-chat-sync.js"></script>
   <script src="master-volume.js"></script>
   <script src="../lib/christmas-neon-snow.js"></script>
