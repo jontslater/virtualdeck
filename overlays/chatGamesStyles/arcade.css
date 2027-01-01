@@ -1,0 +1,119 @@
+@font-face{font-family:DancingScript;src:url(/chat-games-styles//chat-games-styles/assets/DancingScript-Bold.ttf) format('truetype');font-weight:700;font-style:normal}
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Pixelify+Sans:wght@700&display=swap');
+/* Chat Games overlay style tokens — override for per-streamer colors. */
+:root{
+  --cg-accent:#41c4ec;
+  --cg-accent-2:#f4ce25;
+  --cg-panel:#1e1b38f2;
+  --cg-ink:#080711;
+  --cg-text:#e2dfef;
+  --cg-header:#332066;
+  --cg-twitch:#9146ff;
+  --cg-tiktok:#fe2c55;
+  --cg-youtube:#ee2233;
+}
+
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
+#cg-scene{position:relative;width:1920px;height:1080px;overflow:hidden}
+.cg-style-root{position:relative;width:1920px;height:1080px}
+
+@font-face{font-family:"VeedriesScript";src:url("/chat-games-styles/assets/DancingScript-Bold.ttf");font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{position:relative;background:#10132e;color:#fff;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.bg,.scene-front,
+.bg svg,.scene-front svg{width:100%;height:100%;display:block}
+
+
+
+svg{display:block;width:100%;height:100%}
+.badge{--badge-bg:#9146ff;display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:6px;background:var(--badge-bg);color:#fff;vertical-align:middle;font-size:14px;line-height:1}
+.badge svg{width:19px;height:19px}
+.badge.tiktok{--badge-bg:#11121b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.badge.youtube{--badge-bg:#ee2233}
+.badge.labeled{width:auto;padding:0 9px 0 6px;gap:6px;font-weight:700;letter-spacing:0;text-transform:none}
+.logo{display:inline-flex;flex:none;width:52px;height:65px}
+.chat{position:absolute;z-index:3}
+.feed{display:flex;flex-direction:column}
+.msg{--p:#a970ff;position:relative;display:flex;align-items:center}
+.msg.tiktok{--p:#ff5c8a}.msg.youtube{--p:#ff626b}
+.avatar{display:none;flex:none;align-items:center;justify-content:center;width:46px;height:46px;height:46px;border-radius:50%;color:#28213d;font-weight:800;font-size:21px}
+.body{width:100%;min-width:0}
+.who{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;vertical-align:middle}
+.user{font-weight:800;color:var(--p)}
+.super-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.amount{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;font-weight:800}
+.super-label{font-size:14px;letter-spacing:.1em}
+.correct{font-size:16px;font-weight:800;white-space:nowrap}
+.rank{margin-left:auto;font:700 17px "JetBrains Mono",monospace;white-space:nowrap}
+.game,.winner{position:absolute;z-index:3}
+.lettertiles{display:flex;gap:8px}
+.lettertiles span{display:flex;align-items:center;justify-content:center;width:57px;height:66px;font-weight:800;font-size:36px}
+.legend{display:flex;align-items:center;gap:20px}
+.legend .item{display:flex;align-items:center;gap:8px}
+.legend .badge{width:24px;height:24px;border-radius:5px}
+.legend .badge svg{width:16px;height:16px}
+.live{display:inline-flex;align-items:center;gap:8px}
+.live:before{content:"";width:9px;height:9px;border-radius:50%;background:#c2fe13}
+.header{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px}
+.trophy{display:inline-flex;flex:none;width:76px;height:76px}
+
+
+.right-label{left:auto;right:48px}
+
+body{font-family:"Chakra Petch",sans-serif}
+
+.chat{right:64px;top:50px;width:690px;height:968px;background:linear-gradient(160deg,#160d30f5,#0b0a1df5);clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px));display:flex;flex-direction:column;border:2px solid #ff4fd8;}
+.header{padding:22px 26px;background:linear-gradient(90deg,#42146f,#210e43);border-bottom:2px solid #ff4fd8;flex:none}
+.brand h2{font:400 30px Bungee;color:#fff;letter-spacing:.02em;text-shadow:0 0 14px #ff4fd8,3px 3px 0 #8f1eaa;text-transform:uppercase}
+.brand p{margin-top:7px;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#78edff;font-weight:600}
+.live{font:700 16px "Chakra Petch";letter-spacing:.12em;color:#c2fe13;border:1px solid #c2fe1380;padding:7px 10px}
+.feed{padding:16px;gap:9px;flex:1;justify-content:space-between}
+.msg{min-height:64px;padding:12px 16px;background:linear-gradient(90deg,#ffffff0c,#ffffff04);border:1px solid #a58aff30;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.body{display:flex;align-items:center;font-size:23px;line-height:1.2;gap:12px}
+.who{gap:10px;flex:none}
+.user{font-size:22px;font-weight:700}
+.msg.twitch{--p:#c5a4ff}.msg.tiktok{--p:#64f1ff}.msg.youtube{--p:#ff8299}
+.badge{width:30px;height:30px;border-radius:3px}
+.text{font-weight:500;color:#fff}
+.rank{font:700 18px "Chakra Petch";color:#c8c1e8;background:#ffffff0d;padding:5px 9px;border:1px solid #ffffff18}
+.msg:nth-child(1) .body,.msg:nth-child(8) .body{display:block}
+.msg:nth-child(1) .who,.msg:nth-child(8) .who{margin-right:12px}
+.msg:nth-child(8) .who{margin-bottom:3px}
+.super{display:block;background:linear-gradient(100deg,#ffcf3e,#ffe981);border-color:#fff0a5;color:#201333;padding:0}
+.super .body{display:block}
+.super-head{padding:12px 16px;background:#ffe36b;border-bottom:2px solid #20133320}
+.super .user{color:#201333}
+.amount{font-size:23px;color:#201333}
+.super-label{font-family:Bungee;font-size:13px;font-weight:400;letter-spacing:.04em}
+.super .text{display:block;color:#201333;padding:12px 16px;font-size:22px;font-weight:600}
+.msg.win{background:linear-gradient(90deg,#c2fe13,#8de51b);border-color:#c2fe13;box-shadow:0 0 25px #c2fe1366}
+.win .user,.win .text{color:#142016}
+.correct{display:none}
+.win .rank{color:#142016;background:#ffffff60;border-color:#14201630}
+.footer{display:flex;justify-content:space-between;align-items:center;padding:17px 26px;border-top:1px solid #ff4fd880;color:#ddd6f5;font-size:16px;background:#110c25;flex:none}
+.game{left:72px;top:76px;width:1020px;padding:0;background:#120d2bf2;border:2px solid #42e8ff;box-shadow:0 0 25px #42e8ff44,inset 0 0 30px #42e8ff12,8px 8px 0 #ff4fd8;}
+.game-top{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid #42e8ff55}
+.game h2{font:400 48px/1 Bungee;letter-spacing:.02em;color:#6ceeff;text-shadow:0 0 18px #42e8ff88;text-transform:uppercase}
+.round{text-align:right;font-size:17px;letter-spacing:.12em;color:#e5dcff;text-transform:uppercase;font-weight:700}
+.round b{display:block;color:#c2fe13;font-size:25px;margin-top:3px}
+.game-main{padding:24px 28px 26px}
+.lettertiles{justify-content:space-between}
+.lettertiles span{width:85px;height:94px;background:linear-gradient(180deg,#3b206f,#231342);border:2px solid #c66cff;box-shadow:0 5px 0 #10091e,0 0 14px #c66cff30;color:#fff;font:400 42px Bungee;text-shadow:0 0 12px #e8a7ff}
+.game-bottom{display:flex;justify-content:space-between;margin-top:22px;font-size:19px;color:#e6dff8;font-weight:500}
+.game-bottom b{color:#c2fe13}
+.winner{left:112px;top:510px;width:930px;padding:28px 34px;background:linear-gradient(110deg,#ff4fd8,#ff80c8 50%,#ffcf52);color:#180d2c;box-shadow:10px 10px 0 #12091f,0 0 55px #ff4fd855;transform:rotate(-2deg);display:flex;align-items:center;gap:25px;border:3px solid #fff0fc}
+.trophy-wrap{width:116px;height:116px;background:#190e31;color:#ffed80;display:flex;align-items:center;justify-content:center;flex:none;clip-path:polygon(20px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 20px)}
+.trophy{width:76px;height:76px}
+.kicker{font:400 27px Bungee;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px;text-transform:uppercase}
+.winner h1{font:700 42px/1.1 "Chakra Petch";white-space:nowrap}
+.winner p{font-size:20px;font-weight:600;margin-top:10px}
+.confetti{position:absolute;z-index:4;pointer-events:none}
+.confetti i{position:absolute;width:12px;height:25px;background:var(--c);box-shadow:0 0 10px var(--c)}
+.arcade-note{position:absolute;left:180px;top:810px;width:790px;display:flex;justify-content:center;gap:16px;z-index:3}
+.arcade-note>div{padding:12px 20px;background:#130d2de8;border:1px solid #ffffff30;font-size:18px;color:#e8e1fa}
+.arcade-note b{color:#fff;margin-left:8px}
+
+
+.winner{z-index:5}

@@ -187,6 +187,14 @@
       'cg-leaderboard-url',
       status.leaderboardOverlayUrl || 'http://127.0.0.1:8080/leaderboard',
     );
+    const styleSelect = $('cg-overlay-style');
+    if (styleSelect && document.activeElement !== styleSelect) {
+      styleSelect.value = status.overlayStyle || cfg.overlayStyle || 'clean';
+    }
+    setText(
+      'cg-scene-url',
+      status.sceneOverlayUrl || `http://127.0.0.1:8080/chat-games-scene?style=${status.overlayStyle || 'clean'}`,
+    );
     setText(
       'cg-combined-chat-url',
       status.combinedChatOverlayUrl || 'http://127.0.0.1:8080/combined-chat',
@@ -345,6 +353,9 @@
       void savePartial({ testMode: Boolean(e.target.checked) });
     });
     wirePlatformToggles();
+    $('cg-overlay-style')?.addEventListener('change', (e) => {
+      void savePartial({ overlayStyle: e.target.value });
+    });
 
     $('cg-save-tiktok-btn')?.addEventListener('click', () => {
       const username = ($('cg-tiktok-username')?.value || '').trim().replace(/^@/, '');
@@ -401,6 +412,10 @@
     $('cg-copy-leaderboard-url-btn')?.addEventListener('click', () => {
       void copyText($('cg-leaderboard-url')?.textContent || '');
     });
+    $('cg-copy-scene-url-btn')?.addEventListener('click', () =>
+      copyText($('cg-scene-url')?.textContent),
+    );
+    $('cg-open-scene-btn')?.addEventListener('click', () => void control('open-scene-overlay'));
     $('cg-copy-combined-chat-url-btn')?.addEventListener('click', () => {
       void copyText($('cg-combined-chat-url')?.textContent || '');
     });

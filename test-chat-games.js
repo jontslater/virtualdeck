@@ -366,6 +366,10 @@ async function testOverlayAssets() {
   assert.ok(fs.existsSync(path.join(root, 'docs/YOUTUBE_CHAT_SETUP.md')));
   assert.ok(fs.existsSync(path.join(root, 'docs/VEEDRIES_UPDATES.md')));
   assert.ok(fs.existsSync(path.join(root, '.github/workflows/release-veedries.yml')));
+  assert.ok(fs.existsSync(path.join(root, 'overlays/chatGamesStyles/clean.css')));
+  assert.ok(fs.existsSync(path.join(root, 'overlays/chatGamesScene/index.html')));
+  assert.ok(panel.includes('cg-overlay-style'));
+
 }
 
 async function testWordGameTimeout() {
@@ -454,9 +458,9 @@ async function testServiceOffline() {
     },
   });
 
-  assert.strictEqual(service.getWordGuessOverlayUrl(), 'http://127.0.0.1:8080/chat-games');
-  assert.strictEqual(service.getLeaderboardOverlayUrl(), 'http://127.0.0.1:8080/leaderboard');
-  assert.strictEqual(service.getCombinedChatOverlayUrl(), 'http://127.0.0.1:8080/combined-chat');
+  assert.strictEqual(service.getWordGuessOverlayUrl(), 'http://127.0.0.1:8080/chat-games?style=clean');
+  assert.strictEqual(service.getLeaderboardOverlayUrl(), 'http://127.0.0.1:8080/leaderboard?style=clean');
+  assert.strictEqual(service.getCombinedChatOverlayUrl(), 'http://127.0.0.1:8080/combined-chat?style=clean');
 
   // Disabled: Twitch hook must be a no-op.
   service.onTwitchChatMessage({ user: 'x', message: 'should-ignore', badges: {} });
