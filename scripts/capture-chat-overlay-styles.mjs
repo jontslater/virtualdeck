@@ -195,7 +195,7 @@ async function checkGame(phase, shotStyle) {
   const id = service.getStatus().games.active.id;
   await Promise.all(views.map(async (v) => {
     await v.page.waitForSelector(`.mg[data-game="${id}"]`, { state: "attached" });
-    await v.page.waitForTimeout(150);
+    await v.page.waitForTimeout(450);
     const res = await v.page.evaluate(inspect);
     res.issues.push(...v.errors.splice(0));
     const shot = v.style === shotStyle && v.route === '/chat-games-scene' ? `games/${phase}` : null;

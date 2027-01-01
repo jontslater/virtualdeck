@@ -298,7 +298,7 @@
     const light = (r) => `<span class="mg-light" style="--c:${r.color}"></span>`;
     if (t.mode === 'platform-cup') {
       const head = t.finished ? (t.winners.length ? `${esc(t.winners.join(' & '))} wins the Platform Cup!` : 'Platform Cup complete') : `Platform Cup · ${t.round}/${t.maxRounds} rounds played`;
-      return `<div class="mg-team"><div class="mg-thead">${head}</div><div class="mg-chips">${t.rows.map((r) => `<span class="mg-chip cup" style="--c:${r.color}">${light(r)}${badge(r.platform)}<b>${r.points}</b>${r.guest ? 'guest' : r.rate != null ? `${r.rate}%` : ''}</span>`).join('')}</div></div>`;
+      return `<div class="mg-team"><div class="mg-thead">${head}</div><div class="mg-chips">${t.rows.map((r) => `<span class="mg-chip cup" style="--c:${r.color}">${light(r)}${badge(r.platform)}<b>${r.points} pts</b>${r.guest ? 'guest' : r.rate != null ? `${r.rate}%` : ''}</span>`).join('')}</div></div>`;
     }
     if (t.mode === 'relay') {
       const p = t.progress;
