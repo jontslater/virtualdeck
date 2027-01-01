@@ -31,6 +31,7 @@ const fetch = require('node-fetch');
 const http = require('http');
 const { autoUpdater } = require('electron-updater');
 const { createAppUpdater } = require('./lib/app-updater');
+const { runSmokeTest, shouldRunSmokeTest } = require('./lib/smoke-test');
 const VTuberManager = require('./vtuber-manager');
 const { stopStreamlabsStreamingIfLive, streamlabsTcpRequest } = require('./streamlabs-tcp');
 const { SceneProviders, DEFAULT_OBS_URL } = require('./lib/scene-providers');
@@ -702,6 +703,10 @@ function getRuntimeActiveTheme() {
 }
 
 function createSplashWindow() {
+  if (shouldRunSmokeTest()) {
+    console.log('[Smoke] skipping splash');
+    return;
+  }
   if (!isVeedriesEdition()) return null;
   const edition = getEdition();
   try {
@@ -8538,7 +8543,27 @@ app.whenReady().then(() => {
   initAppUpdater();
   setTimeout(() => {
     initAppUpdater().maybeCheckOnStartup();
-  }, 3000);
+  }, shouldRunSmokeTest() ? 500 : 3000);
+
+  if (shouldRunSmokeTest()) {
+    console.log('[Smoke] VD_SMOKE_TEST enabled');
+    // Skip blocking update dialogs during automated smoke.
+    try {
+      const { dialog: d } = require('electron');
+      d.showMessageBox = async () => ({ response: 1 });
+    } catch { /* ignore */ }
+    setTimeout(() => {
+      const { isVeedriesEdition } = require('./lib/edition');
+      void runSmokeTest({
+        app,
+        getMainWindow: () => win,
+        chatGamesService,
+        initAppUpdater,
+        autoUpdater,
+        isVeedriesEdition,
+      });
+    }, 5000);
+  }
   
   // Setting menuItem.checked fires the click handler. Ignore those echoes so
   // syncing the View menu cannot hide a panel the user left visible.

@@ -1,0 +1,146 @@
+# Packaged VeeDries smoke: silent install → launch → Chat Games + updater check → screenshot → uninstall.
+# Triggered by push to test/** or workflow_dispatch. Does not publish releases.
+name: Veedries Windows smoke
+
+on:
+  push:
+    branches:
+      - 'test/**'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git branch or tag to build
+        required: true
+        default: cursor/chat-games-live-verify-3437
+
+permissions:
+  contents: read
+
+env:
+  TWITCH_CLIENT_ID: 6xnmuyhhtmfpqugw2cn9j5njh770ct
+  VD_LICENSE_PROVIDER: lemonsqueezy
+  LEMONSQUEEZY_STORE_ID: '501850'
+  LEMONSQUEEZY_PRODUCT_ID: '1487094'
+  LEMONSQUEEZY_VARIANT_ID: ''
+  VD_LICENSE_PURCHASE_URL: 'https://virtualdeckapp.lemonsqueezy.com/checkout/buy/0e1d263f-6ff4-4864-bf6b-b253adccb043'
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout VirtualDeck
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
+
+      - name: Checkout AITuber (Raven source)
+        uses: actions/checkout@v5
+        with:
+          repository: jontslater/AITuber
+          ref: main
+          path: vendor/AITuber
+          token: ${{ secrets.AITUBER_CHECKOUT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Stage Raven + build NSIS
+        env:
+          AITUBER_ROOT: ${{ github.workspace }}/vendor/AITuber
+        run: npm run build:win:with-raven
+
+      - name: Locate installer
+        id: dist
+        shell: bash
+        run: |
+          EXE=$(ls dist/*VeedriesEdition.exe | head -1)
+          test -f "$EXE"
+          echo "exe=$EXE" >> "$GITHUB_OUTPUT"
+          echo "Found $EXE"
+
+      - name: Silent install
+        shell: powershell
+        run: |
+          $exe = "${{ steps.dist.outputs.exe }}"
+          $dest = Join-Path $env:RUNNER_TEMP "VeedriesSmokeInstall"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Write-Host "Installing $exe -> $dest"
+          $p = Start-Process -FilePath $exe -ArgumentList "/S","/D=$dest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit $($p.ExitCode)" }
+          $app = Get-ChildItem -Path $dest -Recurse -Filter "Virtualdeck Veedries edition.exe" | Select-Object -First 1
+          if (-not $app) { $app = Get-ChildItem -Path $dest -Recurse -Filter "*.exe" | Where-Object { $_.Name -notmatch 'Uninstall|Elevation' } | Select-Object -First 1 }
+          if (-not $app) { throw "Installed exe not found under $dest" }
+          Write-Host "App: $($app.FullName)"
+          "APP_EXE=$($app.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INSTALL_DIR=$dest" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Launch packaged smoke
+        shell: powershell
+        env:
+          VD_SMOKE_TEST: '1'
+          VD_SMOKE_OUT: ${{ runner.temp }}/veedries-smoke
+          VD_DISABLE_GPU: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VD_SMOKE_OUT | Out-Null
+          $exe = $env:APP_EXE
+          Write-Host "Launching $exe"
+          $args = @("--vd-smoke-test","--disable-gpu","--disable-software-rasterizer","--no-sandbox")
+          $p = Start-Process -FilePath $exe -ArgumentList $args -PassThru -WorkingDirectory (Split-Path $exe)
+          $timeout = [DateTime]::UtcNow.AddMinutes(3)
+          do {
+            Start-Sleep -Seconds 3
+            if (Test-Path (Join-Path $env:VD_SMOKE_OUT "smoke-result.json")) { break }
+          } while ([DateTime]::UtcNow -lt $timeout -and -not $p.HasExited)
+          if (-not $p.HasExited) {
+            try { $p.CloseMainWindow() | Out-Null } catch {}
+            Start-Sleep -Seconds 2
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+          Wait-Process -Id $p.Id -ErrorAction SilentlyContinue
+          Write-Host "Exit code: $($p.ExitCode)"
+          if (-not (Test-Path (Join-Path $env:VD_SMOKE_OUT "smoke-result.json"))) {
+            throw "smoke-result.json missing"
+          }
+          Get-Content (Join-Path $env:VD_SMOKE_OUT "smoke-result.json")
+          $json = Get-Content (Join-Path $env:VD_SMOKE_OUT "smoke-result.json") -Raw | ConvertFrom-Json
+          if (-not $json.ok) { throw "Smoke reported failure" }
+
+      - name: Upload smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Veedries-windows-smoke-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/veedries-smoke/**
+            dist/*.exe
+            dist/*.blockmap
+            dist/veedries.yml
+          if-no-files-found: warn
+
+      - name: Uninstall
+        if: always()
+        shell: powershell
+        run: |
+          $dest = $env:INSTALL_DIR
+          if (-not $dest) { $dest = Join-Path $env:RUNNER_TEMP "VeedriesSmokeInstall" }
+          $un = Get-ChildItem -Path $dest -Recurse -Filter "Uninstall*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($un) {
+            Write-Host "Uninstalling $($un.FullName)"
+            Start-Process -FilePath $un.FullName -ArgumentList "/S" -Wait
+          } else {
+            Write-Host "No uninstaller found; removing $dest"
+            Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue
+          }
