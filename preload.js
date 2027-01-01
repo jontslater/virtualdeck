@@ -153,6 +153,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   testDiscordWebhook: (payload) => ipcRenderer.invoke('test-discord-webhook', payload),
   openExternalUrl: (url) => ipcRenderer.invoke('open-external-url', url),
   checkForUpdates: () => ipcRenderer.send('check-for-updates'),
+  installUpdate: () => ipcRenderer.send('install-update'),
   onUpdateStatus: (callback) => ipcRenderer.on('update-status', (_event, status) => callback(status)),
   // Daily Check-In System
   loadDailyCheckins: async () => ipcRenderer.invoke('loadDailyCheckins'),

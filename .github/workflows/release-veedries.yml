@@ -1,20 +1,27 @@
-# Publish Virtualdeck Veedries edition to the isolated `veedries` updater channel.
-# Produces veedries.yml (+ installer + blockmap). Does NOT write latest.yml / main channel.
-#
-# Trigger: workflow_dispatch only (requires maintainers to bump package.json version first).
+# Publish a Veedries edition build as a GitHub prerelease tagged veedries-vX.Y.Z.
+# Uploads the installer, blockmap, and veedries.yml. Never touches v* tags or latest.yml.
 name: Release Veedries edition
 
 on:
+  # GitHub only offers workflow_dispatch for workflows on the default branch,
+  # so a push to release/veedries/<version> is the trigger that works from this branch.
+  push:
+    branches:
+      - 'release/veedries/*'
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type publish-veedries to confirm (isolates from main VirtualDeck releases)
+        description: Type publish-veedries to confirm
         required: true
         default: ''
       aituber_ref:
         description: AITuber git ref (branch, tag, or SHA) for Raven staging
         required: false
         default: main
+
+concurrency:
+  group: release-veedries
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -30,17 +37,50 @@ env:
 jobs:
   release-veedries:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Confirm publish intent
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
+        env:
+          CONFIRM: ${{ inputs.confirm }}
         run: |
-          if [ "${{ inputs.confirm }}" != "publish-veedries" ]; then
+          if [ "$CONFIRM" != "publish-veedries" ]; then
             echo "Refusing to publish: set confirm=publish-veedries"
             exit 1
           fi
 
       - name: Checkout VirtualDeck
         uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Verify Veedries channel and version
+        id: meta
+        shell: bash
+        run: |
+          test "$(node -p "require('./package.json').build.publish.channel || ''")" = "veedries"
+          test "$(node -p "require('./package.json').build.appId")" = "com.virtualdeck.veedries"
+          node test-release-metadata.js
+          node test-veedries-edition.js
+          VER=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" != "release/veedries/$VER" ]; then
+            echo "Branch $GITHUB_REF_NAME does not match package.json version $VER"
+            exit 1
+          fi
+          TAG="veedries-v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists. Bump the version in package.json."
+            exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Checkout AITuber (Raven source)
         uses: actions/checkout@v5
@@ -50,44 +90,43 @@ jobs:
           path: vendor/AITuber
           token: ${{ secrets.AITUBER_CHECKOUT_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-
-      - name: Verify Veedries publish channel
-        shell: bash
-        run: |
-          CHANNEL=$(node -p "require('./package.json').build.publish.channel || ''")
-          APPID=$(node -p "require('./package.json').build.appId")
-          echo "channel=$CHANNEL appId=$APPID"
-          test "$CHANNEL" = "veedries"
-          test "$APPID" = "com.virtualdeck.veedries"
-          node test-release-metadata.js
-          node test-veedries-edition.js
-
       - name: Install dependencies
         run: npm ci
 
       - name: Install ffmpeg (Raven TTS playback)
         run: choco install ffmpeg -y
 
-      - name: Stage Raven + publish Veedries channel
+      - name: Run tests
+        run: npm test
+
+      - name: Stage Raven + build NSIS
         env:
           AITUBER_ROOT: ${{ github.workspace }}/vendor/AITuber
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run build:win:publish:veedries
+        run: npm run build:win:veedries
 
-      - name: List dist artifacts
-        run: dir dist
+      - name: Verify artifacts
+        shell: bash
+        run: |
+          EXE="dist/VirtualDeck-Setup-${{ steps.meta.outputs.version }}-VeedriesEdition.exe"
+          test -f "$EXE"
+          test -f "$EXE.blockmap"
+          test -f dist/veedries.yml
+          if [ -f dist/latest.yml ]; then
+            echo "Refusing to publish: build produced latest.yml"
+            exit 1
+          fi
+          grep -q "$(basename "$EXE")" dist/veedries.yml
 
-      - name: Upload Veedries build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: Veedries-release-${{ github.run_number }}
-          path: |
-            dist/*.exe
-            dist/*.blockmap
-            dist/*.yml
-          if-no-files-found: error
+      - name: Publish Veedries prerelease
+        shell: bash
+        env:
+          VER: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          EXE="dist/VirtualDeck-Setup-$VER-VeedriesEdition.exe"
+          gh release create "$TAG" "$EXE" "$EXE.blockmap" dist/veedries.yml \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --latest=false \
+            --title "Virtualdeck Veedries edition $VER" \
+            --notes "Veedries edition $VER. For Veedries installs only; regular VirtualDeck updates ignore this release."

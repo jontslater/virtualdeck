@@ -154,16 +154,16 @@ process.on('unhandledRejection', (reason) => {
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.allowDowngrade = false;
-// Veedries edition uses its own update channel (veedries.yml) so main VirtualDeck
-// installs reading latest.yml never receive Veedries builds, and vice versa.
+// Veedries edition reads only veedries.yml from veedries-v* prereleases.
+let veedriesFeedReady = false;
 try {
-  const { isVeedriesEdition, getEdition } = require('./lib/edition');
+  const { isVeedriesEdition } = require('./lib/edition');
   if (isVeedriesEdition()) {
-    autoUpdater.channel = getEdition().id || 'veedries';
-    autoUpdater.allowPrerelease = true;
+    require('./lib/veedries-update-feed').configureVeedriesUpdater(autoUpdater);
+    veedriesFeedReady = true;
   }
 } catch (err) {
-  console.warn('[Updater] Could not set Veedries channel:', err && err.message);
+  console.warn('[Updater] Could not set Veedries feed; updates disabled:', err && err.message);
 }
 
 let appUpdater;
@@ -452,7 +452,6 @@ try {
     broadcastToAllRenderers: (channel, payload) => broadcastToAllRenderers(channel, payload),
     openExternal: (url) => shell.openExternal(url),
     safeStorage,
-
     getTwitchConnected: () => {
       try {
         const connected = Boolean(twitchClient && twitchClient.readyState && twitchClient.readyState() === 'OPEN');
@@ -6762,8 +6761,11 @@ function beginTwitchChatClient({ username, oauth, clientId, connectGeneration })
         chatGamesService.onTwitchChatMessage({
           user: tags.username,
           displayName: tags['display-name'] || tags.username,
+          id: tags.id,
+          timestamp: Number(tags['tmi-sent-ts']) || Date.now(),
           message,
           badges: tags.badges || {},
+          gift: tags.bits ? { type: 'bits', amount: Number(tags.bits) } : null,
         });
       } catch (err) {
         console.warn('[ChatGames] Twitch hook failed:', err && err.message);
@@ -8373,6 +8375,8 @@ function initAppUpdater() {
     getPreferences: getStoredPreferences,
     sendToRenderer: sendUpdateEventToRenderer,
     isPackaged: () => app.isPackaged,
+    veedries: true,
+    feedUnavailable: !veedriesFeedReady,
   });
   return appUpdater;
 }
@@ -9387,6 +9391,12 @@ app.whenReady().then(() => {
         updateJarvisContext();
       }
     } catch (e) { console.warn('save-preferences failed', e); }
+  });
+
+  ipcMain.on('install-update', () => {
+    try {
+      initAppUpdater().installNow();
+    } catch (e) { console.warn('install-update failed', e); }
   });
 
   // Handle manual check for updates from renderer

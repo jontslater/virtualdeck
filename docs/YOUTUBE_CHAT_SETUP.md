@@ -30,15 +30,21 @@ Chat Games can ingest YouTube Live chat alongside Twitch and TikTok. You create 
 
 Optional: paste an **API key** for public live chat / video lookups without finding “my” broadcast.
 
-Credentials and tokens are stored under the app userData folder (`chat-games-youtube.json`) with the same portable-secret encryption used for Twitch (OS safeStorage when available, AES-GCM fallback otherwise). They are not written into `chat-games-config.json`.
+Credentials and tokens are kept in `chat-games-youtube.json` in the app's user data folder, wrapped with the same helper Twitch tokens use. In packaged builds that helper derives its key from the file path, so treat the file as private.
 
 ## Quota
 
-Default YouTube Data API quota is **10,000 units/day**. `liveChatMessages.list` costs **5 units** per poll. The app honors `pollingIntervalMillis` and backs off hard on `quotaExceeded`. The panel shows a short quota message when limits are hit.
+Default YouTube Data API quota is **10,000 units/day**. `liveChatMessages.list` costs **5 units** per poll. The app waits at least 8 seconds between polls, or longer when YouTube asks. That is about 2,250 units per hour, roughly 4 hours of chat per day. On `quotaExceeded` it pauses for 15 minutes and shows a message in the panel. Network errors retry with increasing backoff, and polling stops when the broadcast ends.
 
 ## Limits / verification
 
-- Apps in **Testing** only work for listed test users.
+- Apps in **Testing** only work for listed test users, and Google expires their sign-in after 7 days.
 - Publishing the OAuth app for arbitrary streamers may require Google verification for sensitive YouTube scopes.
 - Private / members-only chat needs OAuth (API key is not enough).
-- `liveChatMessages.streamList` is not relied on; the client uses list + polling for compatibility.
+- The client polls with `liveChatMessages.list`. It does not use `streamList`.
+
+## Building games on the unified stream
+
+- `service.onMessage(fn)` delivers every normalized message from all enabled platforms.
+- `service.guessStream` (or `createGuessStream()`) turns each plain message into a `guess` event with per-user rate limiting and dedupe. `startRound(answer)` emits one `winner` event for the first correct answer on any platform.
+- Pass `requireJoin: true` to `createGuessStream()` for games that need `!join` first.

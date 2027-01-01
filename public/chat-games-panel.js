@@ -149,16 +149,23 @@
     if (userInput && document.activeElement !== userInput) {
       userInput.value = cfg.tiktokUsername || '';
     }
-    const ytUrl = $('cg-yt-video-url');
-    if (ytUrl && document.activeElement !== ytUrl) {
-      ytUrl.value = cfg.youtubeVideoUrl || '';
-    }
+    // Only overwrite these inputs when the saved value changes, so status ticks keep typed text.
+    const syncInput = (id, value) => {
+      const el = $(id);
+      if (!el || el.dataset.saved === (value || '')) return;
+      el.dataset.saved = value || '';
+      el.value = value || '';
+    };
+    syncInput('cg-yt-video-url', cfg.youtubeVideoUrl);
 
     const ytCreds = status.youtubeCredentials || (status.platforms && status.platforms.youtube && status.platforms.youtube.credentials) || {};
-    const clientIdInput = $('cg-yt-client-id');
-    if (clientIdInput && document.activeElement !== clientIdInput) {
-      clientIdInput.value = ytCreds.clientId || '';
-    }
+    syncInput('cg-yt-client-id', ytCreds.clientId);
+    const secretInput = $('cg-yt-client-secret');
+    if (secretInput) secretInput.placeholder = ytCreds.hasClientSecret ? 'Client Secret saved' : 'OAuth Client Secret';
+    const keyInput = $('cg-yt-api-key');
+    if (keyInput) keyInput.placeholder = ytCreds.hasApiKey ? 'API key saved' : 'API key (optional, public chat)';
+    const oauthBtn = $('cg-yt-oauth-btn');
+    if (oauthBtn) oauthBtn.textContent = ytCreds.hasRefreshToken ? 'Signed in (sign in again)' : 'Sign in with Google';
 
     const durationSelect = $('cg-round-duration');
     const durationSec =
@@ -189,14 +196,14 @@
     const tiktok = (status.platforms && status.platforms.tiktok) || status.tiktok || {};
     const youtube = (status.platforms && status.platforms.youtube) || status.youtube || {};
 
-    setDot('cg-dot-twitch', tw.status || 'idle');
+    setDot('cg-dot-twitch', tw.enabled === false ? 'off' : tw.status || 'idle');
     setDot('cg-dot-tiktok', tiktok.status || 'idle');
     setDot('cg-dot-youtube', youtube.status || 'idle');
 
     const twPill = $('cg-twitch-pill');
     if (twPill) {
-      twPill.textContent = tw.status || 'idle';
-      twPill.className = `cg-status-pill ${tw.status === 'connected' ? 'on' : tw.status === 'error' ? 'err' : 'off'}`;
+      twPill.textContent = tw.enabled === false ? 'off' : tw.status || 'idle';
+      twPill.className = `cg-status-pill ${tw.enabled !== false && tw.status === 'connected' ? 'on' : tw.status === 'error' ? 'err' : 'off'}`;
     }
     const tkPill = $('cg-tiktok-pill');
     if (tkPill) {
@@ -207,7 +214,7 @@
     }
     const ytPill = $('cg-youtube-pill');
     if (ytPill) {
-      ytPill.textContent = youtube.status || 'idle';
+      ytPill.textContent = String(youtube.status || 'idle').replace('_', ' ');
       ytPill.className = `cg-status-pill ${
         youtube.status === 'connected' ? 'on' : youtube.status === 'error' || youtube.status === 'auth_required' ? 'err' : 'off'
       }`;
@@ -249,7 +256,7 @@
     if (wg.winner) {
       setText(
         'cg-word-winner',
-        `Winner: ${wg.winner.displayName || wg.winner.user} (${wg.winner.platform}) — ${wg.winner.word}`,
+        `Winner: ${wg.winner.label || `${wg.winner.displayName || wg.winner.user} (${wg.winner.platform})`} — ${wg.winner.word}`,
       );
     } else {
       setText('cg-word-winner', '');
@@ -348,20 +355,26 @@
     });
     $('cg-disconnect-tiktok-btn')?.addEventListener('click', () => void control('disconnect-tiktok'));
 
-    $('cg-yt-save-creds-btn')?.addEventListener('click', () => {
-      void control('youtube-save-credentials', {
+    const saveYouTubeCreds = async () => {
+      const result = await control('youtube-save-credentials', {
         clientId: $('cg-yt-client-id')?.value || '',
         clientSecret: $('cg-yt-client-secret')?.value || '',
         apiKey: $('cg-yt-api-key')?.value || '',
       });
-    });
-    $('cg-yt-oauth-btn')?.addEventListener('click', () => void control('youtube-oauth'));
+      if (result && result.success) {
+        $('cg-yt-client-secret').value = '';
+        $('cg-yt-api-key').value = '';
+      }
+      return result;
+    };
+    $('cg-yt-save-creds-btn')?.addEventListener('click', () => void saveYouTubeCreds());
+    $('cg-yt-oauth-btn')?.addEventListener('click', () =>
+      void saveYouTubeCreds().then(() => control('youtube-oauth')),
+    );
     $('cg-yt-signout-btn')?.addEventListener('click', () => void control('youtube-sign-out'));
     $('cg-yt-connect-btn')?.addEventListener('click', () => {
       const videoUrl = ($('cg-yt-video-url')?.value || '').trim();
-      void savePartial({ youtubeVideoUrl: videoUrl }).then(() =>
-        control('connect-youtube', { videoUrl }),
-      );
+      void saveYouTubeCreds().then(() => control('connect-youtube', { videoUrl }));
     });
     $('cg-yt-disconnect-btn')?.addEventListener('click', () => void control('disconnect-youtube'));
 
@@ -397,6 +410,19 @@
         applyStatus(status);
       });
     }
+    // Twitch connection changes happen outside Chat Games, so poll while the panel is open.
+    setInterval(() => {
+      const modal = $('chat-games-panel-modal');
+      if (!modal || modal.classList.contains('hidden') || !api('chatGamesGetStatus')) return;
+      Promise.resolve(api('chatGamesGetStatus')())
+        .then((status) => {
+          const prev = state.status && state.status.platforms && state.status.platforms.twitch;
+          const next = status && status.platforms && status.platforms.twitch;
+          if (next && (!prev || prev.status !== next.status)) applyStatus(status);
+        })
+        .catch(() => {});
+    }, 4000);
+
     if (api('onChatGamesChat')) {
       api('onChatGamesChat')((payload) => {
         if (payload && payload.feed) renderFeed(payload.feed);

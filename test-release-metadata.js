@@ -18,6 +18,7 @@ assert.strictEqual(build.publish.repo, 'virtualdeck');
 // Veedries friend edition publishes veedries.yml — never overwrite main latest.yml from this branch.
 if (build.appId === 'com.virtualdeck.veedries') {
   assert.strictEqual(build.publish.channel, 'veedries', 'Veedries builds must use publish.channel=veedries');
+  assert.strictEqual(build.publish.releaseType, 'prerelease');
   assert.ok(
     fs.existsSync(path.join(__dirname, '.github', 'workflows', 'release-veedries.yml')),
     'release-veedries.yml must exist',
@@ -49,6 +50,10 @@ assert.ok(
   String(scripts['build:win:with-raven']).includes('--publish never'),
   'build:win:with-raven must pass --publish never for test-installer and local builds',
 );
+if (build.appId === 'com.virtualdeck.veedries') {
+  assert.ok(scripts['build:win:publish'].includes('refuse-main-publish'));
+  assert.ok(scripts['build:win:publish:raven'].includes('refuse-main-publish'));
+} else {
 assert.ok(
   String(scripts['build:win:publish']).includes('--publish always'),
   'tag release must use build:win:publish with --publish always',
@@ -57,6 +62,7 @@ assert.ok(
   String(scripts['build:win:publish:raven']).includes('--publish always'),
   'tag release with Raven must use build:win:publish:raven with --publish always',
 );
+}
 
 const versioningDoc = path.join(__dirname, 'docs', 'VERSIONING.md');
 assert.ok(fs.existsSync(versioningDoc), 'docs/VERSIONING.md must exist');
