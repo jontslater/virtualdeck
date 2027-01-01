@@ -1,77 +1,15 @@
-@font-face{font-family:DancingScript;src:url(/chat-games-styles//chat-games-styles/assets/DancingScript-Bold.ttf) format('truetype');font-weight:700;font-style:normal}
-@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Pixelify+Sans:wght@700&display=swap');
-/* Chat Games overlay style tokens — override for per-streamer colors. */
-:root{
-  --cg-accent:#41c4ec;
-  --cg-accent-2:#f4ce25;
-  --cg-panel:#1e1b38f2;
-  --cg-ink:#080711;
-  --cg-text:#e2dfef;
-  --cg-header:#332066;
-  --cg-twitch:#9146ff;
-  --cg-tiktok:#fe2c55;
-  --cg-youtube:#ee2233;
-}
-
-html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
-#cg-scene{position:relative;width:1920px;height:1080px;overflow:hidden}
-.cg-style-root{position:relative;width:1920px;height:1080px}
-
-@font-face{font-family:"VeedriesScript";src:url("/chat-games-styles/assets/DancingScript-Bold.ttf");font-weight:700}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:1920px;height:1080px;overflow:hidden}
-body{position:relative;background:#10132e;color:#fff;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
-.bg,.scene-front,
-.bg svg,.scene-front svg{width:100%;height:100%;display:block}
-
-
-
-svg{display:block;width:100%;height:100%}
-.badge{--badge-bg:#9146ff;display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:6px;background:var(--badge-bg);color:#fff;vertical-align:middle;font-size:14px;line-height:1}
-.badge svg{width:19px;height:19px}
-.badge.tiktok{--badge-bg:#11121b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
-.badge.youtube{--badge-bg:#ee2233}
-.badge.labeled{width:auto;padding:0 9px 0 6px;gap:6px;font-weight:700;letter-spacing:0;text-transform:none}
-.logo{display:inline-flex;flex:none;width:52px;height:65px}
-.chat{position:absolute;z-index:3}
-.feed{display:flex;flex-direction:column}
-.msg{--p:#a970ff;position:relative;display:flex;align-items:center}
-.msg.tiktok{--p:#ff5c8a}.msg.youtube{--p:#ff626b}
-.avatar{display:none;flex:none;align-items:center;justify-content:center;width:46px;height:46px;height:46px;border-radius:50%;color:#28213d;font-weight:800;font-size:21px}
-.body{width:100%;min-width:0}
-.who{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;vertical-align:middle}
-.user{font-weight:800;color:var(--p)}
-.super-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.amount{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;font-weight:800}
-.super-label{font-size:14px;letter-spacing:.1em}
-.correct{font-size:16px;font-weight:800;white-space:nowrap}
-.rank{margin-left:auto;font:700 17px "JetBrains Mono",monospace;white-space:nowrap}
-.game,.winner{position:absolute;z-index:3}
-.lettertiles{display:flex;gap:8px}
-.lettertiles span{display:flex;align-items:center;justify-content:center;width:57px;height:66px;font-weight:800;font-size:36px}
-.legend{display:flex;align-items:center;gap:20px}
-.legend .item{display:flex;align-items:center;gap:8px}
-.legend .badge{width:24px;height:24px;border-radius:5px}
-.legend .badge svg{width:16px;height:16px}
-.live{display:inline-flex;align-items:center;gap:8px}
-.live:before{content:"";width:9px;height:9px;border-radius:50%;background:#c2fe13}
-.header{display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:14px}
-.trophy{display:inline-flex;flex:none;width:76px;height:76px}
-
-
-.right-label{left:auto;right:48px}
-
+/* Chat Games overlay style: cards. Override --cg-* tokens for per-streamer colors. */
+:root{--cg-accent:#9146ff;--cg-highlight:#ffe18a;--cg-panel:#182033;--cg-success:#67e8bd}
 body{font-family:Manrope,sans-serif}
 .chat{left:64px;bottom:104px;width:700px}
 .header{margin-bottom:18px;padding:0 4px}
-.brand h2{font:800 32px "Plus Jakarta Sans";letter-spacing:-.03em;text-shadow:0 2px 12px #000}
+.brand h2{font:800 32px "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em;text-shadow:0 2px 12px #000}
 .brand p{font-size:17px;color:#d7dbea;margin-top:3px}
 .live{padding:9px 14px;border-radius:30px;background:#111827cc;border:1px solid #ffffff20;font-size:14px;letter-spacing:.1em;font-weight:800}
 .header .logo{width:44px;height:55px}
 .feed{gap:10px}
 .msg{gap:14px;padding:11px 18px 11px 14px;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--p) 19%,#171c2eee),#151a2be8 65%);border:1px solid color-mix(in srgb,var(--p) 40%,transparent);border-left:5px solid var(--p);box-shadow:0 8px 24px #0003;backdrop-filter:blur(14px)}
-.msg.twitch{--p:#ad7bff}.msg.tiktok{--p:#45dfe8}.msg.youtube{--p:#ff6670}
+.msg.twitch{--p:var(--cg-twitch,#ad7bff)}.msg.tiktok{--p:var(--cg-tiktok,#45dfe8)}.msg.youtube{--p:var(--cg-youtube,#ff6670)}
 .avatar{display:flex;width:44px;height:44px;border-radius:13px;font-size:20px;background:color-mix(in srgb,var(--p) 23%,#202438)!important;color:#fff}
 .who{gap:8px;margin-bottom:3px}
 .badge{width:23px;height:23px;border-radius:50%}
@@ -86,25 +24,29 @@ body{font-family:Manrope,sans-serif}
 .super .text{color:#32283a;font-size:21px}
 .amount{font-size:21px;color:#30233b}
 .super-label{padding:5px 8px;background:#30243e;color:#ffe9a6;border-radius:6px;font-size:12px}
-.msg.win{padding-right:16px;background:linear-gradient(100deg,#174e48f5,#143632f2);border-color:#67e8bd;border-left-color:#67e8bd}
+.msg.win{padding-right:16px;background:linear-gradient(100deg,#174e48f5,#143632f2);border-color:var(--cg-success);border-left-color:var(--cg-success)}
 .msg.win .user{color:#9af5d3}
 .correct{display:block;position:absolute;right:20px;top:50%;transform:translateY(-50%);color:#12362d;background:#a0f2d2;padding:7px 12px;border-radius:30px;font-size:15px}
 .platform-strip{display:flex;gap:10px;margin-top:16px}
 .badge.labeled{height:34px;border-radius:30px;font-size:15px;padding:0 13px 0 10px}
 .badge.labeled.tiktok{box-shadow:inset 0 0 0 1px #ffffff55}
-.game{right:76px;top:76px;width:1000px;padding:30px 34px;border-radius:28px;background:#182033e8;border:1px solid #ffffff26;box-shadow:0 24px 70px #0006;backdrop-filter:blur(20px)}
+.game{right:76px;top:76px;width:1000px;padding:30px 34px;border-radius:28px;background:color-mix(in srgb,var(--cg-panel) 91%,transparent);border:1px solid #ffffff26;box-shadow:0 24px 70px #0006;backdrop-filter:blur(20px)}
 .game-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.game h2{font:800 36px "Plus Jakarta Sans";letter-spacing:-.03em}
+.game h2{font:800 36px "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em}
 .pill{border-radius:30px;background:#ffffff12;padding:8px 15px;color:#dbe5f2;font-size:16px;font-weight:700;border:1px solid #ffffff15}
 .game>p{font-size:20px;color:#d1d7e6;margin-bottom:24px}
-.lettertiles{justify-content:space-between}
-.lettertiles span{width:81px;height:78px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff20;color:#fff;font:800 38px "Plus Jakarta Sans"}
+.lettertiles{justify-content:center}
+.lettertiles span{width:81px;height:78px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff20;color:#fff;font:800 38px "Plus Jakarta Sans",sans-serif}
 .winner{right:130px;top:448px;width:850px;border-radius:28px;padding:32px;background:#f7f5ff;color:#201d36;box-shadow:0 28px 80px #0008;display:flex;gap:26px;align-items:center;overflow:hidden}
-.winner:before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#9146ff,#25dce5 50%,#ff5364)}
-.trophy-wrap{width:112px;height:112px;border-radius:28px;background:#ffe18a;color:#6c4811;display:flex;align-items:center;justify-content:center;flex:none}
+.winner:before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,var(--cg-accent),#25dce5 50%,#ff5364)}
+.trophy-wrap{width:112px;height:112px;border-radius:28px;background:var(--cg-highlight);color:#6c4811;display:flex;align-items:center;justify-content:center;flex:none}
 .kicker{font-size:15px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#655d7d;margin-bottom:10px}
-.winner h1{font:800 39px "Plus Jakarta Sans";letter-spacing:-.035em;white-space:nowrap}
+.winner h1{font:800 39px "Plus Jakarta Sans",sans-serif;letter-spacing:-.035em;white-space:nowrap}
 .winner p{margin-top:12px;font-size:20px;color:#514b65}
-
-
 .logo{width:48px;height:60px}
+.ranks{--row:#ffffff0d;--radius:12px;margin-top:22px}
+.lettertiles span{flex:0 1 81px}
+.game h2 .round-sub{color:#aeb8ce;font-weight:500}
+.game-top{gap:16px}
+.game-top .cg-timer{margin-left:auto}
+.msg.win .body{padding-right:120px}

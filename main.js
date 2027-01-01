@@ -447,6 +447,7 @@ let chatGamesService = null;
 try {
   chatGamesService = createChatGamesService({
     configPath: chatGamesConfigPath,
+    overlayBrand: isVeedriesEdition() ? getEdition().chatOverlayBrand : null,
     getOverlayClients: () => overlayClients,
     getMainWindow: () => win,
     getOverlayPort: () => overlayServerPort || 8080,
@@ -1815,18 +1816,19 @@ function startOverlayServer() {
         res.end(data);
       });
     } else if (url.pathname.startsWith('/chat-games-styles/')) {
-      const rel = decodeURIComponent(url.pathname.replace('/chat-games-styles/', ''));
-      if (rel.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
-      const filePath = path.join(__dirname, 'overlays', 'chatGamesStyles', rel);
+      let rel = '';
+      try { rel = decodeURIComponent(url.pathname.slice('/chat-games-styles/'.length)); } catch { rel = ''; }
+      const stylesDir = path.join(__dirname, 'overlays', 'chatGamesStyles');
+      const filePath = path.resolve(stylesDir, rel);
+      if (!rel || !filePath.startsWith(stylesDir + path.sep)) { res.writeHead(400); res.end('bad path'); return; }
       fs.readFile(filePath, (err, data) => {
         if (err) { res.writeHead(404); res.end('Not found'); return; }
         const ext = path.extname(filePath).toLowerCase();
-        const type = ext === '.css' ? 'text/css' : ext === '.js' ? 'application/javascript' : ext === '.svg' ? 'image/svg+xml' : ext === '.ttf' ? 'font/ttf' : 'application/octet-stream';
+        const type = ext === '.css' ? 'text/css' : ext === '.js' ? 'application/javascript' : ext === '.svg' ? 'image/svg+xml' : ext === '.ttf' ? 'font/ttf' : ext === '.woff2' ? 'font/woff2' : 'application/octet-stream';
         res.writeHead(200, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' });
         res.end(data);
       });
     } else if (url.pathname === '/subathon-overlay.js') {
-
       const jsPath = path.join(__dirname, 'overlays', 'subathonOverlay', 'subathon-overlay.js');
       fs.readFile(jsPath, (err, data) => {
         if (err) {
@@ -2084,6 +2086,14 @@ function startOverlayServer() {
       ws.send(JSON.stringify(payload));
     } catch (hydrationErr) {
       console.warn('Failed to send hydration state on connect:', hydrationErr.message || hydrationErr);
+    }
+
+    if (overlayName === 'chat-games' && chatGamesService) {
+      try {
+        for (const msg of chatGamesService.getOverlayInitMessages()) ws.send(JSON.stringify(msg));
+      } catch (cgErr) {
+        console.warn('Failed to send Chat Games state on connect:', cgErr.message || cgErr);
+      }
     }
 
     if (overlayName === 'se-widget' && seWidgetService) {
@@ -4025,6 +4035,7 @@ ipcMain.handle('chat-games-get-overlay-url', async () => {
     wordGuess: chatGamesService.getWordGuessOverlayUrl(),
     leaderboard: chatGamesService.getLeaderboardOverlayUrl(),
     combinedChat: chatGamesService.getCombinedChatOverlayUrl(),
+    scene: chatGamesService.getSceneOverlayUrl(),
     url: chatGamesService.getOverlayUrl(),
   };
 });

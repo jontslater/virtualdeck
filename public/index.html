@@ -2306,7 +2306,7 @@
           </label>
         </div>
         <div class="cg-style-picker" style="margin-bottom: 14px;">
-          <label for="cg-overlay-style" style="font-weight:600; margin-right:8px;">Chat overlay style</label>
+          <label for="cg-overlay-style" style="font-weight:600; margin-right:8px;">Overlay style</label>
           <select id="cg-overlay-style" class="preference-input">
             <option value="clean">Clean</option>
             <option value="cards">Platform Cards</option>
@@ -2314,7 +2314,7 @@
             <option value="arcade">Arcade Neon</option>
             <option value="cozy">Cozy Corner</option>
           </select>
-          <span id="cg-style-hint" style="font-size:12px; color: var(--text-secondary); margin-left:8px;">Default Clean. OBS URL adds ?style=…</span>
+          <span id="cg-style-hint" style="font-size:12px; color: var(--text-secondary); margin-left:8px;">Overlays update live. Add ?style=clean to an OBS URL to lock that source to this style.</span>
         </div>
         <div class="cg-overlay-urls" style="margin-bottom: 14px;">
           <p class="url-display" style="margin-bottom: 8px">
@@ -2329,17 +2329,17 @@
             <button type="button" id="cg-copy-leaderboard-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
             <button type="button" id="cg-open-leaderboard-btn" class="action-btn secondary">Open overlay window</button>
           </p>
-          <p class="url-display" style="margin-bottom: 0">
+          <p class="url-display" style="margin-bottom: 8px">
             Combined Chat:
             <span id="cg-combined-chat-url">http://127.0.0.1:8080/combined-chat</span>
             <button type="button" id="cg-copy-combined-chat-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
             <button type="button" id="cg-open-combined-chat-btn" class="action-btn secondary">Open overlay window</button>
           </p>
-          <p class="url-display" style="margin-bottom: 8px">
-            Scene (chat + word guess):
-            <span id="cg-scene-url">http://127.0.0.1:8080/chat-games-scene?style=clean</span>
+          <p class="url-display" style="margin-bottom: 0">
+            Full scene, 1920×1080 (chat + Word Guess):
+            <span id="cg-scene-url">http://127.0.0.1:8080/chat-games-scene</span>
             <button type="button" id="cg-copy-scene-url-btn" class="action-btn secondary" style="margin-left: 8px">Copy</button>
-            <button type="button" id="cg-open-scene-btn" class="action-btn secondary">Open</button>
+            <button type="button" id="cg-open-scene-btn" class="action-btn secondary">Open overlay window</button>
           </p>
 
         </div>

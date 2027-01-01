@@ -4,24 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Word Guess Overlay</title>
-  <link rel="stylesheet" href="/chat-games-overlay.css" />
+  <link rel="stylesheet" href="/chat-games-styles/base.css" />
   <link id="cg-style-sheet" rel="stylesheet" href="/chat-games-styles/clean.css" />
+  <link rel="stylesheet" href="/chat-games-overlay.css" />
 </head>
-<body data-style="clean" class="cg-source-word">
-  <section class="game" id="cg-stage">
-    <div class="game-top">
-      <span id="cg-brand">Word Guess</span>
-      <span class="game-status" id="cg-round-status">Idle</span>
-    </div>
-    <div class="game-main">
-      <p class="cg-sub" id="cg-sub">Waiting for the streamer to start a round…</p>
-      <div class="cg-timer" id="cg-timer" aria-live="polite">3:00</div>
-      <div class="lettertiles" id="cg-lettertiles" hidden></div>
-      <ol id="cg-top-guesses" class="ranks cg-guess-list"></ol>
-    </div>
-  </section>
-  <section class="winner" id="cg-winner" hidden></section>
+<body data-mode="game">
+  <div class="cg-stage"><span id="cg-timer" hidden></span></div>
   <script src="/chat-games-styles/registry.js"></script>
+  <script src="/chat-games-styles/renderer.js"></script>
   <script src="/chat-games-overlay.js"></script>
 </body>
 </html>

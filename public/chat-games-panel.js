@@ -188,13 +188,16 @@
       status.leaderboardOverlayUrl || 'http://127.0.0.1:8080/leaderboard',
     );
     const styleSelect = $('cg-overlay-style');
-    if (styleSelect && document.activeElement !== styleSelect) {
-      styleSelect.value = status.overlayStyle || cfg.overlayStyle || 'clean';
+    const style = status.overlayStyle || cfg.overlayStyle || 'clean';
+    if (styleSelect) {
+      for (const s of status.overlayStyles || []) {
+        const opt = [...styleSelect.options].find((o) => o.value === s.id);
+        if (opt && opt.textContent !== s.label) opt.textContent = s.label;
+      }
+      if (document.activeElement !== styleSelect) styleSelect.value = style;
     }
-    setText(
-      'cg-scene-url',
-      status.sceneOverlayUrl || `http://127.0.0.1:8080/chat-games-scene?style=${status.overlayStyle || 'clean'}`,
-    );
+    setText('cg-scene-url', status.sceneOverlayUrl || 'http://127.0.0.1:8080/chat-games-scene');
+    setText('cg-style-hint', `Overlays update live. Add ?style=${style} to an OBS URL to lock that source to this style.`);
     setText(
       'cg-combined-chat-url',
       status.combinedChatOverlayUrl || 'http://127.0.0.1:8080/combined-chat',

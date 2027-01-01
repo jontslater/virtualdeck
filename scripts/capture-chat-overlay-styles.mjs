@@ -1,93 +1,167 @@
+// Drives the real Chat Games service over WebSocket and checks every overlay style for clipping and overlap.
+// VD_STYLE_SHOTS=dir  VD_STYLE_BACKDROP=optional HTML file whose .bg/.scene-front/.vignette sit behind the overlay.
 import http from 'http';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(__dirname, '..');
-const outDir = process.env.VD_STYLE_SHOTS || '/opt/cursor/artifacts/chat-overlay-styles';
+const require = createRequire(import.meta.url);
+const WebSocket = require('ws');
+const { createChatGamesService } = require('../lib/chat-games/service');
+const { getEdition } = require('../lib/edition');
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = process.env.VD_STYLE_SHOTS || path.join(os.tmpdir(), 'chat-overlay-styles');
 fs.mkdirSync(outDir, { recursive: true });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-shots-'));
 
-const mime = {
-  '.html': 'text/html',
-  '.js': 'application/javascript',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.ttf': 'font/ttf',
+const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const routes = {
+  '/chat-games-scene': 'chatGamesScene/index.html',
+  '/chat-games-scene.js': 'chatGamesScene/chat-games-scene.js',
+  '/chat-games': 'chatGamesOverlay/index.html',
+  '/chat-games-overlay.js': 'chatGamesOverlay/chat-games-overlay.js',
+  '/chat-games-overlay.css': 'chatGamesOverlay/chat-games-overlay.css',
+  '/combined-chat': 'combinedChatOverlay/index.html',
+  '/combined-chat-overlay.js': 'combinedChatOverlay/combined-chat-overlay.js',
+  '/combined-chat-overlay.css': 'combinedChatOverlay/combined-chat-overlay.css',
+  '/leaderboard': 'leaderboardOverlay/index.html',
+  '/leaderboard-overlay.js': 'leaderboardOverlay/leaderboard-overlay.js',
+  '/leaderboard-overlay.css': 'leaderboardOverlay/leaderboard-overlay.css',
 };
-
-function mapUrl(urlPath) {
-  if (urlPath === '/chat-games-scene' || urlPath.startsWith('/chat-games-scene?')) {
-    return path.join(root, 'overlays/chatGamesScene/index.html');
-  }
-  if (urlPath === '/chat-games-scene.js') return path.join(root, 'overlays/chatGamesScene/chat-games-scene.js');
-  if (urlPath.startsWith('/chat-games-styles/')) {
-    return path.join(root, 'overlays/chatGamesStyles', decodeURIComponent(urlPath.replace('/chat-games-styles/', '').split('?')[0]));
-  }
-  return null;
-}
-
 const server = http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://127.0.0.1');
-  const file = mapUrl(u.pathname === '/chat-games-scene' ? '/chat-games-scene' : u.pathname);
-  if (!file || !fs.existsSync(file)) {
-    res.writeHead(404);
-    res.end('not found ' + u.pathname);
-    return;
-  }
-  const ext = path.extname(file);
-  res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
+  const p = new URL(req.url, 'http://x').pathname;
+  const rel = routes[p] || (p.startsWith('/chat-games-styles/') ? `chatGamesStyles/${p.slice(19)}` : null);
+  const file = rel && path.join(root, 'overlays', rel);
+  if (!file || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
   res.end(fs.readFileSync(file));
 });
+const wss = new WebSocket.Server({ server });
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
 
-await new Promise((r) => server.listen(8791, '127.0.0.1', r));
+const ranks = { lighthouse: 1, ocean: 184, tide: 42, waves: 17, harbor: 3, beacon: 5, coast: 9, shore: 11, ship: 20, sailor: 25, sea: 30, rock: 50, lamp: 60 };
+const service = createChatGamesService({
+  configPath: path.join(tmp, 'c.json'),
+  getOverlayClients: () => wss.clients,
+  getOverlayPort: () => port,
+  overlayBrand: getEdition().chatOverlayBrand,
+  prepareRoundRanks: async () => ({ ok: true, ranks, method: 'test', source: 'test' }),
+  rankGuessRemote: async () => ({ rank: 99 }),
+});
+wss.on('connection', (ws) => service.getOverlayInitMessages().forEach((m) => ws.send(JSON.stringify(m))));
+await service.saveConfig({ enabled: true });
+const say = (platform, user, message, gift) => service._ingestChat({ platform, user, displayName: user, message, gift });
+
+let backdrop = '<style>html{background:linear-gradient(160deg,#343465,#172c40)}</style>';
+if (process.env.VD_STYLE_BACKDROP) {
+  const src = fs.readFileSync(process.env.VD_STYLE_BACKDROP, 'utf8');
+  const css = src.match(/<style>([\s\S]*?)<\/style>/)[1].split('\n').filter((l) => /^\.(bg|scene-front|vignette)/.test(l)).join('\n');
+  const body = src.split('<body>')[1].split('<section class="chat">')[0];
+  backdrop = `<style>${css}</style>${body}`;
+}
+
 const browser = await chromium.launch();
 const styles = ['clean', 'cards', 'glow', 'arcade', 'cozy'];
 const report = [];
-for (const style of styles) {
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  await page.goto(`http://127.0.0.1:8791/chat-games-scene?style=${style}&demo=1`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
-  const shot = path.join(outDir, `style-${style}.png`);
-  await page.screenshot({ path: shot, fullPage: false });
-  // Clip / overlap checks: bounding boxes of key regions
-  const boxes = await page.evaluate(() => {
-    const pick = (sel) => {
-      const el = document.querySelector(sel);
-      if (!el || el.hidden) return null;
-      const r = el.getBoundingClientRect();
-      return { sel, x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom };
-    };
-    return {
-      chat: pick('.chat'),
-      game: pick('.game'),
-      winner: pick('.winner'),
-      viewport: { w: innerWidth, h: innerHeight },
-    };
-  });
+
+function inspect() {
   const issues = [];
-  for (const key of ['chat', 'game', 'winner']) {
-    const b = boxes[key];
-    if (!b) continue;
-    if (b.x < -1 || b.y < -1 || b.right > boxes.viewport.w + 1 || b.bottom > boxes.viewport.h + 1) {
-      issues.push(`${key} clips viewport`);
+  const vis = (el) => el && el.getClientRects().length > 0;
+  const box = (el) => el.getBoundingClientRect();
+  const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const regions = [...document.querySelectorAll('.chat,.game,.winner,.arcade-note,#lb-stage')].filter(vis);
+  regions.forEach((el, i) => {
+    const r = box(el);
+    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) issues.push(`${el.className || el.id} leaves viewport`);
+    regions.slice(i + 1).forEach((o) => { if (hit(r, box(o))) issues.push(`${el.className} overlaps ${o.className}`); });
+    for (const c of el.querySelectorAll('.msg,.lettertiles span,.game-top>*,.header>*,.footer>*,h1,p,.ranks li,.text,.amount,.rank,.correct,.legend')) {
+      if (!vis(c)) continue;
+      const b = box(c);
+      if (b.left < r.left - 2 || b.right > r.right + 2 || b.top < r.top - 2 || b.bottom > r.bottom + 2) issues.push(`${c.className || c.tagName} escapes ${el.className}`);
+      if (c.scrollWidth > c.clientWidth + 2 && c.clientWidth > 0 && !c.classList.contains('msg')) issues.push(`${c.className || c.tagName} overflows: ${c.textContent.slice(0, 30)}`);
     }
+  });
+  for (const m of document.querySelectorAll('.msg.win')) {
+    const c = m.querySelector('.correct');
+    const range = document.createRange();
+    range.selectNodeContents(m.querySelector('.text'));
+    if (vis(c) && hit(box(c), range.getBoundingClientRect())) issues.push('correct tag overlaps text');
   }
-  if (boxes.chat && boxes.game) {
-    const a = boxes.chat, b = boxes.game;
-    const overlap = !(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y);
-    // Chat and game intentionally share the 1920 canvas without overlap in mockups
-    if (overlap) issues.push('chat overlaps game');
-  }
-  if (boxes.winner && boxes.game) {
-    // Winner may sit over game area in mockups — allowed if fully inside viewport
-  }
-  report.push({ style, shot, boxes, issues });
-  console.log(style, issues.length ? `ISSUES ${issues.join('; ')}` : 'ok', shot);
-  await page.close();
+  if (!regions.length) issues.push('nothing rendered');
+  return { issues, messages: document.querySelectorAll('.msg').length, winner: document.querySelector('.winner h1')?.textContent || null };
 }
+
+async function check(phase, route, style, [width, height], shotName) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  await page.goto(`http://127.0.0.1:${port}${route}?style=${style}&still=1`, { waitUntil: 'networkidle' });
+  await page.evaluate((html) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:-1;overflow:hidden';
+    d.innerHTML = html;
+    document.body.prepend(d);
+    document.documentElement.style.background = '#1b1d3a';
+  }, backdrop);
+  await page.waitForTimeout(250);
+  const res = await page.evaluate(inspect);
+  res.issues.push(...errors);
+  if (shotName) await page.screenshot({ path: path.join(outDir, `${shotName}.png`) });
+  await page.close();
+  report.push({ phase, route, style, viewport: `${width}x${height}`, shot: shotName ? `${shotName}.png` : null, ...res });
+  console.log(phase, route, style, `${width}x${height}`, res.issues.length ? `ISSUES ${[...new Set(res.issues)].join('; ')}` : 'ok');
+}
+
+async function all(phase, shots) {
+  await Promise.all(styles.map(async (s) => {
+    await check(phase, '/chat-games-scene', s, [1920, 1080], shots ? `${shots}${s}` : null);
+    await check(phase, '/chat-games', s, [760, 640], shots ? `extra/word-${phase}-${s}` : null);
+    await check(phase, '/chat-games', s, [480, 720]);
+    await check(phase, '/combined-chat', s, [420, 720], phase === 'won' ? `extra/chat-${s}` : null);
+    if (phase === 'won') await check(phase, '/leaderboard', s, [420, 640], `extra/board-${s}`);
+  }));
+}
+fs.mkdirSync(path.join(outDir, 'extra'), { recursive: true });
+
+await all('idle');
+for (let i = 0; i < 4; i += 1) await service.control({ action: 'word-start', secretWord: 'lighthouse' });
+await say('twitch', 'MoonlitMomo', 'Hey Vee! Ready to play?');
+await say('tiktok', 'PebblePop', 'ocean');
+await say('youtube', 'SunnySideSam', "Love these word games! Here's a snack, Vee.", { type: 'superchat', amount: 5, currency: 'USD' });
+await say('twitch', 'CloverByte', 'tide');
+await say('tiktok', 'NeonNoodle', 'waves');
+await say('youtube', 'MapleMuffin', 'harbor');
+await all('active', 'extra/active-');
+await say('youtube', 'YTFan', 'lighthouse');
+await say('twitch', 'PixelPine', 'gg! I was so close to getting it');
+await all('won', 'style-');
+
+// Live picker change reaches an open overlay without a pinned style.
+const live = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+await live.goto(`http://127.0.0.1:${port}/chat-games-scene`);
+await live.waitForSelector('body[data-style=clean] .winner h1');
+await service.saveConfig({ overlayStyle: 'cozy' });
+await live.waitForSelector('body[data-style=cozy] .star');
+await live.close();
+
+await service.control({ action: 'word-start', secretWord: 'internationalization' });
+for (const [i, w] of ['beacon', 'coast', 'shore', 'ship', 'sailor', 'sea', 'rock', 'lamp'].entries()) await say('twitch', `VeryLongUsernameNumber${i}`, w);
+await say('tiktok', 'Chatty', 'This is a much longer chat message that has to wrap across several lines without breaking the layout of any style at all.');
+await all('stress-active');
+await say('tiktok', 'ExtraordinarilyLongName99', 'internationalization');
+await all('stress-won');
+
 await browser.close();
+await service.shutdown();
+wss.clients.forEach((c) => c.terminate());
 server.close();
+fs.rmSync(tmp, { recursive: true, force: true });
 fs.writeFileSync(path.join(outDir, 'style-shots.json'), JSON.stringify(report, null, 2));
-if (report.some((r) => r.issues.length)) process.exit(1);
+process.exit(report.some((r) => r.issues.length) ? 1 : 0);

@@ -1,6 +1,2 @@
-
-html,body{margin:0;background:transparent;overflow:hidden}
-body.cg-source-word .game{position:fixed!important;left:24px!important;right:24px!important;top:24px!important;width:auto!important}
-body.cg-source-word .winner{position:fixed!important;left:10%!important;right:10%!important;top:auto!important;bottom:8%!important;width:auto!important}
-.cg-timer{font:800 28px Rubik,sans-serif;margin:8px 0 12px;color:var(--cg-accent-2,#f4ce25)}
-.hidden{display:none!important}
+.cg-stage.solo{align-items:center}
+.cg-stage.solo .game,.cg-stage.solo .winner{max-width:1060px}

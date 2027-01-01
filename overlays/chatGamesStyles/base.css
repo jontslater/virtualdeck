@@ -1,0 +1,83 @@
+@font-face{font-family:"Bungee";src:url("assets/fonts/bungee-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Chakra Petch";src:url("assets/fonts/chakra-petch-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"Chakra Petch";src:url("assets/fonts/chakra-petch-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Chakra Petch";src:url("assets/fonts/chakra-petch-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Chakra Petch";src:url("assets/fonts/chakra-petch-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"Fredoka";src:url("assets/fonts/fredoka-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Manrope";src:url("assets/fonts/manrope-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Nunito";src:url("assets/fonts/nunito-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Outfit";src:url("assets/fonts/outfit-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Plus Jakarta Sans";src:url("assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Rubik";src:url("assets/fonts/rubik-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"CGScript";src:url("assets/DancingScript-Bold.ttf");font-weight:700;font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{position:relative;background:transparent;color:#fff;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.cg-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+body:not(.cg-ready) .cg-stage{visibility:hidden}
+.cg-stage svg,.logo img{display:block;width:100%;height:100%}
+.badge{--badge-bg:#9146ff;display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:6px;background:var(--badge-bg);color:#fff;vertical-align:middle;font-size:14px;line-height:1}
+.badge svg{width:19px;height:19px}
+.badge.tiktok{--badge-bg:#11121b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.badge.youtube{--badge-bg:#ee2233}
+.badge.labeled{width:auto;padding:0 9px 0 6px;gap:6px;font-weight:700;letter-spacing:0;text-transform:none}
+.logo{display:inline-flex;flex:none;width:52px;height:65px}
+.chat{position:absolute;z-index:3}
+.feed{display:flex;flex-direction:column}
+.msg{--p:#a970ff;position:relative;display:flex;align-items:center}
+.msg.tiktok{--p:#ff5c8a}.msg.youtube{--p:#ff626b}
+.avatar{display:none;flex:none;align-items:center;justify-content:center;width:46px;height:46px;height:46px;border-radius:50%;color:#28213d;font-weight:800;font-size:21px}
+.body{width:100%;min-width:0}
+.who{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;vertical-align:middle}
+.user{font-weight:800;color:var(--p)}
+.super-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.amount{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;font-weight:800}
+.super-label{font-size:14px;letter-spacing:.1em}
+.correct{font-size:16px;font-weight:800;white-space:nowrap}
+.rank{margin-left:auto;font:700 17px "JetBrains Mono",monospace;white-space:nowrap}
+.game,.winner{position:absolute;z-index:3}
+.lettertiles{display:flex;gap:8px}
+.lettertiles span{display:flex;align-items:center;justify-content:center;width:57px;height:66px;font-weight:800;font-size:36px}
+.legend{display:flex;align-items:center;gap:20px}
+.legend .item{display:flex;align-items:center;gap:8px}
+.legend .badge{width:24px;height:24px;border-radius:5px}
+.legend .badge svg{width:16px;height:16px}
+.live{display:inline-flex;align-items:center;gap:8px}
+.live:before{content:"";width:9px;height:9px;border-radius:50%;background:#c2fe13}
+.header{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px}
+.trophy{display:inline-flex;flex:none;width:76px;height:76px}
+[hidden],.hidden{display:none!important}
+.chat{display:flex;flex-direction:column;max-height:960px}
+.header,.footer,.platform-strip,.cc-error{flex:none}
+.feed{min-height:0;overflow:clip;overflow-clip-margin:16px}
+.msg{flex-shrink:0}
+.body{overflow-wrap:anywhere}
+.who{max-width:100%;min-width:0}
+.user{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.text{min-width:0}
+.lettertiles span{min-width:0}
+.lettertiles.long span{font-size:30px!important}
+.lettertiles.xlong span{font-size:20px!important;border-radius:6px}
+.winner>div:last-child{min-width:0;overflow-wrap:anywhere}
+.winner h1.wrap{white-space:normal!important}
+.winner>div:last-child{flex:1 1 auto}
+.cg-timer{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cg-timer.urgent{color:#ff5a6e}
+.ranks{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:22px}
+.ranks:empty{display:none}
+.ranks li{display:grid;grid-template-columns:90px 1fr auto;gap:14px;align-items:center;padding:9px 16px;background:var(--row);border-radius:var(--radius,0)}
+.ranks .r{font-weight:800;color:var(--cg-accent);font-variant-numeric:tabular-nums}
+.ranks .w{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranks .g{display:flex;align-items:center;gap:10px;max-width:340px;font-size:19px;opacity:.9}
+.ranks .g>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-error{margin:0 16px 10px;padding:8px 14px;background:#2a1a05e6;color:#fcd34d;font:600 17px Inter,sans-serif;border-radius:6px}
+/* Single-purpose browser sources: flow layout inside the source. */
+
+.cg-stage.solo{display:flex;flex-direction:column;padding:24px 28px 32px;gap:36px}
+.cg-stage.solo .chat,.cg-stage.solo .game,.cg-stage.solo .winner,.cg-stage.solo .arcade-note{position:relative;inset:auto;width:100%;max-height:none;flex:none}
+.cg-stage.solo .chat{flex:1 1 auto;height:auto;min-height:0}
+.cg-stage.solo.chat-left .chat{justify-content:flex-end}
+.cg-stage.solo .winner{transform:none}
+.cg-stage.solo .deco{display:none}

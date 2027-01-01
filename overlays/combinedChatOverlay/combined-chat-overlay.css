@@ -1,5 +1,1 @@
-
-html,body{margin:0;background:transparent;overflow:hidden}
-body.cg-source-combined .chat{position:fixed!important;inset:16px!important;width:auto!important;height:auto!important;right:auto!important;top:auto!important;left:auto!important}
-.hidden{display:none!important}
-.cc-error{color:#fbbf24;padding:8px 16px;font:600 14px Rubik,sans-serif}
+.cg-stage.solo .chat{max-width:900px}

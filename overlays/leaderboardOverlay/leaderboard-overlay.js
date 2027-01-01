@@ -10,7 +10,7 @@
 
   function wsUrl() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${location.host}`;
+    return `${proto}//${location.host}/?overlay=chat-games`;
   }
 
   function escapeHtml(s) {
@@ -52,13 +52,6 @@
   function connect() {
     try {
       const ws = new WebSocket(wsUrl());
-      ws.onopen = () => {
-        try {
-          ws.send(JSON.stringify({ type: 'chatGamesSubscribe' }));
-        } catch {
-          /* ignore */
-        }
-      };
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);

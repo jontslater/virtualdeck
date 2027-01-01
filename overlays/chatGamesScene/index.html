@@ -4,54 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chat Games Scene Overlay</title>
+  <link rel="stylesheet" href="/chat-games-styles/base.css" />
   <link id="cg-style-sheet" rel="stylesheet" href="/chat-games-styles/clean.css" />
 </head>
-<body data-style="clean">
-  <div id="cg-scene" class="cg-style-root">
-    <section class="chat" aria-label="Combined chat">
-      <header class="header">
-        <div class="brand">
-          <span class="logo"><img src="/chat-games-styles/assets/v-lightbulb-logo.svg" alt="" width="40" height="50" /></span>
-          <div>
-            <h2 id="cg-chat-title">Combined chat</h2>
-            <p>everyone, one stream</p>
-          </div>
-        </div>
-        <span class="live">LIVE</span>
-      </header>
-      <div class="feed" id="cg-feed" aria-live="polite"></div>
-      <footer class="footer">
-        <div class="legend">
-          <span class="item"><span class="badge twitch"></span>Twitch</span>
-          <span class="item"><span class="badge tiktok"></span>TikTok</span>
-          <span class="item"><span class="badge youtube"></span>YouTube</span>
-        </div>
-        <span>Chat Games</span>
-      </footer>
-    </section>
-
-    <section class="game" aria-label="Word Guess">
-      <div class="game-top">
-        <span id="cg-round-label">Word Guess</span>
-        <span class="game-status" id="cg-round-status">Idle</span>
-      </div>
-      <div class="game-main">
-        <p id="cg-round-copy">Waiting for the streamer to start a round…</p>
-        <div class="lettertiles" id="cg-lettertiles" hidden></div>
-        <ol class="ranks" id="cg-ranks"></ol>
-      </div>
-    </section>
-
-    <section class="winner" id="cg-winner" hidden>
-      <div class="trophy-wrap"><span class="trophy">★</span></div>
-      <div>
-        <div class="kicker">First correct answer</div>
-        <h1 id="cg-winner-title">Winner</h1>
-        <p id="cg-winner-detail"></p>
-      </div>
-    </section>
-  </div>
+<body data-mode="scene">
+  <div class="cg-stage"></div>
   <script src="/chat-games-styles/registry.js"></script>
+  <script src="/chat-games-styles/renderer.js"></script>
   <script src="/chat-games-scene.js"></script>
 </body>
 </html>

@@ -15,10 +15,18 @@
   function styleQueryParam(style) {
     return `style=${encodeURIComponent(normalizeChatOverlayStyle(style))}`;
   }
-  const api = { CHAT_OVERLAY_STYLES, DEFAULT_CHAT_OVERLAY_STYLE, normalizeChatOverlayStyle, styleQueryParam };
+  /** Overridable colors: --cg-<token> in each stylesheet, ?<token>=rrggbb in the URL. */
+  const CHAT_OVERLAY_COLOR_TOKENS = ['accent', 'highlight', 'panel', 'header', 'success', 'twitch', 'tiktok', 'youtube'];
+  function normalizeChatOverlayColors(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const k of CHAT_OVERLAY_COLOR_TOKENS) {
+      const hex = String(raw[k] || '').replace(/^#/, '');
+      if (/^[0-9a-f]{6}$/i.test(hex)) out[k] = `#${hex.toLowerCase()}`;
+    }
+    return out;
+  }
+  const api = { CHAT_OVERLAY_COLOR_TOKENS, normalizeChatOverlayColors, CHAT_OVERLAY_STYLES, DEFAULT_CHAT_OVERLAY_STYLE, normalizeChatOverlayStyle, styleQueryParam };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.CHAT_OVERLAY_STYLES = CHAT_OVERLAY_STYLES;
-  root.DEFAULT_CHAT_OVERLAY_STYLE = DEFAULT_CHAT_OVERLAY_STYLE;
-  root.normalizeChatOverlayStyle = normalizeChatOverlayStyle;
-  root.styleQueryParam = styleQueryParam;
+  root.ChatOverlayStyles = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

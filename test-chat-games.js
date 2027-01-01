@@ -369,6 +369,16 @@ async function testOverlayAssets() {
   assert.ok(fs.existsSync(path.join(root, 'overlays/chatGamesStyles/clean.css')));
   assert.ok(fs.existsSync(path.join(root, 'overlays/chatGamesScene/index.html')));
   assert.ok(panel.includes('cg-overlay-style'));
+  const styles = require('./lib/chat-games/overlay-styles');
+  assert.deepStrictEqual(styles.CHAT_OVERLAY_STYLES.map((s) => s.id), ['clean', 'cards', 'glow', 'arcade', 'cozy']);
+  assert.strictEqual(styles.normalizeChatOverlayStyle('nope'), 'clean');
+  assert.deepStrictEqual(styles.normalizeChatOverlayColors({ accent: 'FF8800', panel: 'red;}', x: '#000000' }), { accent: '#ff8800' });
+  for (const f of ['base', ...styles.CHAT_OVERLAY_STYLES.map((s) => s.id)]) {
+    const dir = path.join(root, 'overlays/chatGamesStyles');
+    const css = fs.readFileSync(path.join(dir, `${f}.css`), 'utf8');
+    assert.ok(!/veedries/i.test(css), `${f}.css stays brand-neutral`);
+    for (const [, asset] of css.matchAll(/url\("([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(dir, asset)), asset);
+  }
 
 }
 
@@ -458,9 +468,15 @@ async function testServiceOffline() {
     },
   });
 
-  assert.strictEqual(service.getWordGuessOverlayUrl(), 'http://127.0.0.1:8080/chat-games?style=clean');
-  assert.strictEqual(service.getLeaderboardOverlayUrl(), 'http://127.0.0.1:8080/leaderboard?style=clean');
-  assert.strictEqual(service.getCombinedChatOverlayUrl(), 'http://127.0.0.1:8080/combined-chat?style=clean');
+  assert.strictEqual(service.getWordGuessOverlayUrl(), 'http://127.0.0.1:8080/chat-games');
+  assert.strictEqual(service.getLeaderboardOverlayUrl(), 'http://127.0.0.1:8080/leaderboard');
+  assert.strictEqual(service.getCombinedChatOverlayUrl(), 'http://127.0.0.1:8080/combined-chat');
+
+  assert.strictEqual(service.getStatus().overlayStyle, 'clean');
+  await service.saveConfig({ overlayStyle: 'arcade' });
+  assert.strictEqual(service.loadConfig().overlayStyle, 'arcade');
+  assert.strictEqual(service.getOverlayInitMessages()[0].data.overlayStyle, 'arcade');
+  assert.strictEqual(service.getSceneOverlayUrl(), 'http://127.0.0.1:8080/chat-games-scene');
 
   // Disabled: Twitch hook must be a no-op.
   service.onTwitchChatMessage({ user: 'x', message: 'should-ignore', badges: {} });
@@ -497,6 +513,7 @@ async function testServiceOffline() {
   );
   const statusAfterWin = service.getStatus();
   assert.ok(statusAfterWin.wordGame.winner);
+  assert.ok(service.getFeed().some((m) => m.user === 'Champ' && m.guess && m.guess.won));
   assert.ok(statusAfterWin.leaderboard.top.some((r) => r.displayName === 'Champ' && r.wins >= 1));
 
   await service.control({ action: 'reset-leaderboard' });
