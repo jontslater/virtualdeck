@@ -3,6 +3,7 @@
   --lb-muted: #9aa8bc;
   --lb-twitch: #9146ff;
   --lb-tiktok: #fe2c55;
+  --lb-youtube: #ff0000;
   --lb-accent: #5eead4;
   --lb-panel: rgba(18, 26, 40, 0.92);
   --lb-font: "Segoe UI", system-ui, sans-serif;
@@ -103,6 +104,7 @@ html, body {
 
 .lb-badge.twitch { background: var(--lb-twitch); color: #fff; }
 .lb-badge.tiktok { background: var(--lb-tiktok); color: #fff; }
+.lb-badge.youtube { background: var(--lb-youtube); color: #fff; }
 
 .lb-empty {
   margin: 0;

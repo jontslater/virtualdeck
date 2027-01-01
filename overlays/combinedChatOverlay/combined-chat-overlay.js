@@ -23,7 +23,8 @@
   }
 
   function platformBadge(platform) {
-    const p = platform === 'tiktok' ? 'tiktok' : 'twitch';
+    const p =
+      platform === 'tiktok' ? 'tiktok' : platform === 'youtube' ? 'youtube' : 'twitch';
     return `<span class="cc-badge ${p}">${p}</span>`;
   }
 

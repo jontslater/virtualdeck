@@ -3,6 +3,7 @@
   --cc-muted: #9aa8bc;
   --cc-twitch: #9146ff;
   --cc-tiktok: #fe2c55;
+  --cc-youtube: #ff0000;
   --cc-warn: #fbbf24;
   --cc-font: "Segoe UI", system-ui, sans-serif;
 }
@@ -95,5 +96,6 @@ html, body {
 
 .cc-badge.twitch { background: var(--cc-twitch); color: #fff; }
 .cc-badge.tiktok { background: var(--cc-tiktok); color: #fff; }
+.cc-badge.youtube { background: var(--cc-youtube); color: #fff; }
 
 .hidden { display: none !important; }

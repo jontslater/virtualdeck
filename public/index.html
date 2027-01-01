@@ -2272,18 +2272,37 @@
       </div>
       <div class="widget-content subathon-widget-body">
         <p style="margin-bottom: 10px; color: var(--text-secondary); font-size: 13px;">
-          Off by default. When disabled, Twitch chat and existing features are unchanged. TikTok runs only on this PC (never through VirtualDeck servers).
+          Off by default. Unified chat merges Twitch + TikTok + YouTube Live so Word Guess treats every plain chat word as a guess. TikTok/YouTube run only on this PC.
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom: 12px;">
           <span id="cg-enabled-pill" class="cg-status-pill off">Beta OFF</span>
-          <span id="cg-tiktok-pill" class="cg-status-pill off">TikTok: idle</span>
           <label style="display:inline-flex; align-items:center; gap:6px;">
             <input type="checkbox" id="cg-enabled-toggle" />
             Enable Chat Games beta
           </label>
           <label style="display:inline-flex; align-items:center; gap:6px;">
             <input type="checkbox" id="cg-test-mode-toggle" />
-            Offline test mode (simulated Twitch + TikTok chat)
+            Offline test mode (simulated Twitch + TikTok + YouTube)
+          </label>
+        </div>
+        <div class="cg-platform-row" style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom: 14px;">
+          <label class="cg-platform-toggle">
+            <span class="cg-dot" id="cg-dot-twitch" data-status="idle"></span>
+            <input type="checkbox" id="cg-plat-twitch" checked />
+            Twitch
+            <span id="cg-twitch-pill" class="cg-status-pill off">idle</span>
+          </label>
+          <label class="cg-platform-toggle">
+            <span class="cg-dot" id="cg-dot-tiktok" data-status="idle"></span>
+            <input type="checkbox" id="cg-plat-tiktok" checked />
+            TikTok
+            <span id="cg-tiktok-pill" class="cg-status-pill off">idle</span>
+          </label>
+          <label class="cg-platform-toggle">
+            <span class="cg-dot" id="cg-dot-youtube" data-status="idle"></span>
+            <input type="checkbox" id="cg-plat-youtube" checked />
+            YouTube
+            <span id="cg-youtube-pill" class="cg-status-pill off">idle</span>
           </label>
         </div>
         <div class="cg-overlay-urls" style="margin-bottom: 14px;">
@@ -2308,17 +2327,38 @@
         </div>
         <div class="chat-games-grid">
           <div>
-            <h4 style="margin: 0 0 8px;">TikTok LIVE (any public username)</h4>
+            <h4 style="margin: 0 0 8px;">TikTok LIVE</h4>
             <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
-              Read-only. Connect to your own LIVE or someone else’s public LIVE to test without going live yourself.
+              Read-only. Any public LIVE username.
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
               <input id="cg-tiktok-username" class="preference-input" placeholder="tiktok_username" style="min-width: 180px;" />
               <button type="button" id="cg-save-tiktok-btn" class="action-btn primary">Connect</button>
               <button type="button" id="cg-disconnect-tiktok-btn" class="action-btn secondary">Disconnect</button>
-              <button type="button" id="cg-inject-burst-btn" class="action-btn secondary">Inject test messages</button>
             </div>
             <p id="cg-tiktok-error" style="font-size: 12px; color: #fbbf24; min-height: 1.2em;"></p>
+
+            <h4 style="margin: 14px 0 8px;">YouTube Live</h4>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0;">
+              Paste your Google Cloud Desktop OAuth Client ID/Secret (you own the project), sign in, then connect to your active broadcast or a live video URL.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
+              <input id="cg-yt-client-id" class="preference-input" placeholder="OAuth Client ID" style="min-width: 220px; flex: 1;" />
+              <input id="cg-yt-client-secret" class="preference-input" type="password" placeholder="OAuth Client Secret" style="min-width: 180px;" />
+              <input id="cg-yt-api-key" class="preference-input" type="password" placeholder="API key (optional, public chat)" style="min-width: 180px;" />
+              <button type="button" id="cg-yt-save-creds-btn" class="action-btn secondary">Save credentials</button>
+              <button type="button" id="cg-yt-oauth-btn" class="action-btn primary">Sign in with Google</button>
+              <button type="button" id="cg-yt-signout-btn" class="action-btn secondary">Sign out</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px;">
+              <input id="cg-yt-video-url" class="preference-input" placeholder="Live video URL or ID (optional)" style="min-width: 240px; flex: 1;" />
+              <button type="button" id="cg-yt-connect-btn" class="action-btn primary">Connect YouTube chat</button>
+              <button type="button" id="cg-yt-disconnect-btn" class="action-btn secondary">Disconnect</button>
+              <button type="button" id="cg-inject-burst-btn" class="action-btn secondary">Inject test messages</button>
+            </div>
+            <p id="cg-youtube-error" style="font-size: 12px; color: #fbbf24; min-height: 1.2em;"></p>
+            <p id="cg-youtube-quota" style="font-size: 11px; color: var(--text-secondary); min-height: 1em;"></p>
+
             <h4 style="margin: 12px 0 8px;">Combined chat</h4>
             <div id="cg-feed" class="cg-feed-box"></div>
           </div>

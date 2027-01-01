@@ -154,6 +154,17 @@ process.on('unhandledRejection', (reason) => {
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.allowDowngrade = false;
+// Veedries edition uses its own update channel (veedries.yml) so main VirtualDeck
+// installs reading latest.yml never receive Veedries builds, and vice versa.
+try {
+  const { isVeedriesEdition, getEdition } = require('./lib/edition');
+  if (isVeedriesEdition()) {
+    autoUpdater.channel = getEdition().id || 'veedries';
+    autoUpdater.allowPrerelease = true;
+  }
+} catch (err) {
+  console.warn('[Updater] Could not set Veedries channel:', err && err.message);
+}
 
 let appUpdater;
 function sendUpdateEventToRenderer(channel, payload) {
@@ -439,6 +450,21 @@ try {
     getMainWindow: () => win,
     getOverlayPort: () => overlayServerPort || 8080,
     broadcastToAllRenderers: (channel, payload) => broadcastToAllRenderers(channel, payload),
+    openExternal: (url) => shell.openExternal(url),
+    getTwitchConnected: () => {
+      try {
+        const connected = Boolean(twitchClient && twitchClient.readyState && twitchClient.readyState() === 'OPEN');
+        const channels = connected && twitchClient.getChannels ? twitchClient.getChannels() : [];
+        return {
+          connected,
+          status: connected ? 'connected' : 'idle',
+          channel: channels && channels[0] ? String(channels[0]).replace(/^#/, '') : '',
+          error: null,
+        };
+      } catch {
+        return { connected: false, status: 'idle', channel: '', error: null };
+      }
+    },
     canUseChatGames: () => {
       // Pro gating hook — currently open for friend beta (requiresPro stays false in config).
       if (!licenseManager) return { allowed: true };

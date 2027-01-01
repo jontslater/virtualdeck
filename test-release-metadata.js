@@ -15,6 +15,18 @@ assert.match(pkg.version, /^\d+\.\d+\.\d+$/, 'package.json version must be semve
 assert.ok(build.publish && build.publish.provider === 'github', 'build.publish must target GitHub');
 assert.strictEqual(build.publish.owner, 'jontslater');
 assert.strictEqual(build.publish.repo, 'virtualdeck');
+// Veedries friend edition publishes veedries.yml — never overwrite main latest.yml from this branch.
+if (build.appId === 'com.virtualdeck.veedries') {
+  assert.strictEqual(build.publish.channel, 'veedries', 'Veedries builds must use publish.channel=veedries');
+  assert.ok(
+    fs.existsSync(path.join(__dirname, '.github', 'workflows', 'release-veedries.yml')),
+    'release-veedries.yml must exist',
+  );
+  assert.ok(
+    fs.existsSync(path.join(__dirname, 'docs', 'VEEDRIES_UPDATES.md')),
+    'docs/VEEDRIES_UPDATES.md must exist',
+  );
+}
 
 const win = build.win || {};
 assert.ok(win.artifactName, 'win.artifactName must be set for stable latest.yml paths');

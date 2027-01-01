@@ -19,7 +19,8 @@
     "build:win:with-raven": "npm run stage-raven && npm run prepare-build && electron-builder --win --publish never",
     "build:win:personal": "node scripts/build-win-personal.js",
     "build:win:publish": "npm run prepare-build:no-raven && electron-builder --win --publish always",
-    "build:win:publish:raven": "npm run stage-raven && npm run prepare-build && electron-builder --win --publish always"
+    "build:win:publish:raven": "npm run stage-raven && npm run prepare-build && electron-builder --win --publish always",
+    "build:win:publish:veedries": "npm run stage-raven && npm run prepare-build && electron-builder --win --publish always -c.publish.channel=veedries"
   },
   "keywords": [
     "electron",
@@ -41,13 +42,14 @@
     "pngjs": "^7.0.0"
   },
   "build": {
-    "appId": "com.virtualdeck.app",
+    "appId": "com.virtualdeck.veedries",
     "productName": "Virtualdeck Veedries edition",
     "publish": {
       "provider": "github",
       "owner": "jontslater",
       "repo": "virtualdeck",
-      "releaseType": "release"
+      "releaseType": "release",
+      "channel": "veedries"
     },
     "directories": {
       "output": "dist"

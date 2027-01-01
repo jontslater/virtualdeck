@@ -23,6 +23,8 @@ assert.ok(VEEDRIES_EDITION.splashFailsafeMs > VEEDRIES_EDITION.splashMinMs);
 
 const pkg = require('./package.json');
 assert.strictEqual(pkg.build.productName, 'Virtualdeck Veedries edition');
+assert.strictEqual(pkg.build.appId, 'com.virtualdeck.veedries');
+assert.strictEqual(pkg.build.publish.channel, 'veedries');
 assert.ok(
   String(pkg.build.win.artifactName).includes('VeedriesEdition'),
   'installer artifactName includes VeedriesEdition',

@@ -40,7 +40,8 @@
   }
 
   function platformSpan(platform) {
-    const p = platform === 'tiktok' ? 'tiktok' : 'twitch';
+    const p =
+      platform === 'tiktok' ? 'tiktok' : platform === 'youtube' ? 'youtube' : 'twitch';
     return `<span class="cg-plat ${p}">${p}</span>`;
   }
 
@@ -49,6 +50,12 @@
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function setDot(id, status) {
+    const el = $(id);
+    if (!el) return;
+    el.setAttribute('data-status', status || 'idle');
   }
 
   function renderFeed(messages) {
@@ -129,9 +136,28 @@
     if (enabledToggle) enabledToggle.checked = Boolean(cfg.enabled);
     const testToggle = $('cg-test-mode-toggle');
     if (testToggle) testToggle.checked = Boolean(cfg.testMode);
+
+    const plats = cfg.platforms || {};
+    const twToggle = $('cg-plat-twitch');
+    const tkToggle = $('cg-plat-tiktok');
+    const ytToggle = $('cg-plat-youtube');
+    if (twToggle && document.activeElement !== twToggle) twToggle.checked = plats.twitch !== false;
+    if (tkToggle && document.activeElement !== tkToggle) tkToggle.checked = plats.tiktok !== false;
+    if (ytToggle && document.activeElement !== ytToggle) ytToggle.checked = plats.youtube !== false;
+
     const userInput = $('cg-tiktok-username');
     if (userInput && document.activeElement !== userInput) {
       userInput.value = cfg.tiktokUsername || '';
+    }
+    const ytUrl = $('cg-yt-video-url');
+    if (ytUrl && document.activeElement !== ytUrl) {
+      ytUrl.value = cfg.youtubeVideoUrl || '';
+    }
+
+    const ytCreds = status.youtubeCredentials || (status.platforms && status.platforms.youtube && status.platforms.youtube.credentials) || {};
+    const clientIdInput = $('cg-yt-client-id');
+    if (clientIdInput && document.activeElement !== clientIdInput) {
+      clientIdInput.value = ytCreds.clientId || '';
     }
 
     const durationSelect = $('cg-round-duration');
@@ -159,15 +185,43 @@
       status.combinedChatOverlayUrl || 'http://127.0.0.1:8080/combined-chat',
     );
 
-    const tiktok = status.tiktok || {};
+    const tw = (status.platforms && status.platforms.twitch) || {};
+    const tiktok = (status.platforms && status.platforms.tiktok) || status.tiktok || {};
+    const youtube = (status.platforms && status.platforms.youtube) || status.youtube || {};
+
+    setDot('cg-dot-twitch', tw.status || 'idle');
+    setDot('cg-dot-tiktok', tiktok.status || 'idle');
+    setDot('cg-dot-youtube', youtube.status || 'idle');
+
+    const twPill = $('cg-twitch-pill');
+    if (twPill) {
+      twPill.textContent = tw.status || 'idle';
+      twPill.className = `cg-status-pill ${tw.status === 'connected' ? 'on' : tw.status === 'error' ? 'err' : 'off'}`;
+    }
     const tkPill = $('cg-tiktok-pill');
     if (tkPill) {
-      tkPill.textContent = `TikTok: ${tiktok.status || 'idle'}`;
+      tkPill.textContent = tiktok.status || 'idle';
       tkPill.className = `cg-status-pill ${
         tiktok.status === 'connected' ? 'on' : tiktok.status === 'error' ? 'err' : 'off'
       }`;
     }
+    const ytPill = $('cg-youtube-pill');
+    if (ytPill) {
+      ytPill.textContent = youtube.status || 'idle';
+      ytPill.className = `cg-status-pill ${
+        youtube.status === 'connected' ? 'on' : youtube.status === 'error' || youtube.status === 'auth_required' ? 'err' : 'off'
+      }`;
+    }
     setText('cg-tiktok-error', tiktok.error || '');
+    setText('cg-youtube-error', youtube.error || '');
+    setText(
+      'cg-youtube-quota',
+      youtube.quotaHint === 'quota_exceeded'
+        ? 'Quota exceeded — polling paused.'
+        : youtube.unitsUsedApprox
+          ? `Approx. YouTube API units used this session: ${youtube.unitsUsedApprox}`
+          : '',
+    );
 
     const wg = status.wordGame || {};
     const timerEl = $('cg-word-timer');
@@ -195,7 +249,7 @@
     if (wg.winner) {
       setText(
         'cg-word-winner',
-        `Winner: ${wg.winner.displayName || wg.winner.user} (${wg.winner.word})`,
+        `Winner: ${wg.winner.displayName || wg.winner.user} (${wg.winner.platform}) — ${wg.winner.word}`,
       );
     } else {
       setText('cg-word-winner', '');
@@ -254,6 +308,21 @@
     }
   }
 
+  function wirePlatformToggles() {
+    const savePlatforms = () => {
+      void savePartial({
+        platforms: {
+          twitch: Boolean($('cg-plat-twitch')?.checked),
+          tiktok: Boolean($('cg-plat-tiktok')?.checked),
+          youtube: Boolean($('cg-plat-youtube')?.checked),
+        },
+      });
+    };
+    $('cg-plat-twitch')?.addEventListener('change', savePlatforms);
+    $('cg-plat-tiktok')?.addEventListener('change', savePlatforms);
+    $('cg-plat-youtube')?.addEventListener('change', savePlatforms);
+  }
+
   function wire() {
     $('menu-tools-chat-games')?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -268,6 +337,8 @@
     $('cg-test-mode-toggle')?.addEventListener('change', (e) => {
       void savePartial({ testMode: Boolean(e.target.checked) });
     });
+    wirePlatformToggles();
+
     $('cg-save-tiktok-btn')?.addEventListener('click', () => {
       const username = ($('cg-tiktok-username')?.value || '').trim().replace(/^@/, '');
       void savePartial({ tiktokUsername: username }).then(() => {
@@ -276,6 +347,24 @@
       });
     });
     $('cg-disconnect-tiktok-btn')?.addEventListener('click', () => void control('disconnect-tiktok'));
+
+    $('cg-yt-save-creds-btn')?.addEventListener('click', () => {
+      void control('youtube-save-credentials', {
+        clientId: $('cg-yt-client-id')?.value || '',
+        clientSecret: $('cg-yt-client-secret')?.value || '',
+        apiKey: $('cg-yt-api-key')?.value || '',
+      });
+    });
+    $('cg-yt-oauth-btn')?.addEventListener('click', () => void control('youtube-oauth'));
+    $('cg-yt-signout-btn')?.addEventListener('click', () => void control('youtube-sign-out'));
+    $('cg-yt-connect-btn')?.addEventListener('click', () => {
+      const videoUrl = ($('cg-yt-video-url')?.value || '').trim();
+      void savePartial({ youtubeVideoUrl: videoUrl }).then(() =>
+        control('connect-youtube', { videoUrl }),
+      );
+    });
+    $('cg-yt-disconnect-btn')?.addEventListener('click', () => void control('disconnect-youtube'));
+
     $('cg-inject-burst-btn')?.addEventListener('click', () => void control('inject-test-burst'));
     $('cg-word-start-btn')?.addEventListener('click', () => {
       const durationSec = Number($('cg-round-duration')?.value || 180);

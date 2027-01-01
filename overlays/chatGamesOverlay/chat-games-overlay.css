@@ -5,6 +5,7 @@
   --cg-muted: #9aa8bc;
   --cg-twitch: #9146ff;
   --cg-tiktok: #fe2c55;
+  --cg-youtube: #ff0000;
   --cg-accent: #5eead4;
   --cg-warn: #fbbf24;
   --cg-win: #34d399;
@@ -159,6 +160,7 @@ html, body {
 
 .cg-badge.twitch { background: var(--cg-twitch); color: #fff; }
 .cg-badge.tiktok { background: var(--cg-tiktok); color: #fff; }
+.cg-badge.youtube { background: var(--cg-youtube); color: #fff; }
 
 .cg-winner {
   margin-top: 14px;

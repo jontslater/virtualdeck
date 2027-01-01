@@ -82,6 +82,39 @@
 
 .cg-plat.twitch { background: #9146ff; color: #fff; }
 .cg-plat.tiktok { background: #fe2c55; color: #fff; }
+.cg-plat.youtube { background: #ff0000; color: #fff; }
+
+.cg-platform-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.cg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #64748b;
+  box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.25);
+}
+
+.cg-dot[data-status="connected"] {
+  background: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.3);
+}
+
+.cg-dot[data-status="connecting"],
+.cg-dot[data-status="reconnecting"] {
+  background: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.3);
+}
+
+.cg-dot[data-status="error"],
+.cg-dot[data-status="auth_required"] {
+  background: #fb7185;
+  box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.3);
+}
 
 .cg-guess-box {
   min-height: 120px;
